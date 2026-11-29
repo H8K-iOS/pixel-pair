@@ -25,8 +25,9 @@ enum SpriteFonts {
 /// Питомец, который «живёт» в острове без обновлений Live Activity.
 ///
 /// Как это работает: `Text(timerInterval:)` система обновляет сама раз в секунду.
-/// В шрифте-спрайте цифра N нарисована как кадр N, а видна только последняя цифра таймера
-/// (единицы секунд), остальное обрезано. Получается цикл из 10 кадров по 1 кадру в секунду.
+/// В шрифте-спрайте цифра N нарисована как кадр N. Правило шрифта (calt) прячет все цифры,
+/// кроме последней (единиц секунд), поэтому вся строка таймера — один квадратный глиф.
+/// Получается цикл из 10 кадров по 1 кадру в секунду.
 /// Каждый цвет спрайта — отдельный шрифт-слой, слои наложены друг на друга.
 struct IslandAnimatedSprite: View {
     let species: PetSpecies
@@ -44,18 +45,16 @@ struct IslandAnimatedSprite: View {
             let start = Calendar.current.startOfDay(for: .now)
             let range = start...start.addingTimeInterval(2 * 86_400)
 
-            ZStack(alignment: .trailing) {
+            ZStack {
                 ForEach(Self.layers, id: \.name) { layer in
                     Text(timerInterval: range, countsDown: false, showsHours: true)
                         .font(.custom(SpriteFonts.name(species: species, mood: mood, layer: layer.name),
                                       fixedSize: size))
                         .foregroundStyle(palette.color(layer.color))
-                        .multilineTextAlignment(.trailing)
                         .lineLimit(1)
-                        .fixedSize()
                 }
             }
-            .frame(width: size, height: size, alignment: .trailing)
+            .frame(width: size, height: size)
             .clipped()
             .accessibilityLabel("\(species.title), \(mood.title.lowercased())")
         } else {

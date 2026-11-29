@@ -4,7 +4,8 @@
 
 Хак: системный таймер Text(timerInterval:) обновляется раз в секунду, даже когда
 приложение закрыто. Последняя цифра таймера (единицы секунд) проходит 0→9 за 10 секунд.
-В этих шрифтах цифра N нарисована как кадр N idle-цикла, и тиканье таймера становится анимацией.
+В этих шрифтах цифра N нарисована как кадр N цикла, а все цифры, кроме последней, правило
+calt прячет (пустой глиф нулевой ширины). Тиканье таймера становится анимацией.
 
 Шрифты одноцветные, поэтому на каждый цвет спрайта свой шрифт (слой), а в SwiftUI
 слои накладываются друг на друга ZStack-ом и красятся своим цветом.
@@ -17,6 +18,7 @@
 import os
 from fontTools.fontBuilder import FontBuilder
 from fontTools.pens.ttGlyphPen import TTGlyphPen
+from fontTools.feaLib.builder import addOpenTypeFeaturesFromString
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "PixelPairWidgets", "Fonts")
@@ -120,9 +122,10 @@ def empty_glyph():
 def build(species, mood, layer, chars, frames):
     name = f"PPSprite-{species}-{mood}-{layer}"
     digit_names = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine"]
-    order = [".notdef", "space", "colon"] + digit_names
+    order = [".notdef", "space", "colon", "hidden"] + digit_names
 
-    glyphs = {".notdef": empty_glyph(), "space": empty_glyph(), "colon": empty_glyph()}
+    glyphs = {".notdef": empty_glyph(), "space": empty_glyph(), "colon": empty_glyph(),
+              "hidden": empty_glyph()}
     for i, gname in enumerate(digit_names):
         glyphs[gname] = glyph_for(frames[i], chars)
 
@@ -133,15 +136,16 @@ def build(species, mood, layer, chars, frames):
     fb.setupGlyphOrder(order)
     fb.setupCharacterMap(cmap)
     fb.setupGlyf(glyphs)
-    # Все символы одной ширины: таймер не «прыгает», последняя цифра всегда в одном месте.
-    # lsb обязан совпадать с левой границей контура (xMin), иначе рендер сдвигает глиф,
+    # Цифра шириной в квадрат. Двоеточие, пробел и «hidden» нулевой ширины: от строки таймера
+    # остаётся ровно один видимый глиф. lsb обязан совпадать с левой границей контура (xMin), иначе рендер сдвигает глиф,
     # и цветовые слои расходятся.
     glyf = fb.font["glyf"]
     metrics = {}
     for g in order:
         glyph = glyf[g]
         glyph.recalcBounds(glyf)
-        metrics[g] = (UPM, getattr(glyph, "xMin", 0) if glyph.numberOfContours else 0)
+        advance = UPM if g in digit_names else 0
+        metrics[g] = (advance, getattr(glyph, "xMin", 0) if glyph.numberOfContours else 0)
     fb.setupHorizontalMetrics(metrics)
     fb.setupHorizontalHeader(ascent=UPM, descent=0)
     fb.setupNameTable({"familyName": name, "styleName": "Regular",
@@ -149,6 +153,22 @@ def build(species, mood, layer, chars, frames):
     fb.setupOS2(sTypoAscender=UPM, sTypoDescender=0, sTypoLineGap=0,
                 usWinAscent=UPM, usWinDescent=0, fsType=0)
     fb.setupPost()
+    # Таймер выводит «18:38:07». Любая цифра, за которой идёт цифра или двоеточие,
+    # заменяется на пустой глиф нулевой ширины: видна только последняя цифра (единицы секунд).
+    # calt и rclt CoreText включает по умолчанию.
+    digits = " ".join(digit_names)
+    fea = f"""
+languagesystem DFLT dflt;
+languagesystem latn dflt;
+@D = [{digits}];
+lookup HideLeading {{
+    sub @D' @D by hidden;
+    sub @D' colon by hidden;
+}} HideLeading;
+feature calt {{ lookup HideLeading; }} calt;
+feature rclt {{ lookup HideLeading; }} rclt;
+"""
+    addOpenTypeFeaturesFromString(fb.font, fea)
     path = os.path.join(OUT, name + ".ttf")
     fb.save(path)
     return path
