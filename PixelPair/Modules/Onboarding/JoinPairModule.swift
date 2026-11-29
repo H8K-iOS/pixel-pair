@@ -1,7 +1,8 @@
 import SwiftUI
 
+/// Приглашённый: имя и код пары → вход в пару, первый визит у него.
 @MainActor
-final class PairingViewModel: ObservableObject {
+final class JoinPairViewModel: ObservableObject {
     enum State: Equatable {
         case idle
         case loading
@@ -9,53 +10,52 @@ final class PairingViewModel: ObservableObject {
     }
 
     @Published var myName: String = ""
-    @Published var partnerCode: String = ""
+    @Published var code: String
     @Published private(set) var state: State = .idle
 
-    let myCode: String
-    var onPaired: ((Couple) -> Void)?
+    var onJoined: ((PairState) -> Void)?
 
     private let service: PairingService
 
-    init(service: PairingService) {
+    init(service: PairingService, code: String = "") {
         self.service = service
-        self.myCode = service.makeInviteCode()
+        self.code = code
     }
 
-    var canPair: Bool {
-        !myName.trimmed.isEmpty && partnerCode.trimmed.count == 6 && state != .loading
+    var canJoin: Bool {
+        !myName.trimmed.isEmpty && InviteCode.normalized(code) != nil && state != .loading
     }
 
-    var inviteText: String {
-        "Давай заведём общего питомца в Pixel Pair! Мой код: \(myCode)"
+    func joinTapped() {
+        Task { await join() }
     }
 
-    func pairTapped() {
-        Task { await pair() }
-    }
-
-    func pair() async {
+    func join() async {
+        guard let code = InviteCode.normalized(code) else {
+            state = .failed(PairingError.invalidCode.errorDescription ?? "")
+            return
+        }
         state = .loading
         do {
-            let couple = try await service.pair(myName: myName.trimmed, partnerCode: partnerCode)
+            let pair = try await service.joinPair(code: code, myName: myName.trimmed)
             state = .idle
-            onPaired?(couple)
+            onJoined?(pair)
         } catch {
-            state = .failed(error.localizedDescription)
+            state = .failed((error as? LocalizedError)?.errorDescription ?? PairingError.unknown.errorDescription ?? "")
         }
     }
 }
 
-struct PairingView: View {
-    @ObservedObject var viewModel: PairingViewModel
+struct JoinPairView: View {
+    @ObservedObject var viewModel: JoinPairViewModel
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Соедините телефоны")
+                    Text("Код от партнёра")
                         .font(Typo.display(30))
-                    Text("Отправь свой код партнёру и введи его код.")
+                    Text("Питомец уже ждёт и сразу придёт к тебе в гости.")
                         .font(Typo.body)
                         .foregroundStyle(Palette.muted)
                 }
@@ -65,27 +65,8 @@ struct PairingView: View {
                         .textContentType(.givenName)
                 }
 
-                VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Твой код")
-                        .font(Typo.caption)
-                        .foregroundStyle(Palette.muted)
-                    HStack {
-                        Text(viewModel.myCode)
-                            .font(Typo.code)
-                            .kerning(4)
-                            .textSelection(.enabled)
-                        Spacer()
-                        ShareLink(item: viewModel.inviteText) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.title3.weight(.semibold))
-                        }
-                        .accessibilityLabel("Отправить код")
-                    }
-                    .ppCard()
-                }
-
-                field(title: "Код партнёра") {
-                    TextField("ABC123", text: $viewModel.partnerCode)
+                field(title: "Код пары") {
+                    TextField("K7M2QX", text: $viewModel.code)
                         .font(Typo.code)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
@@ -102,16 +83,16 @@ struct PairingView: View {
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
             Button {
-                viewModel.pairTapped()
+                viewModel.joinTapped()
             } label: {
                 if viewModel.state == .loading {
                     ProgressView().tint(.white)
                 } else {
-                    Text("Соединиться")
+                    Text("Присоединиться")
                 }
             }
             .buttonStyle(PixelButtonStyle())
-            .disabled(!viewModel.canPair)
+            .disabled(!viewModel.canJoin)
             .padding(Space.l)
             .background(Palette.paper)
         }

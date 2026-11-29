@@ -2,34 +2,62 @@ import ActivityKit
 import Foundation
 
 struct PetActivityAttributes: ActivityAttributes {
+    /// Состояние острова. Его собирает приложение, а с этапа 4 и сервер (`aps.content-state`),
+    /// поэтому формат держим простым:
+    /// - даты как Unix-секунды (`Double`): стандартный `JSONDecoder` ждёт у `Date` секунды от 2001 года,
+    ///   и сервер легко ошибся бы с эпохой;
+    /// - русских текстов нет, подпись собирает вью (`caption(petName:partnerName:)`);
+    /// - необязательные поля можно не присылать (`init(from:)` подставляет значения по умолчанию).
     struct ContentState: Codable, Hashable {
         var mood: PetMood
         var satiety: Double
         var love: Double
-        /// Позиция питомца в развёрнутом острове (0...4). При обновлении сдвигается
-        /// на соседнюю точку, система плавно анимирует сдвиг.
+        /// Конец визита, Unix-секунды. Для таймера `Text(timerInterval:)` бери `visitEndsAt`.
+        var visitEndsAtUnix: Double
+        /// Недавнее действие (пока длится реакция питомца), иначе `nil`.
+        var lastAction: PetAction?
+        var lastActionByPartner: Bool
+        /// Сколько раз подряд прислали «Скучаю» (×2, ×3).
+        var missYouCount: Int
+        /// Финальный кадр: визит закончился, питомец уходит к партнёру.
+        var isLeaving: Bool
+        /// Позиция питомца в развёрнутом острове (0...4). При обновлении сдвигается на соседнюю точку.
         var spot: Int
         /// Откуда пришёл на `spot` (для перехода-сдвига). Равен `spot`, если не двигался.
         var previousSpot: Int
         /// Куда смотрит питомец: туда, куда он шёл последним.
         var facingLeft: Bool
-        var caption: String?
     }
 
     var petName: String
     var species: PetSpecies
     var partnerName: String
+    var pairId: String
+    /// Одна Live Activity = один визит.
+    var visitId: String
 }
 
 extension PetActivityAttributes.ContentState {
     static let spots = 0...4
 
+    var visitEndsAt: Date { Date(timeIntervalSince1970: visitEndsAtUnix) }
+
+    /// Подпись под питомцем: последнее действие или уход к партнёру. `nil` — показывай настроение.
+    func caption(petName: String, partnerName: String) -> String? {
+        if isLeaving { return "\(petName) идёт в гости: \(partnerName)" }
+        guard let lastAction else { return nil }
+        let event = PetEvent(action: lastAction, by: lastActionByPartner ? .partner : .me,
+                             at: .distantPast, count: missYouCount)
+        return event.caption(partnerName: partnerName)
+    }
+
     /// - Parameter previous: прошлое состояние. Питомец шагает от его точки к соседней,
     ///   а не прыгает в случайное место.
-    init(pet: Pet, partnerName: String, previous: Self? = nil, now: Date = .now) {
-        var caption: String?
-        if let event = pet.lastEvent, now.timeIntervalSince(event.at) < PetEngine.reactionDuration {
-            caption = event.caption(partnerName: partnerName)
+    init(pair: PairState, previous: Self? = nil, leaving: Bool = false, now: Date = .now) {
+        let pet = pair.pet
+        var recent: PetEvent?
+        if let event = pet.lastEvent, PetEngine.isReactionActive(event, now: now) {
+            recent = event
         }
 
         let spot: Int
@@ -49,44 +77,124 @@ extension PetActivityAttributes.ContentState {
         self.init(mood: pet.mood,
                   satiety: pet.satiety,
                   love: pet.love,
+                  visitEndsAtUnix: (pair.visit?.endsAt ?? now).timeIntervalSince1970,
+                  lastAction: recent?.action,
+                  lastActionByPartner: recent?.by == .partner,
+                  missYouCount: recent?.count ?? 0,
+                  isLeaving: leaving,
                   spot: spot,
                   previousSpot: previous?.spot ?? spot,
-                  facingLeft: facingLeft,
-                  caption: caption)
+                  facingLeft: facingLeft)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case mood, satiety, love, visitEndsAtUnix, lastAction, lastActionByPartner, missYouCount
+        case isLeaving, spot, previousSpot, facingLeft
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let spot = try c.decodeIfPresent(Int.self, forKey: .spot) ?? 2
+        self.init(mood: try c.decode(PetMood.self, forKey: .mood),
+                  satiety: try c.decodeIfPresent(Double.self, forKey: .satiety) ?? 0.7,
+                  love: try c.decodeIfPresent(Double.self, forKey: .love) ?? 0.7,
+                  visitEndsAtUnix: try c.decode(Double.self, forKey: .visitEndsAtUnix),
+                  lastAction: try c.decodeIfPresent(PetAction.self, forKey: .lastAction),
+                  lastActionByPartner: try c.decodeIfPresent(Bool.self, forKey: .lastActionByPartner) ?? false,
+                  missYouCount: try c.decodeIfPresent(Int.self, forKey: .missYouCount) ?? 0,
+                  isLeaving: try c.decodeIfPresent(Bool.self, forKey: .isLeaving) ?? false,
+                  spot: spot,
+                  previousSpot: try c.decodeIfPresent(Int.self, forKey: .previousSpot) ?? spot,
+                  facingLeft: try c.decodeIfPresent(Bool.self, forKey: .facingLeft) ?? false)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(mood, forKey: .mood)
+        try c.encode(satiety, forKey: .satiety)
+        try c.encode(love, forKey: .love)
+        try c.encode(visitEndsAtUnix, forKey: .visitEndsAtUnix)
+        try c.encodeIfPresent(lastAction, forKey: .lastAction)
+        try c.encode(lastActionByPartner, forKey: .lastActionByPartner)
+        try c.encode(missYouCount, forKey: .missYouCount)
+        try c.encode(isLeaving, forKey: .isLeaving)
+        try c.encode(spot, forKey: .spot)
+        try c.encode(previousSpot, forKey: .previousSpot)
+        try c.encode(facingLeft, forKey: .facingLeft)
     }
 }
 
 /// Обёртка над ActivityKit, общая для приложения и App Intent.
+/// Правило: Live Activity есть, только пока питомец гостит у меня. Одна активность = один визит.
 enum PetActivityController {
-    /// Live Activity активна до 8 часов. staleDate подсказывает системе, что данные устарели.
-    private static let staleInterval: TimeInterval = 4 * 3600
+    /// Сколько финальный кадр «идёт в гости» висит на экране блокировки после конца визита.
+    private static let leavingDismissDelay: TimeInterval = 15 * 60
 
     static var isAvailable: Bool { ActivityAuthorizationInfo().areActivitiesEnabled }
-    static var current: Activity<PetActivityAttributes>? { Activity<PetActivityAttributes>.activities.first }
+    static var activities: [Activity<PetActivityAttributes>] { Activity<PetActivityAttributes>.activities }
+    static var isRunning: Bool { !activities.isEmpty }
 
-    @discardableResult
-    static func start(pet: Pet, partnerName: String) throws -> Activity<PetActivityAttributes> {
-        if let existing = current { return existing }
-        let attributes = PetActivityAttributes(petName: pet.name, species: pet.species, partnerName: partnerName)
-        let content = ActivityContent(state: PetActivityAttributes.ContentState(pet: pet, partnerName: partnerName),
-                                      staleDate: Date().addingTimeInterval(staleInterval))
-        // pushType: .token — когда появится сервер, чтобы партнёр обновлял остров пушами.
-        return try Activity.request(attributes: attributes, content: content, pushType: nil)
+    static func activity(forVisit visitId: String) -> Activity<PetActivityAttributes>? {
+        activities.first { $0.attributes.visitId == visitId }
     }
 
-    static func update(with pet: Pet, partnerName: String) async {
-        for activity in Activity<PetActivityAttributes>.activities {
-            let state = PetActivityAttributes.ContentState(pet: pet,
-                                                           partnerName: partnerName,
-                                                           previous: activity.content.state)
-            let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(staleInterval))
-            await activity.update(content)
+    /// Привести Live Activity к состоянию пары: лишние завершить, нужную запустить или обновить.
+    /// - Parameter enabled: пользователь не выключил остров в приложении.
+    /// - Throws: ошибку `Activity.request`, если запустить не удалось.
+    static func reconcile(with pair: PairState?, enabled: Bool, now: Date = .now) async throws {
+        let wanted: Visit? = {
+            guard enabled, let pair, pair.status == .active,
+                  let visit = pair.visit, visit.host == .me, visit.isActive(at: now) else { return nil }
+            return visit
+        }()
+
+        for activity in activities where activity.attributes.visitId != wanted?.id {
+            // Питомец ушёл к партнёру: показываем прощальный кадр. Иначе (выключили, вышли из пары) убираем сразу.
+            let handedOver = pair?.status == .active && pair?.isPetWithMe == false && enabled
+            if handedOver, let pair {
+                let state = PetActivityAttributes.ContentState(pair: pair, previous: activity.content.state,
+                                                               leaving: true, now: now)
+                let content = ActivityContent<PetActivityAttributes.ContentState>(state: state, staleDate: nil)
+                await activity.end(content, dismissalPolicy: .after(now.addingTimeInterval(leavingDismissDelay)))
+            } else {
+                await activity.end(nil, dismissalPolicy: .immediate)
+            }
+        }
+
+        guard let wanted, let pair else { return }
+        if activity(forVisit: wanted.id) != nil {
+            await update(with: pair, now: now)
+        } else if isAvailable {
+            try start(pair: pair, visit: wanted, now: now)
         }
     }
 
-    static func stop() async {
-        for activity in Activity<PetActivityAttributes>.activities {
+    /// Обновить активность текущего визита (после действия или нового снимка с сервера).
+    static func update(with pair: PairState, now: Date = .now) async {
+        guard let visit = pair.visit, let activity = activity(forVisit: visit.id) else { return }
+        let state = PetActivityAttributes.ContentState(pair: pair, previous: activity.content.state, now: now)
+        let content = ActivityContent<PetActivityAttributes.ContentState>(state: state, staleDate: visit.endsAt)
+        await activity.update(content)
+    }
+
+    static func endAll() async {
+        for activity in activities {
             await activity.end(nil, dismissalPolicy: .immediate)
         }
+    }
+
+    @discardableResult
+    private static func start(pair: PairState, visit: Visit, now: Date) throws -> Activity<PetActivityAttributes> {
+        let attributes = PetActivityAttributes(petName: pair.pet.name,
+                                               species: pair.pet.species,
+                                               partnerName: pair.partnerName,
+                                               pairId: pair.pairId,
+                                               visitId: visit.id)
+        // staleDate = конец визита: если сервер не успел закрыть активность, вью покажет `context.isStale`.
+        let content = ActivityContent<PetActivityAttributes.ContentState>(
+            state: PetActivityAttributes.ContentState(pair: pair, now: now),
+            staleDate: visit.endsAt)
+        // pushType: .token появится на этапе 4 (обновление острова пушами с сервера).
+        return try Activity.request(attributes: attributes, content: content, pushType: nil)
     }
 }

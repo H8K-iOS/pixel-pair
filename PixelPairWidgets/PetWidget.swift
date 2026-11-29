@@ -5,6 +5,11 @@ struct PetEntry: TimelineEntry {
     let date: Date
     let pet: Pet?
     let partnerName: String
+    /// Пара целиком: у кого питомец, до какого времени визит, ждём ли партнёра.
+    var pair: PairState?
+
+    var isPetWithMe: Bool { pair?.isPetWithMe ?? false }
+    var visitEndsAt: Date? { pair?.visit?.endsAt }
 
     static let sample = PetEntry(date: .now,
                                  pet: Pet(name: "Мурка", species: .cat, satiety: 0.6, love: 0.9, mood: .happy),
@@ -15,21 +20,26 @@ struct PetProvider: TimelineProvider {
     func placeholder(in context: Context) -> PetEntry { .sample }
 
     func getSnapshot(in context: Context, completion: @escaping (PetEntry) -> Void) {
-        completion(context.isPreview ? .sample : entry(at: .now))
+        completion(context.isPreview ? .sample : entry(at: .now, from: SharedStore.shared.pairState))
     }
 
-    /// Шесть записей на шесть часов вперёд: голод и настроение меняются без запуска приложения.
+    /// Шесть записей на шесть часов вперёд: настроение и визиты меняются без запуска приложения.
+    /// Автопереход визита предсказываем той же логикой, что и сервер (`PetEngine.refreshed`).
     func getTimeline(in context: Context, completion: @escaping (Timeline<PetEntry>) -> Void) {
         let now = Date()
-        let entries = (0..<6).map { hour in entry(at: now.addingTimeInterval(Double(hour) * 3600)) }
+        let pair = SharedStore.shared.pairState
+        var dates = (0..<6).map { now.addingTimeInterval(Double($0) * 3600) }
+        if let endsAt = pair?.visit?.endsAt, endsAt > now { dates.append(endsAt.addingTimeInterval(1)) }
+        let entries = dates.sorted().map { entry(at: $0, from: pair) }
         completion(Timeline(entries: entries, policy: .atEnd))
     }
 
-    private func entry(at date: Date) -> PetEntry {
-        let store = SharedStore.shared
+    private func entry(at date: Date, from pair: PairState?) -> PetEntry {
+        let refreshed = pair.map { PetEngine.refreshed($0, now: date) }
         return PetEntry(date: date,
-                        pet: store.pet.map { PetEngine.decayed($0, now: date) },
-                        partnerName: store.couple?.partnerName ?? "")
+                        pet: refreshed?.pet,
+                        partnerName: refreshed?.partnerName ?? "",
+                        pair: refreshed)
     }
 }
 
