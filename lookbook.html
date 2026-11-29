@@ -357,7 +357,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   <section aria-labelledby="s-pets">
     <div class="section-head">
       <h2 id="s-pets">Питомцы</h2>
-      <p class="muted">Три вида на старте. Каждый спрайт 12×12: голова вида, общее туловище и лицо настроения поверх. Эти же данные лежат в <code>SpriteLibrary.swift</code>, так что новый вид — это шесть строк головы и три цвета.</p>
+      <p class="muted">Три вида на старте. Каждый спрайт 12×12: голова вида, общее туловище и лицо настроения поверх. Эти же данные лежат в <code>SpriteLibrary.swift</code>, так что новый вид — это семь строк головы (верхняя обычно пустая) и три цвета.</p>
     </div>
     <div class="pets-scroll">
       <table class="pets-table" id="pets-table">
@@ -592,14 +592,17 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   const PAD = "............";
   const TORSO = [".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."];
   const HEADS = {
-    cat:   [".o........o.", "obo......obo", "obpoooooopbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
-    bunny: ["..oo....oo..", ".obpo..opbo.", ".obboooobbo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
-    dog:   ["............", "..oooooooo..", ".obbbbbbbbo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"],
+    cat:   [PAD, "o..........o", "oo........oo", "opoooooooopo", "obbbsbbsbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
+    bunny: ["...o....o...", "..opo..opo..", "..opo..opo..", ".oopoooopoo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
+    dog:   [PAD, PAD, ".oooooooooo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"],
+  };
+  const BODY_OVERLAY = {
+    dog: { 7: "os__wwww__so", 8: "oo________oo" },
   };
   const SPECIES = {
     cat:   { title: "Котик", body: "#F5A65B", shade: "#C97A3A", belly: "#FFF6EC" },
-    bunny: { title: "Зайка", body: "#E6DCEB", shade: "#BDAFC6", belly: "#FFFFFF" },
-    dog:   { title: "Пёсик", body: "#C08D5D", shade: "#80593A", belly: "#F6E3CC" },
+    bunny: { title: "Зайка", body: "#F7F3F8", shade: "#D8CCE0", belly: "#FFFFFF" },
+    dog:   { title: "Пёсик", body: "#C08D5D", shade: "#6B4529", belly: "#F6E3CC" },
   };
   const MOODS = [
     ["idle", "Спокоен"], ["happy", "Счастлив"], ["eating", "Кушает"],
@@ -624,7 +627,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   }
   function sprite(sp, mood, frame, walkStep) {
     const f = ((frame % 4) + 4) % 4;
-    let px = [PAD, ...HEADS[sp], ...TORSO].map(r => [...r]);
+    let px = [...HEADS[sp], ...TORSO].map(r => [...r]);
+    overlay(px, BODY_OVERLAY[sp] || {});
     overlay(px, face(mood, f));
     if (walkStep != null) { if (walkStep % 2 === 1) overlay(px, STEP); }
     else if (mood === "happy" && f % 2 === 1) { px = [...px.slice(1), [...PAD]]; }
