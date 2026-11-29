@@ -37,6 +37,10 @@ FACE_LOOK_LEFT = {5: "__e____e____", 6: "__p__oo__p__"}
 FACE_LOOK_RIGHT = {5: "____e____e__", 6: "__p__oo__p__"}
 FACE_HAPPY = {4: "___o____o___", 5: "__o_o__o_o__", 6: "__p__pp__p__"}
 FACE_SLEEP = {5: "__ss____ss__", 6: "__p______p__"}
+FACE_MISS_LEFT = {5: "__e____e____", 6: "__p___o__p__"}
+FACE_MISS_RIGHT = {5: "____e____e__", 6: "__p___o__p__"}
+FACE_EAT_OPEN = {5: "___s____s___", 6: "__p__pp__p__"}
+FACE_EAT_CLOSED = {5: "___s____s___", 6: "__p__oo__p__"}
 FACE_SAD = {5: "___e____e___", 6: "_____oo_____"}
 FACE_SAD_TEAR_1 = {5: "___e____e___", 6: "___t_oo_____"}
 FACE_SAD_TEAR_2 = {5: "___e____e___", 6: "_____oo_____", 7: "___t________"}
@@ -85,6 +89,14 @@ def cycles(species):
         "Sleeping": [f(FACE_SLEEP), f(FACE_SLEEP), f(FACE_SLEEP, bob=True), f(FACE_SLEEP, bob=True),
                      f(FACE_SLEEP), f(FACE_SLEEP), f(FACE_SLEEP, bob=True), f(FACE_SLEEP, bob=True),
                      f(FACE_SLEEP), f(FACE_SLEEP)],
+        # жуёт: рот открывается и закрывается
+        "Eating": [f(FACE_EAT_OPEN), f(FACE_EAT_CLOSED), f(FACE_EAT_OPEN), f(FACE_EAT_CLOSED, bob=True),
+                   f(FACE_EAT_OPEN), f(FACE_EAT_CLOSED), f(FACE_EAT_OPEN, bob=True), f(FACE_EAT_CLOSED),
+                   f(FACE_EAT_OPEN), f(FACE_EAT_CLOSED)],
+        # высматривает партнёра по сторонам
+        "Missing": [f(FACE_MISS_LEFT), f(FACE_MISS_LEFT), f(FACE_MISS_RIGHT), f(FACE_MISS_RIGHT),
+                    f(FACE_OPEN), f(FACE_BLINK), f(FACE_MISS_LEFT, bob=True), f(FACE_MISS_LEFT),
+                    f(FACE_MISS_RIGHT, bob=True), f(FACE_OPEN)],
         # скатывается слеза
         "Sad": [f(FACE_SAD), f(FACE_SAD_TEAR_1), f(FACE_SAD_TEAR_2), f(FACE_SAD, bob=True),
                 f(FACE_SAD, bob=True), f(FACE_SAD), f(FACE_SAD), f(FACE_SAD_TEAR_1),

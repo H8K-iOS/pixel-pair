@@ -67,7 +67,7 @@ struct PetWidgetView: View {
 
     private func small(_ pet: Pet) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            PetSpriteView(species: pet.species, mood: pet.mood)
+            IslandAnimatedSprite(species: pet.species, mood: pet.mood, size: 80)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             Text(pet.name)
                 .font(Typo.display(16))
@@ -79,8 +79,7 @@ struct PetWidgetView: View {
 
     private func medium(_ pet: Pet) -> some View {
         HStack(spacing: Space.m) {
-            PetSpriteView(species: pet.species, mood: pet.mood)
-                .frame(width: 104, height: 104)
+            IslandAnimatedSprite(species: pet.species, mood: pet.mood, size: 104)
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(pet.name).font(Typo.display(18))

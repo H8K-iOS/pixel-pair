@@ -4,7 +4,7 @@ import UIKit
 
 /// Шрифты-спрайты из `Fonts/` (генерирует Tools/make_sprite_fonts.py).
 enum SpriteFonts {
-    static let animatedMoods: Set<PetMood> = [.idle, .happy, .sleeping, .sad]
+    static let animatedMoods: Set<PetMood> = Set(PetMood.allCases)
 
     /// Регистрирует шрифты один раз на процесс. false, если не нашлись: тогда покажем статичный спрайт.
     static let isReady: Bool = {

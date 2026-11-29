@@ -85,8 +85,7 @@ private struct IslandPlayground: View {
         HStack(spacing: 0) {
             Color.clear
                 .frame(width: step * CGFloat(clamped), height: 1)
-            PetSpriteView(species: species, mood: mood)
-                .frame(width: size, height: size)
+            IslandAnimatedSprite(species: species, mood: mood, size: size)
                 .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                 .id("pet")
             Spacer(minLength: 0)
