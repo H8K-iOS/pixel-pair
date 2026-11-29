@@ -33,7 +33,7 @@ struct PetLiveActivity: Widget {
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(spacing: 8) {
-                        IslandPlayground(species: species, mood: state.mood, spot: state.spot)
+                        IslandPlayground(species: species, mood: state.mood, spot: state.spot, facingLeft: state.facingLeft)
                         if let caption = state.caption {
                             Text(caption)
                                 .font(.caption)
@@ -63,23 +63,34 @@ struct PetLiveActivity: Widget {
     }
 }
 
-/// Полоса, по которой питомец «переходит» между точками при каждом обновлении.
+/// Полоса, по которой питомец ходит между пятью точками.
+/// Сдвиг сделан шириной пустого блока слева, а не через GeometryReader и `.position`:
+/// так у кота стабильная идентичность, и система анимирует его движение, а не растворяет
+/// в одном месте с проявлением в другом.
 private struct IslandPlayground: View {
     let species: PetSpecies
     let mood: PetMood
     let spot: Int
+    let facingLeft: Bool
+
+    private let size: CGFloat = 40
+    private let step: CGFloat = 62
 
     var body: some View {
-        GeometryReader { geo in
-            let size: CGFloat = 40
-            let step = (geo.size.width - size) / 4
+        let clamped = min(max(spot, PetActivityAttributes.ContentState.spots.lowerBound),
+                          PetActivityAttributes.ContentState.spots.upperBound)
+        HStack(spacing: 0) {
+            Color.clear
+                .frame(width: step * CGFloat(clamped), height: 1)
             PetSpriteView(species: species, mood: mood)
                 .frame(width: size, height: size)
-                .position(x: size / 2 + step * CGFloat(min(max(spot, 0), 4)),
-                          y: geo.size.height - size / 2)
+                .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+                .id("pet")
+            Spacer(minLength: 0)
         }
-        .frame(height: 44)
-        .animation(.spring(duration: 1.2), value: spot)
+        .frame(width: step * 4 + size, height: 44)
+        .frame(maxWidth: .infinity)
+        .animation(.easeInOut(duration: 1.8), value: spot)
     }
 }
 
