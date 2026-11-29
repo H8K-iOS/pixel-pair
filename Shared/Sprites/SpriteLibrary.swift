@@ -82,7 +82,7 @@ enum SpriteLibrary {
     static func frameCount(_ mood: PetMood) -> Int {
         switch mood {
         case .idle: return 4
-        case .sleeping: return 1
+        case .sleeping: return 4
         default: return 2
         }
     }
@@ -94,6 +94,8 @@ enum SpriteLibrary {
             if walkStep % 2 == 1 { sprite = sprite.overlaid(stepFeet) }
         } else if mood == .happy, f % 2 == 1 {
             sprite = sprite.shiftedUp()
+        } else if mood == .sleeping, f >= 2 {
+            sprite = sprite.bobbed() // медленное дыхание: 2 кадра вдох, 2 выдох
         }
         return sprite
     }

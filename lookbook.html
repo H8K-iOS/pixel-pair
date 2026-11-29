@@ -628,6 +628,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     overlay(px, face(mood, f));
     if (walkStep != null) { if (walkStep % 2 === 1) overlay(px, STEP); }
     else if (mood === "happy" && f % 2 === 1) { px = [...px.slice(1), [...PAD]]; }
+    else if (mood === "sleeping" && f >= 2) { px = [[...PAD], ...px.slice(0, 7), ...px.slice(8)]; }
     return px;
   }
   function colorsFor(sp) {

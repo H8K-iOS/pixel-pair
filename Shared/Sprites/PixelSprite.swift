@@ -42,6 +42,17 @@ struct PixelSprite: Equatable {
         return PixelSprite(pixels: result)
     }
 
+    /// «Вдох»: голова (строки 0–6) опускается на пиксель, перекрывая шею.
+    func bobbed() -> PixelSprite {
+        guard pixels.count > 7, let first = pixels.first else { return self }
+        var result = pixels
+        for row in stride(from: 7, through: 1, by: -1) {
+            result[row] = pixels[row - 1]
+        }
+        result[0] = Array(repeating: ".", count: first.count)
+        return PixelSprite(pixels: result)
+    }
+
     /// Сдвиг на пиксель вверх (прыжок).
     func shiftedUp() -> PixelSprite {
         guard let first = pixels.first else { return self }

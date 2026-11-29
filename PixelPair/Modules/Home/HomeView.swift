@@ -140,7 +140,8 @@ struct PetRoomView: View {
 
     var body: some View {
         GeometryReader { geo in
-            TimelineView(.animation(minimumInterval: 1.0 / 12, paused: !walks)) { context in
+            // Не ставим на паузу, когда кот стоит: он всё равно жуёт, плачет или дышит.
+            TimelineView(.animation(minimumInterval: walks ? 1.0 / 12 : 1.0 / 2)) { context in
                 let t = context.date.timeIntervalSinceReferenceDate
                 let travel = max(1, geo.size.width - spriteSize - Space.l * 2)
                 let period = Double(travel) / speed
