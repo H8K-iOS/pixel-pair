@@ -18,6 +18,13 @@
 			remoteGlobalIDString = E4157F52FDED485990B96B29;
 			remoteInfo = PixelPairWidgets;
 		};
+		A1C3E5F7092B4D6F8A0C2E48 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4DAFAE50A1A9519B3C734DAA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 079B988E0B17955D73520D09;
+			remoteInfo = PixelPair;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -37,6 +44,7 @@
 /* Begin PBXFileReference section */
 		C5189200441B008346E7FEF3 /* PixelPair.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PixelPair.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E7B8094E7248906A457EA58A /* PixelPairWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PixelPairWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A1C3E5F7092B4D6F8A0C2E42 /* PixelPairTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = PixelPairTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -60,9 +68,21 @@
 			path = Config;
 			sourceTree = "<group>";
 		};
+		A1C3E5F7092B4D6F8A0C2E43 /* PixelPairTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PixelPairTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
+		A1C3E5F7092B4D6F8A0C2E45 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B06EC4EF3893F1C2426F14EA /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
@@ -87,6 +107,7 @@
 				AE7AB9E2622CDBF7485444ED /* Shared */,
 				9E0AF281E8D28335ED995C54 /* PixelPairWidgets */,
 				4B1CB67945F4D5A853858B3A /* Config */,
+				A1C3E5F7092B4D6F8A0C2E43 /* PixelPairTests */,
 				608D97E18481DB03DCC00CB6 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -96,6 +117,7 @@
 			children = (
 				C5189200441B008346E7FEF3 /* PixelPair.app */,
 				E7B8094E7248906A457EA58A /* PixelPairWidgets.appex */,
+				A1C3E5F7092B4D6F8A0C2E42 /* PixelPairTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -103,6 +125,29 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		A1C3E5F7092B4D6F8A0C2E41 /* PixelPairTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A1C3E5F7092B4D6F8A0C2E49 /* Build configuration list for PBXNativeTarget "PixelPairTests" */;
+			buildPhases = (
+				A1C3E5F7092B4D6F8A0C2E44 /* Sources */,
+				A1C3E5F7092B4D6F8A0C2E45 /* Frameworks */,
+				A1C3E5F7092B4D6F8A0C2E46 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A1C3E5F7092B4D6F8A0C2E47 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				A1C3E5F7092B4D6F8A0C2E43 /* PixelPairTests */,
+			);
+			name = PixelPairTests;
+			packageProductDependencies = (
+			);
+			productName = PixelPairTests;
+			productReference = A1C3E5F7092B4D6F8A0C2E42 /* PixelPairTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		079B988E0B17955D73520D09 /* PixelPair */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5753AC71DC807808B7DFB99F /* Build configuration list for PBXNativeTarget "PixelPair" */;
@@ -167,6 +212,10 @@
 					E4157F52FDED485990B96B29 = {
 						CreatedOnToolsVersion = 16.0;
 					};
+					A1C3E5F7092B4D6F8A0C2E41 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = 079B988E0B17955D73520D09;
+					};
 				};
 			};
 			buildConfigurationList = 338AA8CEDE7D3CAD8CE02F74 /* Build configuration list for PBXProject "PixelPair" */;
@@ -186,11 +235,19 @@
 			targets = (
 				079B988E0B17955D73520D09 /* PixelPair */,
 				E4157F52FDED485990B96B29 /* PixelPairWidgets */,
+				A1C3E5F7092B4D6F8A0C2E41 /* PixelPairTests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		A1C3E5F7092B4D6F8A0C2E46 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		88B87F0FD6A2E8059C2CC1DC /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -208,6 +265,13 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
+		A1C3E5F7092B4D6F8A0C2E44 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		B18997AC283B38716548965E /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -225,6 +289,11 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		A1C3E5F7092B4D6F8A0C2E47 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 079B988E0B17955D73520D09 /* PixelPair */;
+			targetProxy = A1C3E5F7092B4D6F8A0C2E48 /* PBXContainerItemProxy */;
+		};
 		5BA058ACB31F9C8D2525F864 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = E4157F52FDED485990B96B29 /* PixelPairWidgets */;
@@ -233,6 +302,40 @@
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
+		A1C3E5F7092B4D6F8A0C2E4A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pixelpair.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PixelPair.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PixelPair";
+			};
+			name = Debug;
+		};
+		A1C3E5F7092B4D6F8A0C2E4B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pixelpair.app.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/PixelPair.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/PixelPair";
+			};
+			name = Release;
+		};
 		19FDEB57CEF6CDF34E543D2D /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -393,6 +496,15 @@
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
+		A1C3E5F7092B4D6F8A0C2E49 /* Build configuration list for PBXNativeTarget "PixelPairTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A1C3E5F7092B4D6F8A0C2E4A /* Debug */,
+				A1C3E5F7092B4D6F8A0C2E4B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 		338AA8CEDE7D3CAD8CE02F74 /* Build configuration list for PBXProject "PixelPair" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (

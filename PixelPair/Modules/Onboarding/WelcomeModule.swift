@@ -3,9 +3,14 @@ import SwiftUI
 @MainActor
 final class WelcomeViewModel: ObservableObject {
     var onContinue: (() -> Void)?
+    var onHaveCode: (() -> Void)?
 
     func continueTapped() {
         onContinue?()
+    }
+
+    func haveCodeTapped() {
+        onHaveCode?()
     }
 }
 
@@ -29,14 +34,18 @@ struct WelcomeView: View {
                 Text("Pixel Pair")
                     .font(Typo.display(44, relativeTo: .largeTitle))
                     .foregroundStyle(Palette.ink)
-                Text("Один питомец на двоих. Он живёт в Dynamic Island, а заботитесь о нём вы вдвоём.")
+                Text("Один питомец на двоих. Он гостит то у тебя, то у партнёра и приносит «скучаю».")
                     .font(Typo.body)
                     .foregroundStyle(Palette.muted)
                     .multilineTextAlignment(.center)
             }
             Spacer()
-            Button("Завести питомца") { viewModel.continueTapped() }
-                .buttonStyle(PixelButtonStyle())
+            VStack(spacing: Space.s) {
+                Button("Завести питомца") { viewModel.continueTapped() }
+                    .buttonStyle(PixelButtonStyle())
+                Button("У меня есть код") { viewModel.haveCodeTapped() }
+                    .buttonStyle(PixelButtonStyle(kind: .secondary))
+            }
         }
         .padding(Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

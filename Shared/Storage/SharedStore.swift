@@ -10,34 +10,57 @@ final class SharedStore: @unchecked Sendable {
     private let decoder = JSONDecoder()
 
     private enum Key {
-        static let pet = "pet"
-        static let couple = "couple"
-        static let outbox = "outbox"
+        static let pairState = "pairState"
+        static let outbox = "outbox.v2"
+        static let isIslandEnabled = "isIslandEnabled"
+        // До синхронизации пары питомец и пара хранились отдельно.
+        static let legacyPet = "pet"
+        static let legacyCouple = "couple"
+        static let legacyOutbox = "outbox"
     }
 
     init(defaults: UserDefaults? = UserDefaults(suiteName: SharedStore.appGroupID)) {
         self.defaults = defaults ?? .standard
     }
 
-    var pet: Pet? {
-        get { read(Key.pet) }
-        set { write(newValue, Key.pet) }
+    /// Последний известный снимок пары (кэш сервера + оптимистичные действия этого телефона).
+    var pairState: PairState? {
+        get { read(Key.pairState) ?? migratedLegacyState() }
+        set { write(newValue, Key.pairState) }
     }
 
-    var couple: Couple? {
-        get { read(Key.couple) }
-        set { write(newValue, Key.couple) }
-    }
-
-    /// События, которые ещё не ушли партнёру. Их пишут кнопки острова и виджета,
-    /// а отправляет на сервер приложение (PartnerSync, следующий этап).
-    var outbox: [PetEvent] {
+    /// События, которые ещё не ушли на сервер. Их пишут приложение и кнопки острова и виджета,
+    /// а отправляет приложение (`PetSyncService.flushOutbox`).
+    var outbox: [SyncEvent] {
         get { read(Key.outbox) ?? [] }
         set { write(newValue, Key.outbox) }
     }
 
+    /// Показывать ли питомца в Dynamic Island, когда он гостит у меня.
+    var isIslandEnabled: Bool {
+        get { defaults.object(forKey: Key.isIslandEnabled) as? Bool ?? true }
+        set { defaults.set(newValue, forKey: Key.isIslandEnabled) }
+    }
+
     func reset() {
-        [Key.pet, Key.couple, Key.outbox].forEach(defaults.removeObject(forKey:))
+        [Key.pairState, Key.outbox, Key.isIslandEnabled, Key.legacyPet, Key.legacyCouple, Key.legacyOutbox]
+            .forEach(defaults.removeObject(forKey:))
+    }
+
+    /// Питомец и пара из версии без сервера превращаются в активную пару, питомец гостит у меня.
+    private func migratedLegacyState() -> PairState? {
+        guard let pet: Pet = read(Key.legacyPet), let couple: Couple = read(Key.legacyCouple) else { return nil }
+        let state = PairState(pairId: "local-\(couple.pairCode)",
+                              status: .active,
+                              myName: couple.myName,
+                              partnerName: couple.partnerName,
+                              inviteCode: nil,
+                              pet: pet,
+                              visit: PetEngine.newVisit(host: .me, reason: .first),
+                              rev: 0)
+        write(state, Key.pairState)
+        [Key.legacyPet, Key.legacyCouple, Key.legacyOutbox].forEach(defaults.removeObject(forKey:))
+        return state
     }
 
     private func read<T: Decodable>(_ key: String) -> T? {

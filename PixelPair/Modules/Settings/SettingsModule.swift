@@ -2,15 +2,25 @@ import SwiftUI
 
 @MainActor
 final class SettingsViewModel: ObservableObject {
-    let pet: Pet
-    let couple: Couple
+    let state: PairState
+    let hasDebugMenu: Bool
     @Published var isConfirmingReset = false
 
     var onReset: (() -> Void)?
+    var onOpenDebug: (() -> Void)?
 
-    init(pet: Pet, couple: Couple) {
-        self.pet = pet
-        self.couple = couple
+    init(state: PairState, hasDebugMenu: Bool) {
+        self.state = state
+        self.hasDebugMenu = hasDebugMenu
+    }
+
+    var pet: Pet { state.pet }
+    var myName: String { state.myName }
+    var partnerName: String { state.partnerName.isEmpty ? "ждём" : state.partnerName }
+    var pairCode: String? { state.inviteCode }
+
+    func debugTapped() {
+        onOpenDebug?()
     }
 
     func resetTapped() {
@@ -34,19 +44,29 @@ struct SettingsView: View {
                 sectionHeader("Питомец")
             }
             Section {
-                LabeledContent("Ты", value: viewModel.couple.myName)
-                LabeledContent("Партнёр", value: viewModel.couple.partnerName)
-                LabeledContent("Код пары") {
-                    Text(viewModel.couple.pairCode)
-                        .font(Typo.codeInline)
+                LabeledContent("Ты", value: viewModel.myName)
+                LabeledContent("Партнёр", value: viewModel.partnerName)
+                if let code = viewModel.pairCode {
+                    LabeledContent("Код пары") {
+                        Text(code)
+                            .font(Typo.codeInline)
+                    }
                 }
             } header: {
                 sectionHeader("Пара")
             }
+            if viewModel.hasDebugMenu {
+                Section {
+                    Button("Отладка: партнёр и визиты") { viewModel.debugTapped() }
+                } footer: {
+                    Text("Пока нет сервера, партнёра изображает телефон.")
+                        .font(Typo.caption)
+                }
+            }
             Section {
                 Button("Начать заново", role: .destructive) { viewModel.resetTapped() }
             } footer: {
-                Text("Питомец и связь с партнёром удалятся с этого телефона.")
+                Text("Ты выйдешь из пары, питомец и связь с партнёром удалятся с этого телефона.")
                     .font(Typo.caption)
             }
         }

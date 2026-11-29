@@ -7,7 +7,6 @@ final class HomeCoordinator: Coordinator {
     var onReset: (() -> Void)?
 
     private let container: AppContainer
-    private weak var homeViewModel: HomeViewModel?
 
     init(navigationController: UINavigationController, container: AppContainer) {
         self.navigationController = navigationController
@@ -15,39 +14,48 @@ final class HomeCoordinator: Coordinator {
     }
 
     func start() {
-        let repository = container.petRepository
-        guard let pet = repository.loadPet(), let couple = repository.loadCouple() else {
+        guard let state = container.petSync.state else {
             onReset?()
             return
         }
-        let viewModel = HomeViewModel(pet: pet,
-                                      couple: couple,
-                                      repository: repository,
+        let viewModel = HomeViewModel(state: state,
+                                      petSync: container.petSync,
                                       liveActivity: container.liveActivityService)
         viewModel.onOpenSettings = { [weak self] in self?.showSettings() }
-        homeViewModel = viewModel
+        viewModel.onPairDissolved = { [weak self] in self?.resetAll() }
 
         let controller = HostingController(rootView: HomeView(viewModel: viewModel), hidesNavigationBar: true)
         navigationController.setViewControllers([controller], animated: true)
     }
 
-    func refresh() {
-        homeViewModel?.refresh()
-    }
-
     private func showSettings() {
-        guard let pet = container.petRepository.loadPet(),
-              let couple = container.petRepository.loadCouple() else { return }
-        let viewModel = SettingsViewModel(pet: pet, couple: couple)
-        viewModel.onReset = { [weak self] in self?.resetAll() }
+        guard let state = container.petSync.state else { return }
+        let viewModel = SettingsViewModel(state: state, hasDebugMenu: container.partnerSimulator != nil)
+        viewModel.onReset = { [weak self] in self?.leavePairAndReset() }
+        viewModel.onOpenDebug = { [weak self] in self?.showDebugMenu() }
         let controller = HostingController(rootView: SettingsView(viewModel: viewModel), title: "Настройки")
         navigationController.pushViewController(controller, animated: true)
     }
 
+    private func showDebugMenu() {
+        guard let simulator = container.partnerSimulator else { return }
+        let viewModel = DebugMenuViewModel(simulator: simulator, petSync: container.petSync)
+        let controller = HostingController(rootView: DebugMenuView(viewModel: viewModel), title: "Отладка")
+        navigationController.pushViewController(controller, animated: true)
+    }
+
+    private func leavePairAndReset() {
+        let pairing = container.pairingService
+        Task { [weak self] in
+            try? await pairing.leavePair()
+            self?.resetAll()
+        }
+    }
+
     private func resetAll() {
         let liveActivity = container.liveActivityService
-        Task { await liveActivity.stop() }
-        container.petRepository.reset()
+        Task { await liveActivity.endAll() }
+        container.petSync.resetLocal()
         onReset?()
     }
 }

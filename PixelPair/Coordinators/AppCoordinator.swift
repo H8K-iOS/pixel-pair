@@ -13,8 +13,8 @@ final class AppCoordinator: Coordinator {
     }
 
     func start() {
-        let repository = container.petRepository
-        if repository.loadPet() != nil, repository.loadCouple() != nil {
+        container.startServices()
+        if container.petSync.state != nil {
             showHome()
         } else {
             showOnboarding()
@@ -22,9 +22,7 @@ final class AppCoordinator: Coordinator {
     }
 
     func sceneDidBecomeActive() {
-        childCoordinators
-            .compactMap { $0 as? HomeCoordinator }
-            .forEach { $0.refresh() }
+        container.petSync.refresh()
     }
 
     private func showOnboarding() {

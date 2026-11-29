@@ -70,20 +70,62 @@ enum PetAction: String, Codable, CaseIterable, Hashable, Sendable {
     }
 }
 
-struct PetEvent: Codable, Hashable, Sendable {
+extension PartnerRole {
+    var other: PartnerRole { self == .me ? .partner : .me }
+}
+
+/// Последнее действие с питомцем. `count` растёт, когда тот же человек повторяет
+/// «Скучаю» в течение `PetEngine.repeatWindow` («Макс скучает ×2»).
+struct PetEvent: Codable, Hashable, Sendable, Identifiable {
+    var id: UUID
     var action: PetAction
     var by: PartnerRole
     var at: Date
+    var count: Int
+
+    init(id: UUID = UUID(), action: PetAction, by: PartnerRole, at: Date, count: Int = 1) {
+        self.id = id
+        self.action = action
+        self.by = by
+        self.at = at
+        self.count = count
+    }
 
     func caption(partnerName: String) -> String {
+        let times = count > 1 ? " ×\(count)" : ""
         switch (by, action) {
         case (.me, .feed): return "Ням! Спасибо за еду"
         case (.me, .pet): return "Мрр! Спасибо за ласку"
-        case (.me, .missYou): return "«Скучаю» отправлено: \(partnerName)"
+        case (.me, .missYou): return "«Скучаю» отправлено: \(partnerName)\(times)"
         case (.partner, .feed): return "Еда от \(partnerName)"
         case (.partner, .pet): return "Ласка от \(partnerName)"
-        case (.partner, .missYou): return "\(partnerName) скучает по тебе"
+        case (.partner, .missYou): return "\(partnerName) скучает по тебе\(times)"
         }
+    }
+}
+
+extension PetEvent {
+    private enum CodingKeys: String, CodingKey {
+        case id, action, by, at, count
+    }
+
+    /// Старые сохранённые события были без `id` и `count`: подставляем значения по умолчанию.
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(id: try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID(),
+                  action: try container.decode(PetAction.self, forKey: .action),
+                  by: try container.decode(PartnerRole.self, forKey: .by),
+                  at: try container.decode(Date.self, forKey: .at),
+                  count: try container.decodeIfPresent(Int.self, forKey: .count) ?? 1)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(action, forKey: .action)
+        try container.encode(by, forKey: .by)
+        try container.encode(at, forKey: .at)
+        try container.encode(count, forKey: .count)
     }
 }
 
@@ -97,6 +139,9 @@ struct Pet: Codable, Hashable, Identifiable, Sendable {
     var love: Double = 0.7
     var mood: PetMood = .idle
     var lastEvent: PetEvent?
+    /// Последнее действие любого из партнёров (кроме автоперехода визита).
+    /// От него считается тишина пары: `nil` — питомец новый, тишины нет.
+    var lastInteractionAt: Date?
     var updatedAt: Date = .now
 }
 

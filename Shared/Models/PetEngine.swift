@@ -1,47 +1,157 @@
 import Foundation
 
-/// Чистая логика питомца. Без UI и хранилища, поэтому её легко тестировать
-/// и одинаково использовать в приложении, виджете и App Intent.
+/// Чистая логика питомца и визитов. Без UI и хранилища, поэтому её легко тестировать
+/// и одинаково использовать в приложении, виджете, App Intent и мок-сервере.
+///
+/// Правила настроения продублированы на сервере (TypeScript). Обе реализации сверяются
+/// по общим тест-векторам `PixelPairTests/Vectors/pet-mood-vectors.json`.
 enum PetEngine {
+    // MARK: Константы
+
     static let satietyLossPerHour = 0.04
     static let loveLossPerHour = 0.02
-    /// Сколько держится реакция на действие (еда, ласка), прежде чем питомец вернётся к обычному настроению.
+    /// Сколько держится реакция на действие, прежде чем питомец вернётся к обычному настроению.
     static let reactionDuration: TimeInterval = 10 * 60
+    /// Повторное «Скучаю» того же человека в этом окне не новое событие, а «×2».
+    static let repeatWindow: TimeInterval = 10 * 60
+    /// Через сколько тишины пары питомец грустит.
+    static let silenceThreshold: TimeInterval = 24 * 3600
+    /// Ночь по местному времени: питомец спит.
+    static let nightStartHour = 23
+    static let nightEndHour = 7
+    static let happyLove = 0.8
+    /// Длина визита (решение D5).
+    static let visitDuration: TimeInterval = 4 * 3600
 
-    static func decayed(_ pet: Pet, now: Date = .now) -> Pet {
+    // MARK: Питомец
+
+    static func decayed(_ pet: Pet, now: Date = .now, calendar: Calendar = .current) -> Pet {
         var result = pet
         let hours = max(0, now.timeIntervalSince(pet.updatedAt) / 3600)
         result.satiety = clamp(pet.satiety - hours * satietyLossPerHour)
         result.love = clamp(pet.love - hours * loveLossPerHour)
-        result.updatedAt = now
-        result.mood = resolvedMood(result, now: now)
+        result.updatedAt = max(now, pet.updatedAt)
+        result.mood = resolvedMood(result, now: now, calendar: calendar)
         return result
     }
 
-    static func apply(_ action: PetAction, by role: PartnerRole, to pet: Pet, now: Date = .now) -> Pet {
-        var result = decayed(pet, now: now)
+    static func apply(_ action: PetAction, by role: PartnerRole, to pet: Pet,
+                      now: Date = .now, calendar: Calendar = .current) -> Pet {
+        var result = decayed(pet, now: now, calendar: calendar)
         switch action {
         case .feed: result.satiety = clamp(result.satiety + 0.3)
         case .pet: result.love = clamp(result.love + 0.15)
         case .missYou: result.love = clamp(result.love + 0.1)
         }
-        result.lastEvent = PetEvent(action: action, by: role, at: now)
-        result.mood = resolvedMood(result, now: now)
+        if action == .missYou,
+           let last = pet.lastEvent,
+           last.action == .missYou,
+           last.by == role,
+           now.timeIntervalSince(last.at) < repeatWindow {
+            result.lastEvent = PetEvent(id: last.id, action: .missYou, by: role, at: now, count: last.count + 1)
+        } else {
+            result.lastEvent = PetEvent(action: action, by: role, at: now)
+        }
+        result.lastInteractionAt = now
+        result.mood = resolvedMood(result, now: now, calendar: calendar)
         return result
     }
 
-    static func resolvedMood(_ pet: Pet, now: Date) -> PetMood {
-        if let event = pet.lastEvent, now.timeIntervalSince(event.at) < reactionDuration {
+    /// Мягкое настроение (бэклог, п. 6): грусть только от тишины пары, голод на неё не влияет.
+    /// Порядок: реакция на действие → ночь → тишина → любовь.
+    static func resolvedMood(_ pet: Pet, now: Date, calendar: Calendar = .current) -> PetMood {
+        if let event = pet.lastEvent, isReactionActive(event, now: now) {
             switch event.action {
             case .feed: return .eating
             case .pet: return .happy
             case .missYou: return .missing
             }
         }
-        let hour = Calendar.current.component(.hour, from: now)
-        if hour >= 23 || hour < 7 { return .sleeping }
-        if pet.satiety < 0.25 || pet.love < 0.25 { return .sad }
-        return pet.love > 0.8 ? .happy : .idle
+        let hour = calendar.component(.hour, from: now)
+        if hour >= nightStartHour || hour < nightEndHour { return .sleeping }
+        if let last = pet.lastInteractionAt, now.timeIntervalSince(last) >= silenceThreshold { return .sad }
+        return pet.love > happyLove ? .happy : .idle
+    }
+
+    static func isReactionActive(_ event: PetEvent, now: Date) -> Bool {
+        let age = now.timeIntervalSince(event.at)
+        return age >= 0 && age < reactionDuration
+    }
+
+    // MARK: Пара и визиты
+
+    /// Пересчитать время: настроение питомца и визиты, которые закончились по таймеру.
+    static func refreshed(_ state: PairState, now: Date = .now,
+                          visitDuration: TimeInterval = PetEngine.visitDuration,
+                          calendar: Calendar = .current) -> PairState {
+        var result = advanceVisits(state, now: now, duration: visitDuration)
+        result.pet = decayed(result.pet, now: now, calendar: calendar)
+        return result
+    }
+
+    static func newVisit(host: PartnerRole, reason: Visit.Reason, now: Date = .now,
+                         duration: TimeInterval = PetEngine.visitDuration) -> Visit {
+        Visit(id: UUID().uuidString, host: host, startedAt: now, endsAt: now.addingTimeInterval(duration), reason: reason)
+    }
+
+    /// Автопереход: если визит закончился, питомец уходит к другому партнёру на новый визит.
+    /// Если прошло несколько визитов (телефон был выключен), считает сразу нужный.
+    static func advanceVisits(_ state: PairState, now: Date = .now,
+                              duration: TimeInterval = PetEngine.visitDuration) -> PairState {
+        guard state.status == .active, let visit = state.visit, duration > 0 else { return state }
+        let behind = now.timeIntervalSince(visit.endsAt)
+        guard behind >= 0 else { return state }
+
+        let passed = Int(behind / duration) + 1
+        let startedAt = visit.endsAt.addingTimeInterval(Double(passed - 1) * duration)
+        var result = state
+        // id автоперехода детерминирован: телефон и сервер, посчитав одно и то же, получают
+        // один и тот же визит, и Live Activity не перезапускается.
+        result.visit = Visit(id: autoVisitId(startedAt: startedAt),
+                             host: passed % 2 == 1 ? visit.host.other : visit.host,
+                             startedAt: startedAt,
+                             endsAt: startedAt.addingTimeInterval(duration),
+                             reason: .auto)
+        result.rev += 1
+        return result
+    }
+
+    static func autoVisitId(startedAt: Date) -> String {
+        "auto-\(Int(startedAt.timeIntervalSince1970))"
+    }
+
+    /// Ручная передача: текущий визит закрывается, у партнёра начинается новый на полный срок.
+    /// - Returns: `nil`, если передать нельзя (визит не того, кто отправляет, или уже сменился).
+    static func handOff(_ state: PairState, by role: PartnerRole, expectedVisitId: String,
+                        now: Date = .now, duration: TimeInterval = PetEngine.visitDuration) -> PairState? {
+        guard state.status == .active,
+              let visit = state.visit,
+              visit.id == expectedVisitId,
+              visit.host == role else { return nil }
+        var result = state
+        result.visit = newVisit(host: role.other, reason: .manual, now: now, duration: duration)
+        result.pet.lastInteractionAt = now
+        result.rev += 1
+        return result
+    }
+
+    /// Применить событие к состоянию пары так, как это делает сервер.
+    /// - Returns: `nil`, если событие отклонено (например, передача устаревшего визита).
+    static func apply(_ event: SyncEvent, by role: PartnerRole, to state: PairState,
+                      now: Date = .now, visitDuration: TimeInterval = PetEngine.visitDuration,
+                      calendar: Calendar = .current) -> PairState? {
+        guard state.status == .active else { return nil }
+        // Сервер верит времени клиента, но не из будущего.
+        let at = min(event.at, now)
+        switch event.kind {
+        case .action(let action):
+            var result = state
+            result.pet = apply(action, by: role, to: state.pet, now: at, calendar: calendar)
+            result.rev += 1
+            return result
+        case .sendPet(let visitId):
+            return handOff(state, by: role, expectedVisitId: visitId, now: at, duration: visitDuration)
+        }
     }
 
     private static func clamp(_ value: Double) -> Double { min(1, max(0, value)) }

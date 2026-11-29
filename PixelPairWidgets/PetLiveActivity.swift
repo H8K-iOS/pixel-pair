@@ -38,7 +38,8 @@ struct PetLiveActivity: Widget {
                         IslandPlayground(species: species, mood: state.mood, spot: state.spot,
                                          previousSpot: state.previousSpot, facingLeft: state.facingLeft)
                         HStack(spacing: 8) {
-                            Text(state.caption ?? state.mood.title)
+                            Text(state.caption(petName: context.attributes.petName,
+                                               partnerName: context.attributes.partnerName) ?? state.mood.title)
                                 .font(Typo.small)
                                 .foregroundStyle(.white.opacity(0.75))
                                 .lineLimit(1)
@@ -154,7 +155,8 @@ private struct LockScreenPetView: View {
                         .font(Typo.caption)
                         .foregroundStyle(.white.opacity(0.6))
                 }
-                if let caption = state.caption {
+                if let caption = state.caption(petName: context.attributes.petName,
+                                               partnerName: context.attributes.partnerName) {
                     Text(caption)
                         .font(Typo.caption)
                         .lineLimit(1)

@@ -10,6 +10,7 @@ struct HomeView: View {
                 PetRoomView(species: viewModel.pet.species, mood: viewModel.pet.mood)
                     .frame(height: 210)
                     .ppCard(padding: 0)
+                VisitStatusCard(viewModel: viewModel)
                 statusCard
                 actions
                 islandCard
@@ -106,6 +107,7 @@ struct HomeView: View {
             }
         }
         .padding(.bottom, 4)
+        .disabled(!viewModel.canPerformActions)
         .sensoryFeedback(.success, trigger: viewModel.pet.lastEvent)
     }
 

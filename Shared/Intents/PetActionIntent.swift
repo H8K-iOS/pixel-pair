@@ -10,6 +10,19 @@ extension PetAction: AppEnum {
     ]
 }
 
+/// Мост из `Shared/` к сервису синхронизации приложения. Firebase живёт только в приложении,
+/// а интенты компилируются и в extension, поэтому прямой зависимости нет.
+/// Приложение назначает `flush` при запуске. В процессе виджета он `nil`, но `LiveActivityIntent`
+/// всегда выполняется в процессе приложения.
+@MainActor
+enum OutboxBridge {
+    static var flush: (@MainActor () async -> Void)?
+
+    static func flushIfPossible() async {
+        await flush?()
+    }
+}
+
 /// Кнопки в Dynamic Island, на экране блокировки и в виджете.
 /// LiveActivityIntent выполняется в процессе приложения, даже если оно закрыто.
 struct PetActionIntent: LiveActivityIntent {
@@ -26,16 +39,38 @@ struct PetActionIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         let store = SharedStore.shared
-        guard let pet = store.pet else { return .result() }
+        guard var pair = store.pairState, pair.status == .active else { return .result() }
 
-        let updated = PetEngine.apply(action, by: .me, to: pet)
-        store.pet = updated
-        if let event = updated.lastEvent {
-            store.outbox.append(event)
-        }
+        // Оптимистично: питомец реагирует сразу, сервер подтвердит позже.
+        let now = Date()
+        pair.pet = PetEngine.apply(action, by: .me, to: pair.pet, now: now)
+        store.pairState = pair
+        store.outbox.append(SyncEvent(kind: .action(action), at: now))
 
-        await PetActivityController.update(with: updated, partnerName: store.couple?.partnerName ?? "")
+        await PetActivityController.update(with: pair, now: now)
         WidgetCenter.shared.reloadAllTimelines()
+        await OutboxBridge.flushIfPossible()
+        return .result()
+    }
+}
+
+/// Кнопка «Отправить к партнёру» в развёрнутом острове и на экране блокировки.
+struct SendPetIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Отправить питомца партнёру"
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        let store = SharedStore.shared
+        guard let pair = store.pairState, let visit = pair.visit,
+              let handedOff = PetEngine.handOff(pair, by: .me, expectedVisitId: visit.id) else { return .result() }
+
+        store.pairState = handedOff
+        store.outbox.append(SyncEvent(kind: .sendPet(visitId: visit.id)))
+
+        try? await PetActivityController.reconcile(with: handedOff, enabled: store.isIslandEnabled)
+        WidgetCenter.shared.reloadAllTimelines()
+        await OutboxBridge.flushIfPossible()
         return .result()
     }
 }

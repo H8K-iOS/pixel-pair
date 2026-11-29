@@ -1,0 +1,323 @@
+import Combine
+import Foundation
+
+/// Мок-сервер на телефоне: ведёт себя как будущие Cloud Functions, но хранит пару
+/// в `UserDefaults` приложения (не в App Group: это «сервер», а не кэш).
+///
+/// Что имитирует:
+/// - создание пары и вход по коду;
+/// - приём событий из outbox с идемпотентностью по `SyncEvent.id`;
+/// - таймер визита (автопереход), в том числе пропущенные визиты, пока приложение было закрыто;
+/// - партнёра: присоединение, действия, досрочный возврат питомца (Debug-меню).
+@MainActor
+final class MockBackend: PartnerSimulator {
+    static let partnerNameForInviter = "Макс"
+    static let partnerNameForJoiner = "Аня"
+    static let shortVisitDuration: TimeInterval = 2 * 60
+
+    /// Состояние на «сервере» с точки зрения этого телефона.
+    private(set) var server: PairState? {
+        didSet {
+            save(server, Key.server)
+            subject.send(server)
+            scheduleVisitTimer()
+        }
+    }
+
+    var publisher: AnyPublisher<PairState?, Never> { subject.eraseToAnyPublisher() }
+
+    var isShortVisits: Bool {
+        get { defaults.bool(forKey: Key.shortVisits) }
+        set { defaults.set(newValue, forKey: Key.shortVisits) }
+    }
+
+    var visitDuration: TimeInterval { isShortVisits ? Self.shortVisitDuration : PetEngine.visitDuration }
+
+    /// Имитация задержки сети.
+    var latency: Duration = .milliseconds(400)
+
+    private let defaults: UserDefaults
+    private let subject: CurrentValueSubject<PairState?, Never>
+    private var processedIds: Set<UUID>
+    private var visitTimer: Task<Void, Never>?
+    private let now: () -> Date
+
+    private enum Key {
+        static let server = "mock.server.pairState"
+        static let processed = "mock.server.processedEventIds"
+        static let shortVisits = "mock.server.shortVisits"
+    }
+
+    init(defaults: UserDefaults = .standard, now: @escaping () -> Date = { Date() }) {
+        self.defaults = defaults
+        self.now = now
+        let decoder = JSONDecoder()
+        let stored = defaults.data(forKey: Key.server).flatMap { try? decoder.decode(PairState.self, from: $0) }
+        let ids = defaults.data(forKey: Key.processed).flatMap { try? decoder.decode(Set<UUID>.self, from: $0) }
+        self.processedIds = ids ?? []
+        self.subject = CurrentValueSubject(stored)
+        self.server = stored
+        scheduleVisitTimer()
+    }
+
+    // MARK: Пара
+
+    func createPair(petName: String, species: PetSpecies, myName: String) async throws -> PairState {
+        try await Task.sleep(for: latency)
+        let state = PairState(pairId: UUID().uuidString,
+                              status: .waiting,
+                              myName: myName,
+                              partnerName: "",
+                              inviteCode: InviteCode.random(),
+                              pet: Pet(name: petName, species: species, updatedAt: now()),
+                              visit: nil,
+                              rev: 1)
+        server = state
+        return state
+    }
+
+    /// В моке любой правильный по формату код ведёт в пару, где Аня уже завела Мурку.
+    /// Коды `FULL00` и `OLD000` показывают ошибки «пара собрана» и «код устарел».
+    func joinPair(code: String, myName: String) async throws -> PairState {
+        try await Task.sleep(for: latency)
+        guard let code = InviteCode.normalized(code) else { throw PairingError.invalidCode }
+        if code == "FULL00" { throw PairingError.pairFull }
+        if code == "OLD000" { throw PairingError.codeExpired }
+        let date = now()
+        let state = PairState(pairId: UUID().uuidString,
+                              status: .active,
+                              myName: myName,
+                              partnerName: Self.partnerNameForJoiner,
+                              inviteCode: nil,
+                              pet: Pet(name: PetSpecies.cat.suggestedName, species: .cat, updatedAt: date),
+                              visit: PetEngine.newVisit(host: .me, reason: .first, now: date, duration: visitDuration),
+                              rev: 1)
+        server = state
+        return state
+    }
+
+    func leavePair() async throws {
+        try await Task.sleep(for: latency)
+        server = nil
+        processedIds = []
+        save(processedIds, Key.processed)
+    }
+
+    /// Пара из старой версии без сервера: принимаем её как есть.
+    func adoptIfNeeded(_ local: PairState) {
+        guard server == nil else { return }
+        server = local
+    }
+
+    // MARK: События
+
+    /// Принять события из outbox. Возвращает id, которые сервер подтвердил
+    /// (применённые, уже виденные и отклонённые — их больше не нужно слать).
+    func receive(_ events: [SyncEvent]) async throws -> Set<UUID> {
+        guard !events.isEmpty else { return [] }
+        try await Task.sleep(for: latency)
+        var confirmed = Set<UUID>()
+        var state = server.map { PetEngine.advanceVisits($0, now: now(), duration: visitDuration) }
+        for event in events.sorted(by: { $0.at < $1.at }) {
+            confirmed.insert(event.id)
+            guard !processedIds.contains(event.id) else { continue }
+            processedIds.insert(event.id)
+            if let current = state,
+               let applied = PetEngine.apply(event, by: .me, to: current, now: now(), visitDuration: visitDuration) {
+                state = applied
+            }
+        }
+        save(processedIds, Key.processed)
+        if state != server { server = state }
+        return confirmed
+    }
+
+    func isProcessed(_ id: UUID) -> Bool { processedIds.contains(id) }
+
+    /// Пересчитать таймер визита (как плановая функция на сервере).
+    func tick() {
+        guard let server else { return }
+        let advanced = PetEngine.advanceVisits(server, now: now(), duration: visitDuration)
+        if advanced != server { self.server = advanced }
+    }
+
+    // MARK: PartnerSimulator
+
+    func partnerJoins() {
+        guard var state = server, state.status == .waiting else { return }
+        state.status = .active
+        state.partnerName = Self.partnerNameForInviter
+        state.inviteCode = nil
+        // Первый визит у приглашённого (D9).
+        state.visit = PetEngine.newVisit(host: .partner, reason: .first, now: now(), duration: visitDuration)
+        state.rev += 1
+        server = state
+    }
+
+    func partnerPerforms(_ action: PetAction) {
+        guard let state = server else { return }
+        let event = SyncEvent(kind: .action(action), at: now())
+        if let applied = PetEngine.apply(event, by: .partner, to: state, now: now(), visitDuration: visitDuration) {
+            server = applied
+        }
+    }
+
+    func partnerSendsPetBack() {
+        guard let state = server, let visit = state.visit, visit.host == .partner,
+              let applied = PetEngine.handOff(state, by: .partner, expectedVisitId: visit.id,
+                                              now: now(), duration: visitDuration) else { return }
+        server = applied
+    }
+
+    func endVisitNow() {
+        guard var state = server, var visit = state.visit else { return }
+        visit.endsAt = now()
+        state.visit = visit
+        server = PetEngine.advanceVisits(state, now: now(), duration: visitDuration)
+    }
+
+    // MARK: Таймер
+
+    private func scheduleVisitTimer() {
+        visitTimer?.cancel()
+        guard let endsAt = server?.visit?.endsAt, server?.status == .active else { return }
+        let delay = max(0, endsAt.timeIntervalSince(now())) + 0.5
+        visitTimer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(delay))
+            guard !Task.isCancelled else { return }
+            self?.tick()
+        }
+    }
+
+    private func save<T: Encodable>(_ value: T?, _ key: String) {
+        guard let value, let data = try? JSONEncoder().encode(value) else {
+            defaults.removeObject(forKey: key)
+            return
+        }
+        defaults.set(data, forKey: key)
+    }
+}
+
+// MARK: - Сервисы поверх мок-сервера
+
+final class MockPairingService: PairingService {
+    private let backend: MockBackend
+
+    init(backend: MockBackend) {
+        self.backend = backend
+    }
+
+    func createPair(petName: String, species: PetSpecies, myName: String) async throws -> PairState {
+        try await backend.createPair(petName: petName, species: species, myName: myName)
+    }
+
+    func joinPair(code: String, myName: String) async throws -> PairState {
+        try await backend.joinPair(code: code, myName: myName)
+    }
+
+    func leavePair() async throws {
+        try await backend.leavePair()
+    }
+}
+
+/// Синхронизация через мок-сервер. Ведёт себя как будущая Firestore-реализация:
+/// оптимистичный локальный снимок → outbox → сервер → новый снимок в `SharedStore`.
+@MainActor
+final class MockPetSyncService: PetSyncService {
+    private let backend: MockBackend
+    private let repository: PetRepository
+    private let subject: CurrentValueSubject<PairState?, Never>
+    private var cancellable: AnyCancellable?
+    private var isFlushing = false
+
+    init(backend: MockBackend, repository: PetRepository) {
+        self.backend = backend
+        self.repository = repository
+        let local = repository.loadPairState()
+        self.subject = CurrentValueSubject(local.map { PetEngine.refreshed($0, visitDuration: backend.visitDuration) })
+        if let local { backend.adoptIfNeeded(local) }
+        cancellable = backend.publisher
+            .dropFirst()
+            .sink { [weak self] server in self?.receiveFromServer(server) }
+    }
+
+    var state: PairState? { subject.value }
+    var statePublisher: AnyPublisher<PairState?, Never> { subject.eraseToAnyPublisher() }
+
+    func activate(with state: PairState) {
+        publish(state)
+    }
+
+    func perform(_ action: PetAction) {
+        guard var state = currentLocal(), state.status == .active else { return }
+        let now = Date()
+        state.pet = PetEngine.apply(action, by: .me, to: state.pet, now: now)
+        enqueue(SyncEvent(kind: .action(action), at: now), optimistic: state)
+    }
+
+    func sendPetToPartner() {
+        guard let state = currentLocal(), let visit = state.visit,
+              let handedOff = PetEngine.handOff(state, by: .me, expectedVisitId: visit.id,
+                                                duration: backend.visitDuration) else { return }
+        enqueue(SyncEvent(kind: .sendPet(visitId: visit.id)), optimistic: handedOff)
+    }
+
+    func flushOutbox() async {
+        guard !isFlushing else { return }
+        isFlushing = true
+        defer { isFlushing = false }
+        let pending = repository.outbox
+        guard !pending.isEmpty else { return }
+        do {
+            let confirmed = try await backend.receive(pending)
+            // Пока шёл запрос, кнопки острова могли добавить новые события: удаляем только подтверждённые.
+            repository.outbox.removeAll { confirmed.contains($0.id) }
+        } catch {
+            // Нет связи: события останутся в outbox до следующей попытки.
+        }
+    }
+
+    func refresh() {
+        // Подхватить то, что кнопки острова записали в SharedStore, пока приложение спало.
+        if let local = repository.loadPairState() {
+            subject.send(PetEngine.refreshed(local, visitDuration: backend.visitDuration))
+        }
+        backend.tick()
+        Task { await flushOutbox() }
+    }
+
+    func resetLocal() {
+        repository.reset()
+        subject.send(nil)
+    }
+
+    // MARK: Private
+
+    private func currentLocal() -> PairState? {
+        repository.loadPairState() ?? subject.value
+    }
+
+    private func enqueue(_ event: SyncEvent, optimistic state: PairState) {
+        repository.outbox.append(event)
+        publish(state)
+        Task { await flushOutbox() }
+    }
+
+    private func receiveFromServer(_ server: PairState?) {
+        guard let server else { return }
+        // Сервер присылает снимок новее, чем видел клиент. Неотправленные действия
+        // из outbox накладываем сверху, чтобы они не мигнули назад.
+        var merged = PetEngine.refreshed(server, visitDuration: backend.visitDuration)
+        for event in repository.outbox where !backend.isProcessed(event.id) {
+            if let applied = PetEngine.apply(event, by: .me, to: merged, visitDuration: backend.visitDuration) {
+                merged = applied
+            }
+        }
+        publish(merged)
+    }
+
+    private func publish(_ state: PairState) {
+        repository.save(state)
+        subject.send(state)
+    }
+}

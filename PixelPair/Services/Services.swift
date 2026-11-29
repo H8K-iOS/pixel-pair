@@ -1,13 +1,16 @@
+import Combine
 import Foundation
 import WidgetKit
 
-// MARK: - Хранилище питомца
+// MARK: - Локальный кэш пары
 
+/// Кэш пары на телефоне поверх `SharedStore`. Пишет в него только `PetSyncService`,
+/// ViewModel получают состояние из `PetSyncService.statePublisher`.
 protocol PetRepository: AnyObject {
-    func loadPet() -> Pet?
-    func save(_ pet: Pet)
-    func loadCouple() -> Couple?
-    func save(_ couple: Couple)
+    func loadPairState() -> PairState?
+    func save(_ state: PairState)
+    var outbox: [SyncEvent] { get set }
+    var isIslandEnabled: Bool { get set }
     func reset()
 }
 
@@ -18,16 +21,22 @@ final class LocalPetRepository: PetRepository {
         self.store = store
     }
 
-    func loadPet() -> Pet? { store.pet }
+    func loadPairState() -> PairState? { store.pairState }
 
-    func save(_ pet: Pet) {
-        store.pet = pet
+    func save(_ state: PairState) {
+        store.pairState = state
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    func loadCouple() -> Couple? { store.couple }
+    var outbox: [SyncEvent] {
+        get { store.outbox }
+        set { store.outbox = newValue }
+    }
 
-    func save(_ couple: Couple) { store.couple = couple }
+    var isIslandEnabled: Bool {
+        get { store.isIslandEnabled }
+        set { store.isIslandEnabled = newValue }
+    }
 
     func reset() {
         store.reset()
@@ -37,62 +46,172 @@ final class LocalPetRepository: PetRepository {
 
 // MARK: - Соединение пары
 
-protocol PairingService {
-    func makeInviteCode() -> String
-    func pair(myName: String, partnerCode: String) async throws -> Couple
+struct PairInvite: Hashable, Sendable {
+    var code: String
+    var pairId: String
+
+    /// Текст для share sheet (onboarding.md, сценарий А).
+    func shareText(petName: String) -> String {
+        "Заведём общего питомца? \(petName) ждёт тебя в Pixel Pair. Код: \(code)"
+    }
 }
 
-enum PairingError: LocalizedError {
+/// Сценарий «приглашает и присоединяется» (решение D9).
+protocol PairingService: AnyObject {
+    /// Пригласивший: создать пару со своим питомцем. Пара ждёт второго (`status == .waiting`).
+    func createPair(petName: String, species: PetSpecies, myName: String) async throws -> PairState
+    /// Приглашённый: войти в пару по коду. Первый визит начинается у него.
+    func joinPair(code: String, myName: String) async throws -> PairState
+    /// Выйти из пары. Питомец у партнёра не остаётся «висеть» без объяснения.
+    func leavePair() async throws
+}
+
+enum PairingError: LocalizedError, Equatable {
     case invalidCode
+    case codeNotFound
+    case pairFull
+    case codeExpired
+    case noConnection
+    case unknown
 
     var errorDescription: String? {
         switch self {
         case .invalidCode: return "В коде должно быть 6 символов"
+        case .codeNotFound: return "Такого кода нет. Проверь буквы или попроси новую ссылку"
+        case .pairFull: return "У этой пары уже двое. Попроси новую ссылку"
+        case .codeExpired: return "Код устарел. Попроси новую ссылку"
+        case .noConnection: return "Нет связи. Попробуем, как только появится интернет"
+        case .unknown: return "Что-то пошло не так. Попробуй ещё раз"
         }
     }
 }
 
-/// Заглушка, пока нет сервера: принимает любой код из 6 символов.
-final class MockPairingService: PairingService {
-    private let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+enum InviteCode {
+    /// Без `O/0` и `I/1`, чтобы не путать при вводе.
+    static let alphabet = Array("ABCDEFGHJKLMNPQRSTUVWXYZ23456789")
+    static let length = 6
 
-    func makeInviteCode() -> String {
-        String((0..<6).compactMap { _ in alphabet.randomElement() })
+    static func random() -> String {
+        String((0..<length).compactMap { _ in alphabet.randomElement() })
     }
 
-    func pair(myName: String, partnerCode: String) async throws -> Couple {
-        try await Task.sleep(for: .milliseconds(800))
-        let code = partnerCode.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard code.count == 6 else { throw PairingError.invalidCode }
-        return Couple(myName: myName, partnerName: "Партнёр", pairCode: code)
+    /// Приводит ввод к виду кода: без пробелов, заглавными. `nil`, если длина не та.
+    static func normalized(_ input: String) -> String? {
+        let code = input.filter { !$0.isWhitespace }.uppercased()
+        return code.count == length ? code : nil
     }
+}
+
+// MARK: - Синхронизация питомца
+
+/// Состояние пары и действия с ним. Источник истины — сервер, сервис показывает действия
+/// оптимистично и отправляет их через outbox.
+@MainActor
+protocol PetSyncService: AnyObject {
+    var state: PairState? { get }
+    var statePublisher: AnyPublisher<PairState?, Never> { get }
+
+    /// Принять пару после создания или входа и начать её слушать.
+    func activate(with state: PairState)
+    /// Моё действие: «Покормить», «Погладить», «Скучаю».
+    func perform(_ action: PetAction)
+    /// Отправить питомца партнёру досрочно. Ничего не делает, если питомец не у меня.
+    func sendPetToPartner()
+    /// Отправить накопленные события (из приложения и кнопок острова).
+    func flushOutbox() async
+    /// Пересчитать время и подтянуть свежее состояние, например при возврате в приложение.
+    func refresh()
+    /// Забыть пару на этом телефоне.
+    func resetLocal()
+}
+
+/// Управление партнёром-симулятором в Debug-меню. Есть только у мок-сервера.
+@MainActor
+protocol PartnerSimulator: AnyObject {
+    var isShortVisits: Bool { get set }
+    func partnerJoins()
+    func partnerPerforms(_ action: PetAction)
+    /// Партнёр отправляет питомца мне досрочно (если питомец у него).
+    func partnerSendsPetBack()
+    /// Закончить текущий визит прямо сейчас (автопереход).
+    func endVisitNow()
 }
 
 // MARK: - Live Activity
 
 @MainActor
 protocol LiveActivityService: AnyObject {
+    /// Live Activity разрешены в системных настройках.
     var isAvailable: Bool { get }
+    /// Пользователь не выключил остров в приложении.
+    var isEnabled: Bool { get set }
     var isRunning: Bool { get }
-    func start(pet: Pet, partnerName: String) throws
-    func update(with pet: Pet, partnerName: String) async
-    func stop() async
+    /// Привести остров к состоянию пары. Вызовы выполняются по очереди.
+    /// - Returns: `false`, если активность нужна, но запустить её не получилось.
+    @discardableResult
+    func reconcile(with pair: PairState?) async -> Bool
+    func endAll() async
 }
 
 @MainActor
 final class SystemLiveActivityService: LiveActivityService {
+    private let repository: PetRepository
+    private var queue: Task<Bool, Never>?
+
+    init(repository: PetRepository) {
+        self.repository = repository
+    }
+
     var isAvailable: Bool { PetActivityController.isAvailable }
-    var isRunning: Bool { PetActivityController.current != nil }
+    var isRunning: Bool { PetActivityController.isRunning }
 
-    func start(pet: Pet, partnerName: String) throws {
-        try PetActivityController.start(pet: pet, partnerName: partnerName)
+    var isEnabled: Bool {
+        get { repository.isIslandEnabled }
+        set { repository.isIslandEnabled = newValue }
     }
 
-    func update(with pet: Pet, partnerName: String) async {
-        await PetActivityController.update(with: pet, partnerName: partnerName)
+    @discardableResult
+    func reconcile(with pair: PairState?) async -> Bool {
+        let previous = queue
+        let enabled = isEnabled
+        let task = Task<Bool, Never> { @MainActor in
+            _ = await previous?.value
+            do {
+                try await PetActivityController.reconcile(with: pair, enabled: enabled)
+                return true
+            } catch {
+                return false
+            }
+        }
+        queue = task
+        return await task.value
     }
 
-    func stop() async {
-        await PetActivityController.stop()
+    func endAll() async {
+        _ = await queue?.value
+        await PetActivityController.endAll()
+    }
+}
+
+/// Держит остров в согласии с парой: на каждый новый снимок вызывает `reconcile`.
+/// Живёт в `AppContainer`, поэтому работает независимо от того, какой экран открыт.
+@MainActor
+final class VisitActivitySync {
+    private let petSync: PetSyncService
+    private let liveActivity: LiveActivityService
+    private var cancellable: AnyCancellable?
+
+    init(petSync: PetSyncService, liveActivity: LiveActivityService) {
+        self.petSync = petSync
+        self.liveActivity = liveActivity
+    }
+
+    func start() {
+        guard cancellable == nil else { return }
+        cancellable = petSync.statePublisher
+            .removeDuplicates()
+            .sink { [liveActivity] state in
+                Task { @MainActor in await liveActivity.reconcile(with: state) }
+            }
     }
 }
