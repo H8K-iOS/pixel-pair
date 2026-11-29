@@ -56,6 +56,8 @@ struct IslandAnimatedSprite: View {
             }
             .frame(width: size, height: size)
             .clipped()
+            .contentShape(Rectangle())
+            .allowsHitTesting(false)
             .accessibilityLabel("\(species.title), \(mood.title.lowercased())")
         } else {
             PetSpriteView(species: species, mood: mood)

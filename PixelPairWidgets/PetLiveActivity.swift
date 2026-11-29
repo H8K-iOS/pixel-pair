@@ -95,9 +95,10 @@ private struct IslandPlayground: View {
             Color.clear
                 .frame(width: step * CGFloat(lo), height: 1)
             ZStack(alignment: movingRight ? .trailing : .leading) {
-                // Статичный спрайт: с анимированным (таймеры) переставали нажиматься кнопки острова.
-                PetSpriteView(species: species, mood: mood)
-                    .frame(width: size, height: size)
+                // Анимированный спрайт не принимает нажатия: иначе его слои-таймеры
+                // могли перехватывать касания кнопок под ним.
+                IslandAnimatedSprite(species: species, mood: mood, size: size)
+                    .allowsHitTesting(false)
                     .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                     .id(spot)
                     .transition(.push(from: movingRight ? .leading : .trailing))
