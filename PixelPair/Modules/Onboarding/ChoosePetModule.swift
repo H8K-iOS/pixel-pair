@@ -21,47 +21,56 @@ final class ChoosePetViewModel: ObservableObject {
 
 struct ChoosePetView: View {
     @ObservedObject var viewModel: ChoosePetViewModel
+    @FocusState private var isNameFocused: Bool
 
+    // Без ScrollView: экран и так помещается, а прокрутка с клавиатурой и анимированными
+    // карточками давала лишние перерасчёты лейаута.
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Space.l) {
-                VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Кого заведёте?")
-                        .font(Typo.display(30))
-                    Text("Питомец будет общий: его увидите вы оба.")
-                        .font(Typo.body)
-                        .foregroundStyle(Palette.muted)
-                }
+        VStack(alignment: .leading, spacing: Space.l) {
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("Кого заведёте?")
+                    .font(Typo.display(30))
+                Text("Питомец будет общий: его увидите вы оба.")
+                    .font(Typo.body)
+                    .foregroundStyle(Palette.muted)
+            }
 
-                HStack(spacing: Space.s) {
-                    ForEach(PetSpecies.allCases) { species in
-                        SpeciesCard(species: species, isSelected: viewModel.selected == species) {
-                            viewModel.select(species)
-                        }
+            HStack(spacing: Space.s) {
+                ForEach(PetSpecies.allCases) { species in
+                    SpeciesCard(species: species, isSelected: viewModel.selected == species) {
+                        isNameFocused = false
+                        viewModel.select(species)
                     }
                 }
-
-                VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Имя")
-                        .font(Typo.caption)
-                        .foregroundStyle(Palette.muted)
-                    TextField(viewModel.namePlaceholder, text: $viewModel.name)
-                        .font(Typo.bodyBold)
-                        .submitLabel(.done)
-                        .ppCard()
-                }
             }
-            .padding(Space.l)
+
+            VStack(alignment: .leading, spacing: Space.s) {
+                Text("Имя")
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.muted)
+                TextField(viewModel.namePlaceholder, text: $viewModel.name)
+                    .font(Typo.bodyBold)
+                    .focused($isNameFocused)
+                    .submitLabel(.done)
+                    .onSubmit { isNameFocused = false }
+                    .autocorrectionDisabled()
+                    .ppCard()
+            }
+
+            Spacer(minLength: 0)
+
+            Button("Дальше") {
+                isNameFocused = false
+                viewModel.continueTapped()
+            }
+            .buttonStyle(PixelButtonStyle())
         }
-        .scrollDismissesKeyboard(.interactively)
-        .safeAreaInset(edge: .bottom) {
-            Button("Дальше") { viewModel.continueTapped() }
-                .buttonStyle(PixelButtonStyle())
-                .padding(Space.l)
-                .background(Palette.paper)
-        }
+        .padding(Space.l)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
+        // Клавиатура перекрывает низ, а не сжимает экран: меньше перерасчётов, кнопка «Дальше» под ней.
+        .ignoresSafeArea(.keyboard, edges: .bottom)
     }
 }
 
@@ -74,8 +83,14 @@ private struct SpeciesCard: View {
         let shape = RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
         Button(action: action) {
             VStack(spacing: Space.s) {
-                AnimatedPetView(species: species, mood: isSelected ? .happy : .idle)
-                    .frame(height: 64)
+                Group {
+                    if isSelected {
+                        AnimatedPetView(species: species, mood: .happy)
+                    } else {
+                        PetSpriteView(species: species, mood: .idle)
+                    }
+                }
+                .frame(height: 64)
                 Text(species.title)
                     .font(Typo.bodyBold)
             }

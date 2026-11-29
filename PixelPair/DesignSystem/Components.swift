@@ -88,12 +88,15 @@ struct MoodChip: View {
 
 /// Анимированный спрайт внутри приложения: здесь, в отличие от острова, можно свободно анимировать.
 struct AnimatedPetView: View {
+    private static let epoch = Date(timeIntervalSinceReferenceDate: 0)
+
     let species: PetSpecies
     let mood: PetMood
     var fps: Double = 2
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1 / fps)) { context in
+        // Фиксированная точка отсчёта: расписание не пересоздаётся при каждой перерисовке родителя.
+        TimelineView(.periodic(from: Self.epoch, by: 1 / fps)) { context in
             PetSpriteView(species: species,
                           mood: mood,
                           frame: Int(context.date.timeIntervalSinceReferenceDate * fps))
