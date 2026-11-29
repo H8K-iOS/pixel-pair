@@ -2,7 +2,12 @@ import SwiftUI
 
 /// Кнопка с жёсткой «пиксельной» тенью, которая утапливается при нажатии.
 struct PixelButtonStyle: ButtonStyle {
-    enum Kind { case primary, secondary }
+    enum Kind: Equatable {
+        case primary
+        case secondary
+        /// Залитая цветом кнопка, например выбранное действие.
+        case accent(Color)
+    }
     var kind: Kind = .primary
 
     func makeBody(configuration: Configuration) -> some View {
@@ -18,12 +23,28 @@ private struct PixelButtonBody: View {
     private var pressed: Bool { configuration.isPressed }
     private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Radius.s, style: .continuous) }
 
+    private var fill: Color {
+        switch kind {
+        case .primary: return Palette.heart
+        case .secondary: return Palette.surface
+        case .accent(let color): return color
+        }
+    }
+
+    private var foreground: Color {
+        switch kind {
+        case .primary: return .white
+        case .secondary: return Palette.ink
+        case .accent: return Palette.night
+        }
+    }
+
     var body: some View {
         configuration.label
             .font(Typo.bodyBold)
-            .foregroundStyle(kind == .primary ? Color.white : Palette.ink)
+            .foregroundStyle(foreground)
             .frame(maxWidth: .infinity, minHeight: 52)
-            .background(shape.fill(kind == .primary ? Palette.heart : Palette.surface))
+            .background(shape.fill(fill))
             .overlay(shape.stroke(Palette.ink, lineWidth: 2))
             .background(shape.fill(Palette.ink).offset(y: pressed ? 0 : 4))
             .offset(y: pressed ? 4 : 0)

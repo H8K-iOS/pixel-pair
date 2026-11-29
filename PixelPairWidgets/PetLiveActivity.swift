@@ -49,8 +49,7 @@ struct PetLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                PetSpriteView(species: species, mood: state.mood)
-                    .frame(width: 22, height: 22)
+                IslandAnimatedSprite(species: species, mood: state.mood, size: 22)
             } compactTrailing: {
                 HStack(spacing: 2) {
                     Image(systemName: "heart.fill")
@@ -60,8 +59,7 @@ struct PetLiveActivity: Widget {
                 }
                 .foregroundStyle(Palette.heart)
             } minimal: {
-                PetSpriteView(species: species, mood: state.mood)
-                    .frame(width: 20, height: 20)
+                IslandAnimatedSprite(species: species, mood: state.mood, size: 20)
             }
             .keylineTint(Palette.heart)
         }
@@ -121,8 +119,7 @@ private struct LockScreenPetView: View {
     var body: some View {
         let state = context.state
         HStack(spacing: 14) {
-            PetSpriteView(species: context.attributes.species, mood: state.mood)
-                .frame(width: 56, height: 56)
+            IslandAnimatedSprite(species: context.attributes.species, mood: state.mood, size: 56)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 6) {
                     Text(context.attributes.petName)

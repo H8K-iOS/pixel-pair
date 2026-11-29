@@ -83,19 +83,35 @@ struct HomeView: View {
     private var actions: some View {
         HStack(spacing: Space.s) {
             ForEach(PetAction.allCases, id: \.self) { action in
+                let isRecent = viewModel.recentAction == action
                 Button {
                     viewModel.perform(action)
                 } label: {
                     VStack(spacing: 4) {
-                        Image(systemName: action.symbol)
-                        Text(action.title).font(Typo.caption.weight(.semibold))
+                        Image(systemName: isRecent ? "checkmark" : action.symbol)
+                            .contentTransition(.symbolEffect(.replace))
+                            .symbolEffect(.bounce, value: isRecent ? viewModel.pet.lastEvent : nil)
+                        Text(isRecent ? action.doneTitle : action.title)
+                            .font(Typo.caption.weight(.semibold))
+                            .contentTransition(.opacity)
                     }
                     .padding(.vertical, Space.s)
                 }
-                .buttonStyle(PixelButtonStyle(kind: action == .missYou ? .primary : .secondary))
+                .buttonStyle(PixelButtonStyle(kind: isRecent ? .accent(color(for: action)) : .secondary))
+                .animation(.snappy, value: isRecent)
+                .accessibilityValue(isRecent ? "Сделано" : "")
             }
         }
         .padding(.bottom, 4)
+        .sensoryFeedback(.success, trigger: viewModel.pet.lastEvent)
+    }
+
+    private func color(for action: PetAction) -> Color {
+        switch action {
+        case .feed: return Palette.sun
+        case .pet: return Palette.mint
+        case .missYou: return Palette.heart
+        }
     }
 
     private var islandCard: some View {

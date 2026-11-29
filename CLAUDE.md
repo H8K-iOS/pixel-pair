@@ -18,5 +18,6 @@
 ## Правила
 - Пиши пользователю по-русски.
 - Проект здесь не собирается (Linux без Xcode). Пользователь собирает его на Mac и присылает ошибки. Всегда честно говори, что не проверено сборкой.
-- Спрайты и токены живут в двух местах: в Swift и в `lookbook.html`. Меняй синхронно.
+- Спрайты живут в трёх местах: `Shared/Sprites/SpriteLibrary.swift`, `lookbook.html` и `Tools/make_sprite_fonts.py`. Меняй синхронно, после правки спрайтов перегенерируй шрифты (`pip install fonttools && python3 Tools/make_sprite_fonts.py`). Токены живут в Swift и в лукбуке.
+- Анимация в Dynamic Island сделана через шрифты-спрайты и `Text(timerInterval:)` (`PixelPairWidgets/IslandAnimatedSprite.swift`): 10 кадров, 1 кадр/с.
 - После изменений коммить и пушь в `main` репозитория `H8K-iOS/pixel-pair`, чтобы пользователь мог сделать `git pull`.

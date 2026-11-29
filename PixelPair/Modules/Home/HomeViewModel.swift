@@ -29,6 +29,14 @@ final class HomeViewModel: ObservableObject {
         return "\(event.caption(partnerName: couple.partnerName)) · \(time)"
     }
 
+    /// Действие, которое я сделал недавно (пока длится реакция питомца). Его кнопка подсвечена.
+    var recentAction: PetAction? {
+        guard let event = pet.lastEvent,
+              event.by == .me,
+              Date.now.timeIntervalSince(event.at) < PetEngine.reactionDuration else { return nil }
+        return event.action
+    }
+
     /// Пересчитать состояние, например после возврата в приложение или нажатия кнопки в острове.
     func refresh() {
         if let stored = repository.loadPet() {

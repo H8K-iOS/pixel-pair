@@ -52,6 +52,15 @@ enum PetAction: String, Codable, CaseIterable, Hashable, Sendable {
         }
     }
 
+    /// Подпись на кнопке сразу после действия.
+    var doneTitle: String {
+        switch self {
+        case .feed: return "Ням!"
+        case .pet: return "Мрр!"
+        case .missYou: return "Отправлено"
+        }
+    }
+
     var symbol: String {
         switch self {
         case .feed: return "fork.knife"
