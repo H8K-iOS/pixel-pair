@@ -6,17 +6,22 @@ iOS 17+, Swift, SwiftUI + UIKit, MVVM + Coordinator. «Pixel Pair» — рабо
 
 ## Запуск
 
+Нужен Xcode 16 или новее.
+
 ```bash
-brew install xcodegen
-cd PixelPair
-xcodegen            # создаст PixelPair.xcodeproj из project.yml
+git clone https://github.com/H8K-iOS/pixel-pair.git
+cd pixel-pair
 open PixelPair.xcodeproj
 ```
 
-1. В `project.yml` укажи `DEVELOPMENT_TEAM`, или выбери команду в Signing & Capabilities.
+1. В Signing & Capabilities выбери свою команду (Team) для обоих таргетов: `PixelPair` и `PixelPairWidgets`.
 2. Если bundle id `com.pixelpair.*` занят, поменяй его и App Group `group.com.pixelpair.shared`.
-   App Group надо поменять в трёх местах: `project.yml` ×2 и `SharedStore.appGroupID`.
+   App Group надо поменять в трёх местах: `Config/PixelPair.entitlements`, `Config/PixelPairWidgets.entitlements` и `SharedStore.appGroupID`.
 3. Live Activity и Dynamic Island лучше проверять на реальном iPhone 14 Pro или новее.
+
+Папки `PixelPair/`, `Shared/` и `PixelPairWidgets/` синхронизируются с проектом сами:
+новый `.swift`-файл в такой папке попадает в нужный таргет без правки проекта. `Shared/` входит в оба таргета.
+Info.plist и entitlements лежат в `Config/`.
 
 ## Структура
 
@@ -34,6 +39,7 @@ Shared/                    код, общий для приложения и в�
   LiveActivity/            ActivityAttributes + контроллер ActivityKit
   Intents/                 PetActionIntent (кнопки в острове и виджете)
 PixelPairWidgets/          Live Activity (остров + экран блокировки) и виджет
+Config/                    Info.plist и entitlements обоих таргетов
 ```
 
 ### Правила архитектуры

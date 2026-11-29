@@ -1,0 +1,426 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		9CDD920AAA46C08D3F71D943 /* PixelPairWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = E7B8094E7248906A457EA58A /* PixelPairWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		446363CE804ED2BC7998C828 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 4DAFAE50A1A9519B3C734DAA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = E4157F52FDED485990B96B29;
+			remoteInfo = PixelPairWidgets;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		AD3E823ABC90D9409BEDEDD0 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				9CDD920AAA46C08D3F71D943 /* PixelPairWidgets.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		C5189200441B008346E7FEF3 /* PixelPair.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = PixelPair.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		E7B8094E7248906A457EA58A /* PixelPairWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PixelPairWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		22FAF212FD7CFEE6EFDE5C6C /* PixelPair */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PixelPair;
+			sourceTree = "<group>";
+		};
+		AE7AB9E2622CDBF7485444ED /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		9E0AF281E8D28335ED995C54 /* PixelPairWidgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = PixelPairWidgets;
+			sourceTree = "<group>";
+		};
+		4B1CB67945F4D5A853858B3A /* Config */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = Config;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		B06EC4EF3893F1C2426F14EA /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DB4439820FE3ACD9A3DF4837 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		87896151E2CFCEA0DC5B3809 = {
+			isa = PBXGroup;
+			children = (
+				22FAF212FD7CFEE6EFDE5C6C /* PixelPair */,
+				AE7AB9E2622CDBF7485444ED /* Shared */,
+				9E0AF281E8D28335ED995C54 /* PixelPairWidgets */,
+				4B1CB67945F4D5A853858B3A /* Config */,
+				608D97E18481DB03DCC00CB6 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		608D97E18481DB03DCC00CB6 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				C5189200441B008346E7FEF3 /* PixelPair.app */,
+				E7B8094E7248906A457EA58A /* PixelPairWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		079B988E0B17955D73520D09 /* PixelPair */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5753AC71DC807808B7DFB99F /* Build configuration list for PBXNativeTarget "PixelPair" */;
+			buildPhases = (
+				B18997AC283B38716548965E /* Sources */,
+				B06EC4EF3893F1C2426F14EA /* Frameworks */,
+				88B87F0FD6A2E8059C2CC1DC /* Resources */,
+				AD3E823ABC90D9409BEDEDD0 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				5BA058ACB31F9C8D2525F864 /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				22FAF212FD7CFEE6EFDE5C6C /* PixelPair */,
+				AE7AB9E2622CDBF7485444ED /* Shared */,
+			);
+			name = PixelPair;
+			packageProductDependencies = (
+			);
+			productName = PixelPair;
+			productReference = C5189200441B008346E7FEF3 /* PixelPair.app */;
+			productType = "com.apple.product-type.application";
+		};
+		E4157F52FDED485990B96B29 /* PixelPairWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B10C19FA5DB84429AD73541A /* Build configuration list for PBXNativeTarget "PixelPairWidgets" */;
+			buildPhases = (
+				2006A226F0380865556EBDF9 /* Sources */,
+				DB4439820FE3ACD9A3DF4837 /* Frameworks */,
+				A1A7A87BF6CF6D21154CC26D /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				9E0AF281E8D28335ED995C54 /* PixelPairWidgets */,
+				AE7AB9E2622CDBF7485444ED /* Shared */,
+			);
+			name = PixelPairWidgets;
+			packageProductDependencies = (
+			);
+			productName = PixelPairWidgets;
+			productReference = E7B8094E7248906A457EA58A /* PixelPairWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		4DAFAE50A1A9519B3C734DAA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					079B988E0B17955D73520D09 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					E4157F52FDED485990B96B29 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = 338AA8CEDE7D3CAD8CE02F74 /* Build configuration list for PBXProject "PixelPair" */;
+			developmentRegion = ru;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				ru,
+				en,
+				Base,
+			);
+			mainGroup = 87896151E2CFCEA0DC5B3809;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 608D97E18481DB03DCC00CB6 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				079B988E0B17955D73520D09 /* PixelPair */,
+				E4157F52FDED485990B96B29 /* PixelPairWidgets */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		88B87F0FD6A2E8059C2CC1DC /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A1A7A87BF6CF6D21154CC26D /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		B18997AC283B38716548965E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		2006A226F0380865556EBDF9 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		5BA058ACB31F9C8D2525F864 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = E4157F52FDED485990B96B29 /* PixelPairWidgets */;
+			targetProxy = 446363CE804ED2BC7998C828 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		19FDEB57CEF6CDF34E543D2D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"DEBUG=1",
+					"$(inherited)",
+				);
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		D41471E5850E5653DB2CF80D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS = YES;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++20";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu17;
+				GCC_NO_COMMON_BLOCKS = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LOCALIZATION_PREFERS_STRING_CATALOGS = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E5DF4577BCA59A768A165A4B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/PixelPair.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/PixelPair-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Pair";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pixelpair.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		950BBCC97872D68080F14CCC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/PixelPair.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/PixelPair-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Pair";
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pixelpair.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		857FA6DAE272ACA158D32997 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/PixelPairWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/PixelPairWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Pair";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pixelpair.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		225F94B184F23366B1CFE7EB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/PixelPairWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = "Config/PixelPairWidgets-Info.plist";
+				INFOPLIST_KEY_CFBundleDisplayName = "Pixel Pair";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.pixelpair.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		338AA8CEDE7D3CAD8CE02F74 /* Build configuration list for PBXProject "PixelPair" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				19FDEB57CEF6CDF34E543D2D /* Debug */,
+				D41471E5850E5653DB2CF80D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5753AC71DC807808B7DFB99F /* Build configuration list for PBXNativeTarget "PixelPair" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				E5DF4577BCA59A768A165A4B /* Debug */,
+				950BBCC97872D68080F14CCC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B10C19FA5DB84429AD73541A /* Build configuration list for PBXNativeTarget "PixelPairWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				857FA6DAE272ACA158D32997 /* Debug */,
+				225F94B184F23366B1CFE7EB /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 4DAFAE50A1A9519B3C734DAA /* Project object */;
+}
