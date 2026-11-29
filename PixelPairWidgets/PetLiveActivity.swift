@@ -32,15 +32,20 @@ struct PetLiveActivity: Widget {
                     .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    VStack(spacing: 8) {
+                    // Высота развёрнутого острова ограничена (~160pt вместе с верхом),
+                    // поэтому снизу только два ряда: дорожка и строка «подпись + кнопки».
+                    VStack(spacing: 6) {
                         IslandPlayground(species: species, mood: state.mood, spot: state.spot, facingLeft: state.facingLeft)
-                        if let caption = state.caption {
-                            Text(caption)
-                                .font(.caption)
-                                .foregroundStyle(.white.opacity(0.8))
+                        HStack(spacing: 8) {
+                            Text(state.caption ?? state.mood.title)
+                                .font(.caption2)
+                                .foregroundStyle(.white.opacity(0.75))
                                 .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            PetActionButtons(size: 30)
                         }
-                        PetActionButtons(size: 34)
+                        .padding(.horizontal, 6)
                     }
                 }
             } compactLeading: {
@@ -73,8 +78,8 @@ private struct IslandPlayground: View {
     let spot: Int
     let facingLeft: Bool
 
-    private let size: CGFloat = 40
-    private let step: CGFloat = 62
+    private let size: CGFloat = 34
+    private let step: CGFloat = 60
 
     var body: some View {
         let clamped = min(max(spot, PetActivityAttributes.ContentState.spots.lowerBound),
@@ -88,7 +93,7 @@ private struct IslandPlayground: View {
                 .id("pet")
             Spacer(minLength: 0)
         }
-        .frame(width: step * 4 + size, height: 44)
+        .frame(width: step * 4 + size, height: 36)
         .frame(maxWidth: .infinity)
         .animation(.easeInOut(duration: 1.8), value: spot)
     }
