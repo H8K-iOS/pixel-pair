@@ -9,8 +9,6 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
                options connectionOptions: UIScene.ConnectionOptions) {
         guard let windowScene = scene as? UIWindowScene else { return }
 
-        Appearance.apply()
-
         let navigationController = UINavigationController()
         let window = UIWindow(windowScene: windowScene)
         window.rootViewController = navigationController
@@ -25,16 +23,5 @@ final class SceneDelegate: UIResponder, UIWindowSceneDelegate {
 
     func sceneDidBecomeActive(_ scene: UIScene) {
         appCoordinator?.sceneDidBecomeActive()
-    }
-}
-
-private enum Appearance {
-    static func apply() {
-        let appearance = UINavigationBarAppearance()
-        appearance.configureWithTransparentBackground()
-        appearance.titleTextAttributes = [.foregroundColor: UIColor(Palette.ink)]
-        UINavigationBar.appearance().standardAppearance = appearance
-        UINavigationBar.appearance().scrollEdgeAppearance = appearance
-        UINavigationBar.appearance().tintColor = UIColor(Palette.ink)
     }
 }
