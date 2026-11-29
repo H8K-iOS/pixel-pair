@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Спрайты 12×12. Тело собирается так: голова вида + общее туловище, сверху лицо настроения.
+/// Спрайты 12×12. Тело собирается так: голова вида (7 строк) + общее туловище (5 строк),
+/// сверху оверлей вида и лицо настроения.
 /// Те же данные используются в лукбуке (lookbook.html), держите их в синхроне.
 enum SpriteLibrary {
     static let size = 12
@@ -15,35 +16,54 @@ enum SpriteLibrary {
         ".ooo....ooo.",
     ]
 
+    /// Голова вида: строки 0–6. Строка 0 обычно пустая, её занимают только длинные уши кролика.
+    /// Строки 4–6 (лоб, глаза, щёки) у всех видов держат тело в столбцах 2–9: туда ложится лицо настроения.
     private static func head(_ species: PetSpecies) -> [String] {
         switch species {
         case .cat:
+            // Уши-треугольники в углах головы, полоски табби на лбу.
             return [
-                ".o........o.",
-                "obo......obo",
-                "obpoooooopbo",
-                "obbbbbbbbbbo",
+                pad,
+                "o..........o",
+                "oo........oo",
+                "opoooooooopo",
+                "obbbsbbsbbbo",
                 "obbbbbbbbbbo",
                 "obbbbbbbbbbo",
             ]
         case .bunny:
+            // Длинные узкие уши ближе к центру, розовые внутри.
             return [
-                "..oo....oo..",
-                ".obpo..opbo.",
-                ".obboooobbo.",
+                "...o....o...",
+                "..opo..opo..",
+                "..opo..opo..",
+                ".oopoooopoo.",
                 "obbbbbbbbbbo",
                 "obbbbbbbbbbo",
                 "obbbbbbbbbbo",
             ]
         case .dog:
+            // Ушей сверху нет: тёмные висячие уши по бокам, продолжаются в bodyOverlay.
             return [
-                "............",
-                "..oooooooo..",
-                ".obbbbbbbbo.",
+                pad,
+                pad,
+                ".oooooooooo.",
+                "osbbbbbbbbso",
                 "osbbbbbbbbso",
                 "osbbbbbbbbso",
                 "osbbbbbbbbso",
             ]
+        }
+    }
+
+    /// Поверх туловища: у пса уши свисают до плеч, светлый подбородок переходит в живот.
+    private static func bodyOverlay(_ species: PetSpecies) -> [Int: String] {
+        switch species {
+        case .dog:
+            return [7: "os__wwww__so",
+                    8: "oo________oo"]
+        case .cat, .bunny:
+            return [:]
         }
     }
 
@@ -89,7 +109,9 @@ enum SpriteLibrary {
 
     static func sprite(species: PetSpecies, mood: PetMood, frame: Int = 0, walkStep: Int? = nil) -> PixelSprite {
         let f = ((frame % 4) + 4) % 4
-        var sprite = PixelSprite(rows: [pad] + head(species) + torso).overlaid(face(mood, frame: f))
+        var sprite = PixelSprite(rows: head(species) + torso)
+            .overlaid(bodyOverlay(species))
+            .overlaid(face(mood, frame: f))
         if let walkStep {
             if walkStep % 2 == 1 { sprite = sprite.overlaid(stepFeet) }
         } else if mood == .happy, f % 2 == 1 {
@@ -106,8 +128,8 @@ enum SpriteLibrary {
         let belly: UInt32
         switch species {
         case .cat: (body, shade, belly) = (0xF5A65B, 0xC97A3A, 0xFFF6EC)
-        case .bunny: (body, shade, belly) = (0xE6DCEB, 0xBDAFC6, 0xFFFFFF)
-        case .dog: (body, shade, belly) = (0xC08D5D, 0x80593A, 0xF6E3CC)
+        case .bunny: (body, shade, belly) = (0xF7F3F8, 0xD8CCE0, 0xFFFFFF)
+        case .dog: (body, shade, belly) = (0xC08D5D, 0x6B4529, 0xF6E3CC)
         }
         return SpritePalette(colors: [
             .outline: Color(hex: 0x2B2238),
