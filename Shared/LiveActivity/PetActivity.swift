@@ -43,14 +43,14 @@ enum PetActivityController {
     static func start(pet: Pet, partnerName: String) throws -> Activity<PetActivityAttributes> {
         if let existing = current { return existing }
         let attributes = PetActivityAttributes(petName: pet.name, species: pet.species, partnerName: partnerName)
-        let content = ActivityContent(state: .init(pet: pet, partnerName: partnerName),
+        let content = ActivityContent(state: PetActivityAttributes.ContentState(pet: pet, partnerName: partnerName),
                                       staleDate: Date().addingTimeInterval(staleInterval))
         // pushType: .token — когда появится сервер, чтобы партнёр обновлял остров пушами.
         return try Activity.request(attributes: attributes, content: content, pushType: nil)
     }
 
     static func update(with pet: Pet, partnerName: String) async {
-        let content = ActivityContent(state: .init(pet: pet, partnerName: partnerName),
+        let content = ActivityContent(state: PetActivityAttributes.ContentState(pet: pet, partnerName: partnerName),
                                       staleDate: Date().addingTimeInterval(staleInterval))
         for activity in Activity<PetActivityAttributes>.activities {
             await activity.update(content)
