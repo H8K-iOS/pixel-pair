@@ -1,0 +1,134 @@
+import ActivityKit
+import SwiftUI
+import WidgetKit
+
+struct PetLiveActivity: Widget {
+    var body: some WidgetConfiguration {
+        ActivityConfiguration(for: PetActivityAttributes.self) { context in
+            // Экран блокировки и баннер на iPhone без Dynamic Island
+            LockScreenPetView(context: context)
+                .activityBackgroundTint(Palette.night)
+                .activitySystemActionForegroundColor(.white)
+        } dynamicIsland: { context in
+            let species = context.attributes.species
+            let state = context.state
+
+            return DynamicIsland {
+                DynamicIslandExpandedRegion(.leading) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(context.attributes.petName)
+                            .font(Typo.display(17))
+                        Text(state.mood.title)
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.leading, 6)
+                }
+                DynamicIslandExpandedRegion(.trailing) {
+                    VStack(alignment: .trailing, spacing: 6) {
+                        IslandMeter(symbol: "fork.knife", value: state.satiety, color: Palette.sun)
+                        IslandMeter(symbol: "heart.fill", value: state.love, color: Palette.heart)
+                    }
+                    .padding(.trailing, 6)
+                }
+                DynamicIslandExpandedRegion(.bottom) {
+                    VStack(spacing: 8) {
+                        IslandPlayground(species: species, mood: state.mood, spot: state.spot)
+                        if let caption = state.caption {
+                            Text(caption)
+                                .font(.caption)
+                                .foregroundStyle(.white.opacity(0.8))
+                                .lineLimit(1)
+                        }
+                        PetActionButtons(size: 34)
+                    }
+                }
+            } compactLeading: {
+                PetSpriteView(species: species, mood: state.mood)
+                    .frame(width: 22, height: 22)
+            } compactTrailing: {
+                HStack(spacing: 2) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 10, weight: .bold))
+                    Text("\(Int((state.love * 100).rounded()))")
+                        .font(.caption2.monospacedDigit().weight(.semibold))
+                }
+                .foregroundStyle(Palette.heart)
+            } minimal: {
+                PetSpriteView(species: species, mood: state.mood)
+                    .frame(width: 20, height: 20)
+            }
+            .keylineTint(Palette.heart)
+        }
+    }
+}
+
+/// Полоса, по которой питомец «переходит» между точками при каждом обновлении.
+private struct IslandPlayground: View {
+    let species: PetSpecies
+    let mood: PetMood
+    let spot: Int
+
+    var body: some View {
+        GeometryReader { geo in
+            let size: CGFloat = 40
+            let step = (geo.size.width - size) / 4
+            PetSpriteView(species: species, mood: mood)
+                .frame(width: size, height: size)
+                .position(x: size / 2 + step * CGFloat(min(max(spot, 0), 4)),
+                          y: geo.size.height - size / 2)
+        }
+        .frame(height: 44)
+        .animation(.spring(duration: 1.2), value: spot)
+    }
+}
+
+private struct IslandMeter: View {
+    let symbol: String
+    let value: Double
+    let color: Color
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Image(systemName: symbol)
+                .font(.system(size: 9, weight: .bold))
+                .foregroundStyle(color)
+            PixelMeter(value: value, color: color, segments: 5, emptyColor: .white.opacity(0.18))
+                .frame(width: 46, height: 6)
+        }
+    }
+}
+
+private struct LockScreenPetView: View {
+    let context: ActivityViewContext<PetActivityAttributes>
+
+    var body: some View {
+        let state = context.state
+        HStack(spacing: 14) {
+            PetSpriteView(species: context.attributes.species, mood: state.mood)
+                .frame(width: 56, height: 56)
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(spacing: 6) {
+                    Text(context.attributes.petName)
+                        .font(Typo.display(18))
+                    Text(state.mood.title)
+                        .font(.caption)
+                        .foregroundStyle(.white.opacity(0.6))
+                }
+                if let caption = state.caption {
+                    Text(caption)
+                        .font(.caption)
+                        .lineLimit(1)
+                }
+                HStack(spacing: 10) {
+                    IslandMeter(symbol: "fork.knife", value: state.satiety, color: Palette.sun)
+                    IslandMeter(symbol: "heart.fill", value: state.love, color: Palette.heart)
+                }
+            }
+            Spacer(minLength: 0)
+            PetActionButtons(size: 32)
+        }
+        .foregroundStyle(.white)
+        .padding(16)
+    }
+}

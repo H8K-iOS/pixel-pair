@@ -1,0 +1,726 @@
+<title>Pixel Pair Lookbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: одна колонка разделов, внутри — сетки макетов; ритм как у страницы альбома с наклейками */
+:root {
+  --paper: #EEF0E8;
+  --surface: #FFFFFF;
+  --ink: #241B2F;
+  --muted: #6B6478;
+  --line: #D9DCCF;
+  --heart: #FF4F6D;
+  --mint: #22B68C;
+  --sun: #F5A623;
+  --night: #15121B;
+  --island: #000000;
+  --on-night: #F3EEF8;
+  --on-night-muted: #A39CB0;
+
+  --f-display: "Pixelify Sans", "Courier New", monospace;
+  --f-body: "Nunito", ui-rounded, -apple-system, "Segoe UI", sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper: #15121B; --surface: #221D2A; --ink: #F3EEF8; --muted: #A39CB0; --line: #352E40;
+    --heart: #FF6B84; --mint: #52DDB4; --sun: #FFC85C; --night: #0B090F;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --paper: #15121B; --surface: #221D2A; --ink: #F3EEF8; --muted: #A39CB0; --line: #352E40;
+  --heart: #FF6B84; --mint: #52DDB4; --sun: #FFC85C; --night: #0B090F;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--f-body);
+  font-size: 16px;
+  line-height: 1.55;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 1080px; margin: 0 auto; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.1; text-wrap: balance; margin: 0; }
+h2 { font-size: clamp(28px, 4vw, 40px); }
+h3 { font-size: 20px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.label {
+  font-family: var(--f-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+}
+code, .mono { font-family: var(--f-mono); font-size: 13px; }
+canvas.px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+
+section { padding-block: 56px; border-top: 2px solid var(--ink); }
+.section-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 24px; align-items: end; margin-bottom: 32px; }
+.section-head p { max-width: 60ch; }
+@media (max-width: 760px) { .section-head { grid-template-columns: 1fr; } }
+
+/* ---------- Hero ---------- */
+.hero { padding-block: 48px 64px; }
+.hero-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 40px; align-items: center; }
+@media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } }
+.hero h1 { font-size: clamp(56px, 10vw, 112px); letter-spacing: -0.01em; }
+.hero h1 .heart { color: var(--heart); }
+.lede { font-size: 20px; max-width: 34ch; margin-top: 20px; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin: 28px 0 0; padding: 0; list-style: none; }
+.facts li { font-family: var(--f-mono); font-size: 13px; padding: 6px 12px; border: 2px solid var(--ink); border-radius: 999px; background: var(--surface); }
+
+.phone-top {
+  position: relative; width: min(100%, 420px); aspect-ratio: 420 / 300; margin-inline: auto;
+  background: linear-gradient(170deg, #2B2140, #15121B 60%); border: 10px solid #0C0A10; border-bottom: none;
+  border-radius: 64px 64px 0 0; overflow: hidden;
+}
+.phone-top .status { position: absolute; top: 22px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 38px; color: #fff; font-weight: 800; font-size: 15px; }
+.phone-top .clock { position: absolute; top: 96px; left: 0; right: 0; text-align: center; color: #fff; font-family: var(--f-body); font-weight: 800; font-size: 72px; letter-spacing: -0.02em; opacity: .92; }
+.phone-top .date { position: absolute; top: 80px; left: 0; right: 0; text-align: center; color: #fff; opacity: .7; font-weight: 600; }
+
+/* ---------- Dynamic Island ---------- */
+.island {
+  background: var(--island); color: #fff; display: flex; align-items: center; justify-content: space-between;
+  border-radius: 999px;
+}
+.island-compact { width: 250px; height: 37px; padding: 0 12px 0 10px; }
+.phone-top .island-compact { position: absolute; top: 14px; left: 50%; transform: translateX(-50%); }
+.island-compact .cam { width: 120px; height: 100%; }
+.island-love { display: flex; align-items: center; gap: 3px; color: var(--heart); font-weight: 800; font-size: 13px; font-variant-numeric: tabular-nums; }
+.island-minimal { width: 37px; height: 37px; justify-content: center; }
+.island-expanded {
+  width: min(100%, 372px); border-radius: 44px; padding: 18px 20px 16px; display: grid; gap: 10px;
+  grid-template-columns: 1fr auto; align-items: start;
+}
+.island-expanded .name { font-family: var(--f-display); font-size: 19px; }
+.island-expanded .mood { font-size: 12px; color: var(--on-night-muted); }
+.island-expanded .playground { grid-column: 1 / -1; position: relative; height: 48px; }
+.island-expanded .playground canvas { position: absolute; bottom: 0; transition: left 1.2s cubic-bezier(.3,1.4,.5,1); }
+.island-expanded .caption { grid-column: 1 / -1; text-align: center; font-size: 12px; color: rgba(255,255,255,.8); }
+.island-expanded .actions { grid-column: 1 / -1; display: flex; justify-content: center; gap: 12px; }
+.round-btn {
+  width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff;
+  display: grid; place-items: center; cursor: pointer; font: inherit;
+}
+.round-btn:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.round-btn svg { width: 16px; height: 16px; }
+.round-btn.love { color: var(--heart); }
+.meters { display: grid; gap: 6px; justify-items: end; }
+.meter-row { display: flex; align-items: center; gap: 5px; }
+.meter { display: flex; gap: 2px; }
+.meter i { display: block; width: 8px; height: 6px; background: rgba(255,255,255,.18); }
+.meter.sun i.on { background: var(--sun); }
+.meter.heart i.on { background: var(--heart); }
+.meter.big i { width: auto; flex: 1; height: 10px; background: var(--line); }
+.meter.big { width: 100%; }
+
+.stage-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 900px) { .stage-grid { grid-template-columns: 1fr; } }
+.stage {
+  background: var(--surface); border: 2px solid var(--ink); border-radius: 20px; padding: 20px;
+  display: grid; gap: 16px; align-content: start; min-width: 0;
+}
+.stage .view { background: #1A1622; border-radius: 14px; min-height: 200px; display: grid; place-items: center; padding: 20px; overflow: hidden; }
+.stage ul { margin: 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: grid; gap: 4px; }
+
+/* ---------- Palette ---------- */
+.swatches { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .swatches { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.swatch { border: 2px solid var(--ink); border-radius: 16px; overflow: hidden; background: var(--surface); min-width: 0; }
+.swatch .fill { height: 88px; border-bottom: 2px solid var(--ink); }
+.swatch .meta { padding: 10px 12px 12px; display: grid; gap: 2px; }
+.swatch b { font-weight: 800; }
+.swatch .mono { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+
+/* ---------- Type ---------- */
+.type-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 860px) { .type-grid { grid-template-columns: 1fr; } }
+.type-card { background: var(--surface); border: 2px solid var(--ink); border-radius: 20px; padding: 20px; display: grid; gap: 12px; min-width: 0; }
+.type-card .sample { line-height: 1.1; }
+
+/* ---------- Pets ---------- */
+.pets-scroll { overflow-x: auto; border: 2px solid var(--ink); border-radius: 20px; background: var(--surface); }
+.pets-table { border-collapse: collapse; width: 100%; min-width: 720px; }
+.pets-table th, .pets-table td { padding: 14px 10px; text-align: center; border-bottom: 2px solid var(--line); }
+.pets-table tr:last-child td { border-bottom: none; }
+.pets-table thead th { font-family: var(--f-mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.pets-table tbody th { text-align: left; padding-left: 20px; white-space: nowrap; }
+.pets-table tbody th h3 { font-size: 20px; }
+.pets-table td canvas { margin: 0 auto; width: 72px; height: 72px; }
+.pet-swatches { display: flex; gap: 4px; margin-top: 8px; }
+.pet-swatches i { width: 14px; height: 14px; border: 1.5px solid var(--ink); }
+.grid-note { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; margin-top: 16px; }
+@media (max-width: 760px) { .grid-note { grid-template-columns: 1fr; } }
+.grid-note pre {
+  margin: 0; background: var(--night); color: var(--on-night); border-radius: 16px; padding: 16px; overflow-x: auto;
+  font-family: var(--f-mono); font-size: 13px; line-height: 1.35;
+}
+.legend { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-content: start; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 16px; font-size: 14px; }
+.legend code { font-weight: 700; }
+
+/* ---------- Lock screen & widgets ---------- */
+.lock-row { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 860px) { .lock-row { grid-template-columns: 1fr; } }
+.wallpaper { background: linear-gradient(160deg, #3B2D55, #15121B 70%); border-radius: 28px; padding: 24px 16px; display: grid; gap: 16px; }
+.lock-banner {
+  background: rgba(21,18,27,.92); color: #fff; border-radius: 22px; padding: 16px; display: flex; align-items: center; gap: 14px;
+}
+.lock-banner .text { flex: 1; min-width: 0; display: grid; gap: 4px; }
+.lock-banner .text b { font-family: var(--f-display); font-weight: 600; font-size: 18px; }
+.lock-banner .text span { font-size: 12px; }
+.lock-banner .btns { display: flex; gap: 8px; }
+@media (max-width: 480px) { .lock-banner { flex-wrap: wrap; } .lock-banner .btns { width: 100%; justify-content: flex-end; } }
+.widgets { display: flex; flex-wrap: wrap; gap: 16px; }
+.widget { background: var(--surface); border: 2px solid var(--ink); border-radius: 24px; padding: 14px; }
+.widget.small { width: 170px; height: 170px; display: grid; grid-template-rows: 1fr auto auto; gap: 6px; }
+.widget.small canvas { width: 88px; height: 88px; margin: 0 auto; }
+.widget.small b { font-family: var(--f-display); font-weight: 600; font-size: 16px; }
+.widget.medium { width: min(100%, 364px); min-height: 170px; display: flex; gap: 14px; align-items: center; }
+.widget.medium canvas { width: 104px; height: 104px; flex: none; }
+.widget.medium .col { flex: 1; min-width: 0; display: grid; gap: 8px; }
+.widget .round-btn { background: color-mix(in srgb, var(--ink) 10%, transparent); color: var(--ink); width: 34px; height: 34px; }
+.widget .round-btn.love { color: var(--heart); }
+.widget .meter i { background: var(--line); width: auto; flex: 1; }
+.widget .meter { width: 100%; }
+
+/* ---------- App screens ---------- */
+.screens { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 960px) { .screens { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); } }
+.screen-wrap { display: grid; gap: 12px; justify-items: center; min-width: 0; }
+.device {
+  width: 100%; max-width: 300px; aspect-ratio: 300 / 620; border: 8px solid #0C0A10; border-radius: 44px; background: var(--paper);
+  position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 48px 16px 20px; gap: 14px;
+}
+.device::before { content: ""; position: absolute; top: 10px; left: 50%; transform: translateX(-50%); width: 92px; height: 26px; background: #000; border-radius: 999px; }
+.device h3 { font-size: 26px; }
+.device .grow { flex: 1; }
+.btn {
+  font-family: var(--f-body); font-weight: 800; font-size: 15px; border: 2px solid var(--ink); border-radius: 10px;
+  min-height: 46px; padding: 0 16px; background: var(--heart); color: #fff; box-shadow: 0 4px 0 var(--ink);
+  cursor: pointer; transition: transform .08s, box-shadow .08s; width: 100%;
+}
+.btn.secondary { background: var(--surface); color: var(--ink); }
+.btn:active, .btn.is-pressed { transform: translateY(4px); box-shadow: 0 0 0 var(--ink); }
+.btn:focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+.btn[disabled] { opacity: .45; cursor: default; }
+.card { background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 12px; }
+.species { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.species .card { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; font-weight: 800; font-size: 13px; border-color: var(--line); }
+.species .card.sel { border-color: var(--heart); border-width: 3px; padding: 9px 3px; }
+.species canvas { width: 48px; height: 48px; }
+.field-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.room { position: relative; height: 150px; padding: 0; overflow: hidden; }
+.room .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: var(--line); }
+.room .walker { position: absolute; bottom: 8px; left: 12px; animation: walk 7s linear infinite; }
+.room .walker canvas { width: 72px; height: 72px; }
+@keyframes walk {
+  0% { left: 12px; transform: scaleX(1); }
+  49.9% { left: calc(100% - 84px); transform: scaleX(1); }
+  50% { left: calc(100% - 84px); transform: scaleX(-1); }
+  99.9% { left: 12px; transform: scaleX(-1); }
+  100% { left: 12px; transform: scaleX(1); }
+}
+.chip { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--mint) 20%, transparent); }
+.stat { display: grid; gap: 4px; font-size: 13px; }
+.stat .top { display: flex; justify-content: space-between; font-weight: 800; }
+.stat .top span { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
+.home-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.home-actions .btn { min-height: 52px; font-size: 12px; padding: 0 4px; display: grid; place-items: center; gap: 2px; }
+.home-actions .btn svg { width: 16px; height: 16px; }
+.toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; }
+.switch { width: 44px; height: 26px; border-radius: 999px; background: var(--mint); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 3px; right: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; }
+.code { font-family: var(--f-mono); font-weight: 700; font-size: 24px; letter-spacing: .18em; }
+
+/* ---------- Components & motion ---------- */
+.comp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .comp-grid { grid-template-columns: 1fr; } }
+.comp { background: var(--surface); border: 2px solid var(--ink); border-radius: 20px; padding: 20px; display: grid; gap: 14px; align-content: start; min-width: 0; }
+.comp .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.comp .row .btn { width: auto; }
+.table-scroll { overflow-x: auto; }
+table.motion { width: 100%; border-collapse: collapse; min-width: 560px; font-size: 15px; }
+table.motion th, table.motion td { text-align: left; padding: 12px; border-bottom: 2px solid var(--line); vertical-align: top; }
+table.motion th { font-family: var(--f-mono); font-size: 12px; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+table.motion td:first-child { font-weight: 800; white-space: nowrap; }
+.fps { font-family: var(--f-mono); font-weight: 700; color: var(--heart); white-space: nowrap; }
+
+footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(--muted); font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .room .walker { animation: none; }
+  .island-expanded .playground canvas { transition: none; }
+}
+</style>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-feed" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1h1v5h1V1h1v5h1V1h1v6a2 2 0 0 1-2 2v6H5V9a2 2 0 0 1-2-2zm9 0c1.1 0 2 1.8 2 4v4h-1v6h-2V1z"/></symbol>
+  <symbol id="i-pet" viewBox="0 0 16 16"><path fill="currentColor" d="M5 2h2v6h1V1h2v7h1V3h2v8c0 2.8-2.2 5-5 5H7c-1.7 0-3-1-4-2.4L1 10.4l1.3-1 2.7 2V2z"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 16 16"><path fill="currentColor" d="M3 2h3v1h1v1h2V3h1V2h3v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V4h1V3h1z"/></symbol>
+</svg>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="label">Лукбук · v0.1 · ноябрь 2026</p>
+      <h1>Pixel<br>Pair<span class="heart">.</span></h1>
+      <p class="lede">Один пиксельный питомец на двоих. Он живёт в Dynamic Island, а кормите и гладите его вы оба: из острова, с виджета или из приложения.</p>
+      <ul class="facts">
+        <li>iOS 17+</li><li>SwiftUI + UIKit</li><li>MVVM + Coordinator</li><li>спрайты 12×12</li>
+      </ul>
+    </div>
+    <div class="phone-top" role="img" aria-label="Экран блокировки iPhone: в Dynamic Island сидит котик, справа уровень любви 92">
+      <div class="status"><span>9:41</span><span>●●●</span></div>
+      <div class="island island-compact">
+        <canvas class="px" width="12" height="12" style="width:24px;height:24px" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
+        <span class="cam"></span>
+        <span class="island-love"><svg width="10" height="10"><use href="#i-heart"/></svg>92</span>
+      </div>
+      <div class="date">суббота, 28 ноября</div>
+      <div class="clock">9:41</div>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section aria-labelledby="s-island">
+    <div class="section-head">
+      <h2 id="s-island">Dynamic Island</h2>
+      <p class="muted">У острова три вида. Живая idle-анимация идёт примерно 1 кадр в секунду: этот темп реально получить в Live Activity. Перемещение и смена позы происходят только при обновлении, переход система анимирует до 2 секунд.</p>
+    </div>
+    <div class="stage-grid">
+      <div class="stage">
+        <p class="label">Compact</p>
+        <div class="view">
+          <div class="island island-compact">
+            <canvas class="px" width="12" height="12" style="width:24px;height:24px" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
+            <span class="cam"></span>
+            <span class="island-love"><svg width="10" height="10"><use href="#i-heart"/></svg>92</span>
+          </div>
+        </div>
+        <ul>
+          <li>Слева питомец 22pt, справа сердце и уровень любви</li>
+          <li>Через камеру питомец не проходит: это две разные зоны</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Minimal</p>
+        <div class="view">
+          <div style="display:flex;gap:10px;align-items:center">
+            <div class="island" style="width:150px;height:37px"></div>
+            <div class="island island-minimal">
+              <canvas class="px" width="12" height="12" style="width:22px;height:22px" data-sp="bunny" data-mood="idle" data-fps="1"></canvas>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Когда активна ещё одна Live Activity, например таймер</li>
+          <li>Только мордочка, без цифр</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Expanded (долгое нажатие)</p>
+        <div class="view">
+          <div class="island island-expanded">
+            <div>
+              <div class="name">Мурка</div>
+              <div class="mood">Счастлив</div>
+            </div>
+            <div class="meters">
+              <div class="meter-row"><span style="color:var(--sun);display:flex"><svg width="10" height="10"><use href="#i-feed"/></svg></span><div class="meter sun" data-v="0.6" data-n="5"></div></div>
+              <div class="meter-row"><span style="color:var(--heart);display:flex"><svg width="10" height="10"><use href="#i-heart"/></svg></span><div class="meter heart" data-v="0.9" data-n="5"></div></div>
+            </div>
+            <div class="playground" id="playground">
+              <canvas class="px" width="12" height="12" style="width:40px;height:40px;left:0" data-sp="cat" data-mood="happy" data-fps="1" id="island-walker"></canvas>
+            </div>
+            <div class="caption" id="island-caption">Ласка от Ани</div>
+            <div class="actions">
+              <button class="round-btn" type="button" data-act="feed" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
+              <button class="round-btn" type="button" data-act="pet" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
+              <button class="round-btn love" type="button" data-act="miss" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Нажми кнопку: так выглядит обновление состояния</li>
+          <li>Кнопки — App Intents, приложение открывать не нужно</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-pets">
+    <div class="section-head">
+      <h2 id="s-pets">Питомцы</h2>
+      <p class="muted">Три вида на старте. Каждый спрайт 12×12: голова вида, общее туловище и лицо настроения поверх. Эти же данные лежат в <code>SpriteLibrary.swift</code>, так что новый вид — это шесть строк головы и три цвета.</p>
+    </div>
+    <div class="pets-scroll">
+      <table class="pets-table" id="pets-table">
+        <thead><tr><th></th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div class="grid-note">
+      <pre aria-label="Сетка спрайта котика"><code id="grid-dump"></code></pre>
+      <div class="legend">
+        <code>o</code><span>контур, всегда <span class="mono">#2B2238</span></span>
+        <code>b</code><span>тело, свой цвет у каждого вида</span>
+        <code>s</code><span>тень и закрытые глаза</span>
+        <code>w</code><span>живот</span>
+        <code>p</code><span>щёчки и открытый рот</span>
+        <code>e</code><span>глаз</span>
+        <code>t</code><span>слеза</span>
+        <code>.</code><span>прозрачно</span>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-lock">
+    <div class="section-head">
+      <h2 id="s-lock">Без острова</h2>
+      <p class="muted">На iPhone без Dynamic Island та же Live Activity показывается баннером на экране блокировки. Виджет на главном экране живёт по своему расписанию, примерно раз в час, и тоже даёт покормить питомца в одно касание.</p>
+    </div>
+    <div class="lock-row">
+      <div class="wallpaper">
+        <p class="label" style="color:#C9C1D6">Экран блокировки</p>
+        <div class="lock-banner">
+          <canvas class="px" width="12" height="12" style="width:56px;height:56px" data-sp="dog" data-mood="eating" data-fps="1"></canvas>
+          <div class="text">
+            <div><b>Бублик</b> <span style="opacity:.6">Кушает</span></div>
+            <span>Еда от Димы</span>
+            <div style="display:flex;gap:10px">
+              <div class="meter sun" data-v="0.9" data-n="5"></div>
+              <div class="meter heart" data-v="0.7" data-n="5"></div>
+            </div>
+          </div>
+          <div class="btns">
+            <button class="round-btn" type="button" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
+            <button class="round-btn" type="button" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
+            <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div style="display:grid;gap:12px">
+        <p class="label">Виджеты</p>
+        <div class="widgets">
+          <div class="widget small">
+            <canvas class="px" width="12" height="12" data-sp="bunny" data-mood="sleeping" data-fps="1"></canvas>
+            <b>Пушок</b>
+            <div class="meter heart" data-v="0.6" data-n="8"></div>
+          </div>
+          <div class="widget medium">
+            <canvas class="px" width="12" height="12" data-sp="cat" data-mood="missing" data-fps="1"></canvas>
+            <div class="col">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+                <b style="font-family:var(--f-display);font-weight:600;font-size:18px">Мурка</b>
+                <span class="muted" style="font-size:12px">Скучает</span>
+              </div>
+              <div class="meter sun" data-v="0.5" data-n="10"></div>
+              <div class="meter heart" data-v="0.4" data-n="10"></div>
+              <div style="display:flex;gap:8px">
+                <button class="round-btn" type="button" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
+                <button class="round-btn" type="button" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
+                <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-screens">
+    <div class="section-head">
+      <h2 id="s-screens">Экраны</h2>
+      <p class="muted">Онбординг занимает три шага: приветствие, выбор питомца, соединение по коду. Внутри приложения ограничений острова нет, поэтому питомец ходит по комнате плавно.</p>
+    </div>
+    <div class="screens">
+      <div class="screen-wrap">
+        <div class="device">
+          <div class="grow"></div>
+          <div style="display:flex;justify-content:center;align-items:flex-end;gap:12px">
+            <canvas class="px" width="12" height="12" style="width:84px;height:84px" data-sp="cat" data-mood="idle" data-fps="2"></canvas>
+            <span style="color:var(--heart);display:flex;margin-bottom:20px"><svg width="22" height="22"><use href="#i-heart"/></svg></span>
+            <canvas class="px" width="12" height="12" style="width:84px;height:84px" data-sp="bunny" data-mood="happy" data-fps="2"></canvas>
+          </div>
+          <div style="text-align:center;display:grid;gap:8px">
+            <h3 style="font-size:36px">Pixel Pair</h3>
+            <p class="muted" style="font-size:14px">Один питомец на двоих. Он живёт в Dynamic Island, а заботитесь о нём вы вдвоём.</p>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Завести питомца</button>
+        </div>
+        <p class="label">01 · Приветствие</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device">
+          <div style="display:grid;gap:6px">
+            <h3>Кого заведёте?</h3>
+            <p class="muted" style="font-size:13px">Питомец будет общий: его увидите вы оба.</p>
+          </div>
+          <div class="species">
+            <div class="card sel"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="2"></canvas>Котик</div>
+            <div class="card"><canvas class="px" width="12" height="12" data-sp="bunny" data-mood="idle" data-fps="2"></canvas>Зайка</div>
+            <div class="card"><canvas class="px" width="12" height="12" data-sp="dog" data-mood="idle" data-fps="2"></canvas>Пёсик</div>
+          </div>
+          <div>
+            <div class="field-label">Имя</div>
+            <div class="card" style="font-weight:800">Мурка</div>
+          </div>
+          <div>
+            <div class="field-label">Код партнёра</div>
+            <div class="card code">K7MQ2P</div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Дальше</button>
+        </div>
+        <p class="label">02 · Питомец и пара</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <h3>Мурка</h3>
+              <p class="muted" style="font-size:13px">Саша и Аня</p>
+            </div>
+            <span aria-hidden="true" style="font-size:18px">⚙</span>
+          </div>
+          <div class="card room">
+            <div class="floor"></div>
+            <div class="walker"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="2" data-walk="1"></canvas></div>
+          </div>
+          <div class="card" style="display:grid;gap:10px">
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:12px">Настроение</span><span class="chip">Спокоен</span></div>
+            <div class="stat"><div class="top">Сытость<span>60%</span></div><div class="meter big sun" data-v="0.6" data-n="10"></div></div>
+            <div class="stat"><div class="top">Любовь<span>90%</span></div><div class="meter big heart" data-v="0.9" data-n="10"></div></div>
+          </div>
+          <div class="home-actions">
+            <button class="btn secondary" type="button"><svg><use href="#i-feed"/></svg>Покормить</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-pet"/></svg>Погладить</button>
+            <button class="btn" type="button"><svg><use href="#i-heart"/></svg>Скучаю</button>
+          </div>
+          <div class="card toggle">Питомец в Dynamic Island<span class="switch" aria-hidden="true"></span></div>
+        </div>
+        <p class="label">03 · Дом</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-color">
+    <div class="section-head">
+      <h2 id="s-color">Цвет</h2>
+      <p class="muted">База — бумага с зеленоватым оттенком, как экран старой карманной игрушки, и густой сливовый вместо чёрного. Коралловое сердце используется только для любви и главного действия. Тёмная тема переключается вместе с системой.</p>
+    </div>
+    <div class="swatches" id="swatches"></div>
+  </section>
+
+  <section aria-labelledby="s-type">
+    <div class="section-head">
+      <h2 id="s-type">Шрифты</h2>
+      <p class="muted">Пиксельный шрифт только для имён и заголовков. Весь остальной текст набран округлым гротеском: так он читается на маленьком экране и не спорит со спрайтами.</p>
+    </div>
+    <div class="type-grid">
+      <div class="type-card">
+        <p class="label">Display · Pixelify Sans 600</p>
+        <p class="sample" style="font-family:var(--f-display);font-weight:600;font-size:44px">Мурка</p>
+        <p class="muted" style="font-size:14px">Имя питомца, заголовки экранов. В iOS: <code>Typo.display(_:)</code></p>
+      </div>
+      <div class="type-card">
+        <p class="label">Text · SF Rounded / Nunito</p>
+        <p class="sample" style="font-weight:800;font-size:22px">Ласка от Ани</p>
+        <p style="font-size:16px">Отправь свой код партнёру и введи его код.</p>
+        <p class="muted" style="font-size:14px">В iOS системный <code>.rounded</code>, в лукбуке Nunito</p>
+      </div>
+      <div class="type-card">
+        <p class="label">Code · SF Mono / JetBrains Mono</p>
+        <p class="sample code">K7MQ2P</p>
+        <p class="muted" style="font-size:14px">Код пары и цифры. Разрядка 0.18em, чтобы код легко было продиктовать.</p>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-comp">
+    <div class="section-head">
+      <h2 id="s-comp">Компоненты и движение</h2>
+      <p class="muted">Жёсткая тень без размытия и обводка 2pt делают интерфейс похожим на наклейки. При нажатии кнопка опускается на 4pt.</p>
+    </div>
+    <div class="comp-grid">
+      <div class="comp">
+        <p class="label">PixelButtonStyle</p>
+        <div class="row">
+          <button class="btn" type="button">Соединиться</button>
+          <button class="btn secondary" type="button">Покормить</button>
+          <button class="btn is-pressed" type="button">Нажата</button>
+          <button class="btn" type="button" disabled>Недоступна</button>
+        </div>
+      </div>
+      <div class="comp">
+        <p class="label">PixelMeter · MoodChip</p>
+        <div class="stat"><div class="top">Сытость<span>30%</span></div><div class="meter big sun" data-v="0.3" data-n="10"></div></div>
+        <div class="row"><span class="chip">Счастлив</span><span class="chip">Скучает</span><span class="chip">Спит</span></div>
+      </div>
+    </div>
+    <div class="table-scroll" style="margin-top:16px">
+      <table class="motion">
+        <thead><tr><th>Где</th><th>Темп</th><th>Как</th></tr></thead>
+        <tbody>
+          <tr><td>Приложение</td><td class="fps">12 fps</td><td>TimelineView: ходьба по комнате, кадры лап 4/с, моргание 2/с</td></tr>
+          <tr><td>Остров, idle</td><td class="fps">~1 fps</td><td>Хак с <code>Text(timerInterval:)</code> и шрифтом-спрайтом. Сначала прототип на устройстве</td></tr>
+          <tr><td>Остров, событие</td><td class="fps">до 2 с</td><td>Новый <code>spot</code> и настроение в ContentState, система анимирует переход</td></tr>
+          <tr><td>Виджет</td><td class="fps">~1/час</td><td>Timeline на 6 часов вперёд, голод и сон без запуска приложения</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap">Pixel Pair — рабочее название. Токены из этого лукбука лежат в <code>Shared/DesignSystem/Tokens.swift</code>, спрайты в <code>Shared/Sprites/SpriteLibrary.swift</code>.</div>
+</footer>
+
+<script>
+(() => {
+  // ===== Данные спрайтов: копия SpriteLibrary.swift =====
+  const PAD = "............";
+  const TORSO = [".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."];
+  const HEADS = {
+    cat:   [".o........o.", "obo......obo", "obpoooooopbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
+    bunny: ["..oo....oo..", ".obpo..opbo.", ".obboooobbo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
+    dog:   ["............", "..oooooooo..", ".obbbbbbbbo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"],
+  };
+  const SPECIES = {
+    cat:   { title: "Котик", body: "#F5A65B", shade: "#C97A3A", belly: "#FFF6EC" },
+    bunny: { title: "Зайка", body: "#E6DCEB", shade: "#BDAFC6", belly: "#FFFFFF" },
+    dog:   { title: "Пёсик", body: "#C08D5D", shade: "#80593A", belly: "#F6E3CC" },
+  };
+  const MOODS = [
+    ["idle", "Спокоен"], ["happy", "Счастлив"], ["eating", "Кушает"],
+    ["sleeping", "Спит"], ["sad", "Грустит"], ["missing", "Скучает"],
+  ];
+  function face(mood, f) {
+    switch (mood) {
+      case "idle": return { 5: f % 4 === 3 ? "___s____s___" : "___e____e___", 6: "__p__oo__p__" };
+      case "happy": return { 4: "___o____o___", 5: "__o_o__o_o__", 6: "__p__pp__p__" };
+      case "eating": return { 5: "___s____s___", 6: f % 2 === 0 ? "__p__pp__p__" : "__p__oo__p__" };
+      case "sleeping": return { 5: "__ss____ss__", 6: "__p______p__" };
+      case "sad": return f % 2 === 0 ? { 5: "___e____e___", 6: "___t_oo_____" } : { 5: "___e____e___", 6: "_____oo_____", 7: "___t________" };
+      case "missing": return { 5: f % 2 === 0 ? "__e____e____" : "____e____e__", 6: "__p___o__p__" };
+    }
+    return {};
+  }
+  const STEP = { 10: "..obo..obo..", 11: "..oo....oo.." };
+  function overlay(px, ov) {
+    for (const [r, line] of Object.entries(ov)) {
+      [...line].forEach((c, i) => { if (c !== "_" && px[r] && i < px[r].length) px[r][i] = c; });
+    }
+  }
+  function sprite(sp, mood, frame, walkStep) {
+    const f = ((frame % 4) + 4) % 4;
+    let px = [PAD, ...HEADS[sp], ...TORSO].map(r => [...r]);
+    overlay(px, face(mood, f));
+    if (walkStep != null) { if (walkStep % 2 === 1) overlay(px, STEP); }
+    else if (mood === "happy" && f % 2 === 1) { px = [...px.slice(1), [...PAD]]; }
+    return px;
+  }
+  function colorsFor(sp) {
+    const s = SPECIES[sp];
+    return { o: "#2B2238", e: "#2B2238", b: s.body, s: s.shade, w: s.belly, p: "#F28CA8", t: "#6EC6FF" };
+  }
+  function draw(cv, frame, walkStep = null) {
+    const sp = cv.dataset.sp, mood = cv.dataset.mood;
+    const walk = cv.dataset.walk ? walkStep : null;
+    const px = sprite(sp, mood, frame, walk);
+    const col = colorsFor(sp);
+    const ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, 12, 12);
+    px.forEach((row, y) => row.forEach((c, x) => {
+      if (col[c]) { ctx.fillStyle = col[c]; ctx.fillRect(x, y, 1, 1); }
+    }));
+  }
+
+  // ===== Таблица питомцев =====
+  const table = document.getElementById("pets-table");
+  const headRow = table.querySelector("thead tr");
+  MOODS.forEach(([, t]) => { const th = document.createElement("th"); th.textContent = t; headRow.appendChild(th); });
+  const tbody = table.querySelector("tbody");
+  Object.entries(SPECIES).forEach(([key, s]) => {
+    const tr = document.createElement("tr");
+    const th = document.createElement("th");
+    th.scope = "row";
+    th.innerHTML = `<h3>${s.title}</h3><div class="pet-swatches">${[s.body, s.shade, s.belly].map(c => `<i style="background:${c}" title="${c}"></i>`).join("")}</div>`;
+    tr.appendChild(th);
+    MOODS.forEach(([m, t]) => {
+      const td = document.createElement("td");
+      td.innerHTML = `<canvas class="px" width="12" height="12" data-sp="${key}" data-mood="${m}" data-fps="2" role="img" aria-label="${s.title}: ${t.toLowerCase()}"></canvas>`;
+      tr.appendChild(td);
+    });
+    tbody.appendChild(tr);
+  });
+  document.getElementById("grid-dump").textContent =
+    sprite("cat", "idle", 0).map(r => r.join("")).join("\n");
+
+  // ===== Палитра =====
+  const TOKENS = [
+    ["paper", "Фон экранов"], ["surface", "Карточки"], ["ink", "Текст, обводки, тени"], ["muted", "Подписи"],
+    ["line", "Разделители, пустые шкалы"], ["heart", "Любовь, главное действие"], ["mint", "Переключатели, статус"], ["sun", "Сытость"],
+  ];
+  const sw = document.getElementById("swatches");
+  const rootStyle = () => getComputedStyle(document.documentElement);
+  function renderSwatches() {
+    const cs = rootStyle();
+    sw.innerHTML = TOKENS.map(([k, d]) =>
+      `<div class="swatch"><div class="fill" style="background:var(--${k})"></div><div class="meta"><b>${d}</b><span class="mono">Palette.${k} · ${cs.getPropertyValue("--" + k).trim()}</span></div></div>`
+    ).join("");
+  }
+  renderSwatches();
+  matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", renderSwatches);
+  new MutationObserver(renderSwatches).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  // ===== Шкалы =====
+  document.querySelectorAll(".meter[data-v]").forEach(m => {
+    const n = +m.dataset.n, on = Math.round(+m.dataset.v * n);
+    m.innerHTML = Array.from({ length: n }, (_, i) => `<i class="${i < on ? "on" : ""}"></i>`).join("");
+  });
+
+  // ===== Анимация кадров =====
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const canvases = () => document.querySelectorAll("canvas.px");
+  canvases().forEach(cv => draw(cv, 0));
+  if (!reduce) {
+    let tick = 0;
+    setInterval(() => {
+      tick++;
+      canvases().forEach(cv => {
+        const fps = +cv.dataset.fps || 1;
+        if (cv.dataset.walk) { draw(cv, Math.floor(tick / 2), tick); return; } // лапы 4/с, лицо 2/с
+        if (tick % (4 / Math.min(fps, 4)) === 0) draw(cv, tick / (4 / fps));
+      });
+    }, 250);
+  }
+
+  // ===== Интерактив острова: кнопка = обновление состояния =====
+  const walker = document.getElementById("island-walker");
+  const playground = document.getElementById("playground");
+  const caption = document.getElementById("island-caption");
+  const REACT = { feed: ["eating", "Ням! Спасибо за еду"], pet: ["happy", "Мрр! Спасибо за ласку"], miss: ["missing", "«Скучаю» отправлено: Аня"] };
+  let spot = 0;
+  document.querySelectorAll(".island-expanded .round-btn").forEach(b => b.addEventListener("click", () => {
+    const [mood, text] = REACT[b.dataset.act];
+    let next; do { next = Math.floor(Math.random() * 5); } while (next === spot);
+    spot = next;
+    const max = playground.clientWidth - 40;
+    walker.style.left = `${(max / 4) * spot}px`;
+    walker.dataset.mood = mood;
+    draw(walker, 0);
+    caption.textContent = text;
+  }));
+})();
+</script>
