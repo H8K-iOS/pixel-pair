@@ -250,17 +250,88 @@ table.motion th { font-family: var(--f-mono); font-size: 12px; font-weight: 500;
 table.motion td:first-child { font-weight: 800; white-space: nowrap; }
 .fps { font-family: var(--f-mono); font-weight: 700; color: var(--heart); white-space: nowrap; }
 
+
+/* ---------- Visits ---------- */
+h3.sub { font-size: 24px; margin: 40px 0 16px; }
+h3.sub:first-of-type { margin-top: 0; }
+.notes { margin: 16px 0 0; padding-left: 18px; color: var(--muted); font-size: 14px; display: grid; gap: 6px; max-width: 90ch; }
+.notes b { color: var(--ink); }
+.gear { font-size: 18px; }
+.visit-left { font-variant-numeric: tabular-nums; }
+.visit-bar { height: 8px; background: var(--line); display: flex; }
+.visit-bar i { display: block; background: var(--heart); }
+.visit-bar.dark { background: rgba(255,255,255,.18); width: 100%; }
+.btn[disabled] svg { opacity: .6; }
+.room.away .paw, .widget .paw { position: absolute; width: 14px; height: 14px; color: color-mix(in srgb, var(--ink) 25%, transparent); }
+.room .door { position: absolute; right: 14px; bottom: 8px; width: 34px; height: 58px; background: var(--line); border: 2px solid var(--ink); border-bottom: 0; border-radius: 6px 6px 0 0; }
+.room .door::after { content: ""; position: absolute; left: 5px; top: 26px; width: 4px; height: 4px; background: var(--ink); }
+.room .door.left { right: auto; left: 14px; }
+.room .door.left::after { left: auto; right: 5px; }
+.postcard { position: absolute; left: 12px; top: 12px; display: flex; align-items: center; gap: 6px; background: var(--paper); border: 2px solid var(--ink); border-radius: 8px; padding: 4px 8px 4px 4px; font-size: 13px; line-height: 1.1; box-shadow: 0 3px 0 var(--ink); transform: rotate(-3deg); }
+.postcard canvas { width: 32px; height: 32px; }
+.room .leaver, .room .comer { position: absolute; bottom: 8px; }
+.room .leaver canvas, .room .comer canvas { width: 56px; height: 56px; }
+.room .leaver { animation: leave 5s linear infinite; }
+.room .comer { animation: arrive 5s linear infinite; }
+@keyframes leave { 0% { left: 20px; opacity: 1; } 70% { left: calc(100% - 70px); opacity: 1; } 85%, 100% { left: calc(100% - 60px); opacity: 0; } }
+@keyframes arrive { 0%, 15% { left: 10px; opacity: 0; } 30% { left: 24px; opacity: 1; } 100% { left: calc(50% - 28px); opacity: 1; } }
+.island-timer { display: flex; align-items: center; gap: 3px; color: #fff; font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
+.island-timer.dim { color: var(--on-night-muted); }
+.island-expanded.visit .playground { height: 36px; }
+.island-expanded.visit .bottom-row { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+.island-expanded.visit .bottom-row .caption { flex: 1; min-width: 0; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; grid-column: auto; }
+.island-expanded.night .name, .island-expanded.night .caption { opacity: .7; }
+.round-btn.sm { width: 32px; height: 32px; flex: none; }
+.round-btn.sm svg { width: 14px; height: 14px; }
+.pill-btn { display: flex; align-items: center; gap: 5px; min-height: 32px; padding: 0 12px; border: 0; border-radius: 999px; background: var(--heart); color: #fff; font: inherit; font-weight: 700; font-size: 13px; cursor: pointer; }
+.pill-btn:focus-visible { outline: 2px solid var(--mint); outline-offset: 2px; }
+.acc-row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.acc { background: rgba(255,255,255,.16); color: #fff; border-radius: 14px; display: flex; align-items: center; }
+.acc.rect { gap: 8px; padding: 8px 12px 8px 8px; min-width: 0; }
+.acc.rect div { display: grid; font-size: 13px; line-height: 1.2; }
+.acc.rect b { font-size: 14px; }
+.acc.circ { width: 54px; height: 54px; border-radius: 50%; justify-content: center; }
+.acc canvas.mono { width: 30px; height: 30px; filter: grayscale(1) brightness(1.6) contrast(1.2); }
+.acc.circ canvas.mono { width: 32px; height: 32px; }
+.acc.love-btn { color: #fff; }
+.widget .w-sub { font-size: 13px; color: var(--muted); }
+.widget.small.away { grid-template-rows: 1fr auto auto; }
+.w-away { position: relative; display: flex; justify-content: center; align-items: center; gap: 10px; }
+.w-away .paw { position: static; width: 22px; height: 22px; }
+.w-away.big { width: 104px; flex: none; }
+.night-card { background: var(--night); color: #F3EEF8; border-color: var(--night); }
+.stage-grid.wide { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+.screens.mini { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 1100px) { .screens.mini { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); } }
+.screens.mini .device { max-width: 240px; padding: 44px 12px 16px; gap: 12px; }
+.screens.mini .device h3 { font-size: 22px; }
+.caret { display: inline-block; width: 2px; height: 1em; background: var(--heart); margin-left: 2px; vertical-align: -2px; }
+.code-cells { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.code-cells span { font-family: var(--f-mono); font-weight: 700; font-size: 20px; text-align: center; padding: 8px 0; background: var(--surface); border: 2px solid var(--ink); border-radius: 8px; }
+.code-cells span.empty { border-color: var(--line); }
+.error-text { color: var(--heart); font-size: 13px; }
+.card.perm { display: flex; gap: 10px; align-items: flex-start; }
+.card.perm svg { color: var(--heart); flex: none; margin-top: 2px; }
+.card.perm div { display: grid; gap: 2px; font-size: 13px; }
+.card.perm b { font-size: 14px; }
+.card.dismissible { display: flex; gap: 8px; align-items: center; font-size: 13px; border-color: var(--line); }
+.card.dismissible button { border: 0; background: none; font: inherit; font-size: 18px; color: var(--muted); min-width: 44px; min-height: 44px; margin: -12px -8px -12px 0; cursor: pointer; }
+
 footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(--muted); font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   .room .walker { animation: none; }
   .island-expanded .playground canvas { transition: none; }
+  .room .leaver, .room .comer { animation: none; }
 }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-feed" viewBox="0 0 16 16"><path fill="currentColor" d="M3 1h1v5h1V1h1v5h1V1h1v6a2 2 0 0 1-2 2v6H5V9a2 2 0 0 1-2-2zm9 0c1.1 0 2 1.8 2 4v4h-1v6h-2V1z"/></symbol>
   <symbol id="i-pet" viewBox="0 0 16 16"><path fill="currentColor" d="M5 2h2v6h1V1h2v7h1V3h2v8c0 2.8-2.2 5-5 5H7c-1.7 0-3-1-4-2.4L1 10.4l1.3-1 2.7 2V2z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 16 16"><path fill="currentColor" d="M1 7h9V4h1v1h1v1h1v1h1v2h-1v1h-1v1h-1v1h-1V9H1z"/></symbol>
+  <symbol id="i-paw" viewBox="0 0 16 16"><path fill="currentColor" d="M5 8h6v1h1v4h-1v1H5v-1H4V9h1zM2 5h2v2H2zM12 5h2v2h-2zM5 2h2v3H5zM9 2h2v3H9z"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 16 16"><path fill="currentColor" d="M6 1h4v1H8v1H7v2H6v6h1v2h1v1h2v1H6v-1H4v-1H3v-2H2V5h1V3h1V2h2z"/></symbol>
   <symbol id="i-heart" viewBox="0 0 16 16"><path fill="currentColor" d="M3 2h3v1h1v1h2V3h1V2h3v1h1v1h1v4h-1v1h-1v1h-1v1h-1v1h-1v1H9v1H7v-1H6v-1H5v-1H4v-1H3V9H2V8H1V4h1V3h1z"/></symbol>
 </svg>
 
@@ -269,7 +340,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     <div>
       <p class="label">Лукбук · v0.1 · ноябрь 2026</p>
       <h1>Pixel<br>Pair<span class="heart">.</span></h1>
-      <p class="lede">Один пиксельный питомец на двоих. Он живёт в Dynamic Island, а кормите и гладите его вы оба: из острова, с виджета или из приложения.</p>
+      <p class="lede">Один пиксельный питомец на двоих. Он гостит по 4 часа то у одного, то у другого и живёт в Dynamic Island того, у кого сейчас в гостях.</p>
       <ul class="facts">
         <li>iOS 17+</li><li>SwiftUI + UIKit</li><li>MVVM + Coordinator</li><li>спрайты 12×12</li>
       </ul>
@@ -438,7 +509,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   <section aria-labelledby="s-screens">
     <div class="section-head">
       <h2 id="s-screens">Экраны</h2>
-      <p class="muted">Онбординг занимает три шага: приветствие, выбор питомца, соединение по коду. Внутри приложения ограничений острова нет, поэтому питомец ходит по комнате плавно.</p>
+      <p class="muted">Текущие экраны в коде. Новый онбординг и главный экран с визитами — в разделе «Визиты» ниже. Внутри приложения ограничений острова нет, поэтому питомец ходит по комнате плавно.</p>
     </div>
     <div class="screens">
       <div class="screen-wrap">
@@ -511,6 +582,481 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         </div>
         <p class="label">03 · Дом</p>
       </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="s-visits">
+    <div class="section-head">
+      <h2 id="s-visits">Визиты</h2>
+      <p class="muted">Питомец гостит у одного из пары 4 часа, потом идёт к другому сам или раньше, если его отправили. Остров и Live Activity есть только у того, у кого питомец. У второго — приложение, виджет и экран блокировки с виджетом. Имена в примерах: Аня (ты) и Макс (партнёр), питомец Мурка. Тексты без рода, в настоящем времени.</p>
+    </div>
+
+    <h3 class="sub">Главный экран</h3>
+    <div class="screens">
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <h3>Мурка</h3>
+              <p style="font-size:14px">у тебя ещё <b class="visit-left" data-left="8040">2:14</b></p>
+            </div>
+            <span class="gear" aria-hidden="true">⚙</span>
+          </div>
+          <div class="card room">
+            <div class="floor"></div>
+            <div class="walker"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="2" data-walk="1"></canvas></div>
+          </div>
+          <div class="visit-bar" aria-label="Прошло 1 час 46 минут из 4 часов"><i style="width:44%"></i></div>
+          <p class="muted" style="font-size:14px;text-align:center">Мурка спокойна · Макс скучает 12 мин назад</p>
+          <div class="home-actions">
+            <button class="btn secondary" type="button"><svg><use href="#i-feed"/></svg>Покормить</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-pet"/></svg>Погладить</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-heart"/></svg>Скучаю</button>
+          </div>
+          <button class="btn" type="button" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="16" height="16"><use href="#i-send"/></svg>Отправить к Максу</button>
+        </div>
+        <p class="label">Питомец у меня</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <h3>Мурка</h3>
+              <p style="font-size:14px">у Макса до 17:00</p>
+            </div>
+            <span class="gear" aria-hidden="true">⚙</span>
+          </div>
+          <div class="card room away">
+            <div class="floor"></div>
+            <svg class="paw" style="left:22%;bottom:12px"><use href="#i-paw"/></svg>
+            <svg class="paw" style="left:42%;bottom:20px"><use href="#i-paw"/></svg>
+            <svg class="paw" style="left:62%;bottom:12px"><use href="#i-paw"/></svg>
+            <div class="door"></div>
+            <div class="postcard">
+              <canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="1"></canvas>
+              <span>Мурка<br>у Макса</span>
+            </div>
+          </div>
+          <div class="visit-bar" aria-label="Мурка вернётся через 2 часа 14 минут"><i style="width:44%"></i></div>
+          <p class="muted" style="font-size:14px;text-align:center">Вернётся к тебе в 17:00, если Макс не отправит раньше</p>
+          <div class="home-actions">
+            <button class="btn secondary" type="button" disabled><svg><use href="#i-feed"/></svg>Покормить</button>
+            <button class="btn secondary" type="button" disabled><svg><use href="#i-pet"/></svg>Погладить</button>
+            <button class="btn" type="button"><svg><use href="#i-heart"/></svg>Скучаю</button>
+          </div>
+          <p class="muted" style="font-size:13px;text-align:center">Покормить и погладить можно, когда Мурка у тебя</p>
+        </div>
+        <p class="label">Питомец у партнёра</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div>
+            <h3>Мурка</h3>
+            <p style="font-size:14px">идёт к Максу</p>
+          </div>
+          <div class="card room handover">
+            <div class="floor"></div>
+            <div class="door"></div>
+            <div class="leaver"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="2" data-walk="1"></canvas></div>
+          </div>
+          <div class="card" style="display:grid;gap:6px;text-align:center">
+            <b style="font-family:var(--f-display);font-size:18px">Мурка идёт к Максу</b>
+            <span class="muted" style="font-size:14px">Побудет у Макса до 21:00</span>
+          </div>
+          <div class="grow"></div>
+          <div class="card room arrive">
+            <div class="floor"></div>
+            <div class="door left"></div>
+            <div class="comer"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="2" data-walk="1"></canvas></div>
+          </div>
+          <div class="card" style="display:grid;gap:6px;text-align:center">
+            <b style="font-family:var(--f-display);font-size:18px">Мурка идёт к тебе</b>
+            <span class="muted" style="font-size:14px">Макс отправляет Мурку в гости до 21:00</span>
+          </div>
+        </div>
+        <p class="label">Передача: уходит и приходит</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>У меня.</b> Таймер «у тебя ещё 2:14» под именем и полоска визита. Главная кнопка экрана (коралловая) — «Отправить к Максу». «Скучаю» здесь вторичная, потому что Мурка уже у тебя.</li>
+      <li><b>У партнёра.</b> Комната пустая, на полу следы к двери, в углу открытка «Мурка у Макса». Главная кнопка — «Скучаю». «Покормить» и «Погладить» неактивны, причина подписана под ними (D4: это бонус).</li>
+      <li><b>Передача.</b> Уход: кот идёт к двери справа и исчезает, затем карточка «Мурка идёт к Максу». Приход: кот входит слева. В приложении это плавная анимация 1,6 с. В острове — переход <code>.push</code>, потому что система не двигает рамки (урок из CLAUDE.md).</li>
+    </ul>
+
+    <h3 class="sub">Dynamic Island во время визита</h3>
+    <div class="stage-grid wide">
+      <div class="stage">
+        <p class="label">Compact</p>
+        <div class="view">
+          <div class="island island-compact">
+            <canvas class="px" width="12" height="12" style="width:24px;height:24px" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
+            <span class="cam"></span>
+            <span class="island-timer"><b class="visit-left" data-left="8040">2:14</b></span>
+          </div>
+        </div>
+        <ul>
+          <li>Справа таймер до конца визита вместо числа любви</li>
+          <li>Прогулка остаётся: кот уходит за камеру и проходит перед таймером</li>
+          <li>Формат «2:14» без секунд, см. решение 2 ниже</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Expanded</p>
+        <div class="view">
+          <div class="island island-expanded visit">
+            <div>
+              <div class="name">Мурка</div>
+              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+            </div>
+            <button class="pill-btn" type="button" aria-label="Отправить к Максу"><svg width="12" height="12"><use href="#i-send"/></svg>К Максу</button>
+            <div class="playground">
+              <canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="missing" data-fps="1"></canvas>
+            </div>
+            <div class="bottom-row">
+              <span class="caption">Макс скучает по тебе</span>
+              <button class="round-btn sm" type="button" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
+              <button class="round-btn sm" type="button" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
+              <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Сверху имя и таймер, справа кнопка «К Максу» на месте шкал</li>
+          <li>Внизу ровно два ряда: дорожка и строка «подпись + 3 кнопки»</li>
+          <li>Шкалы сытости и любви из острова уходят: их нет в центре MVP</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Конец и начало визита</p>
+        <div class="view" style="display:grid;gap:14px">
+          <div class="island island-expanded visit" style="padding-block:14px">
+            <div>
+              <div class="name">Мурка</div>
+              <div class="mood">визит окончен</div>
+            </div>
+            <span></span>
+            <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:auto;right:0;opacity:.55" data-sp="cat" data-mood="happy" data-fps="1"></canvas></div>
+            <div class="caption" style="grid-column:1/-1">Мурка идёт к Максу</div>
+          </div>
+          <div class="island island-expanded visit" style="padding-block:14px">
+            <div>
+              <div class="name">Мурка идёт к тебе</div>
+              <div class="mood">в гостях до 21:00</div>
+            </div>
+            <span></span>
+            <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:0" data-sp="cat" data-mood="happy" data-fps="1"></canvas></div>
+          </div>
+        </div>
+        <ul>
+          <li>У отправителя финальный кадр Live Activity, кот у правого края</li>
+          <li>У получателя push-to-start с alert: остров раскрывается сам, кот входит слева</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">Экран блокировки и виджеты</h3>
+    <div class="lock-row">
+      <div class="wallpaper">
+        <p class="label" style="color:#C9C1D6">Экран блокировки · Мурка у меня (Live Activity)</p>
+        <div class="lock-banner">
+          <canvas class="px" width="12" height="12" style="width:56px;height:56px" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
+          <div class="text">
+            <div><b>Мурка</b> <span style="opacity:.6">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></span></div>
+            <span>Макс скучает по тебе</span>
+            <div class="visit-bar dark"><i style="width:44%"></i></div>
+          </div>
+          <div class="btns">
+            <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+            <button class="round-btn" type="button" aria-label="Отправить к Максу"><svg><use href="#i-send"/></svg></button>
+          </div>
+        </div>
+        <p class="label" style="color:#C9C1D6">Экран блокировки · Мурка у партнёра (виджеты, без Live Activity)</p>
+        <div class="acc-row">
+          <div class="acc rect">
+            <canvas class="px mono" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="1"></canvas>
+            <div><b>Мурка у Макса</b><span>вернётся в 17:00</span></div>
+          </div>
+          <div class="acc circ">
+            <canvas class="px mono" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
+          </div>
+          <div class="acc circ love-btn" aria-label="Скучаю"><svg width="18" height="18"><use href="#i-heart"/></svg></div>
+        </div>
+      </div>
+      <div style="display:grid;gap:12px">
+        <p class="label">Виджеты на главном экране</p>
+        <div class="widgets">
+          <div class="widget small">
+            <canvas class="px" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
+            <b>Мурка</b>
+            <span class="w-sub">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></span>
+          </div>
+          <div class="widget small away">
+            <div class="w-away"><svg class="paw"><use href="#i-paw"/></svg><svg class="paw" style="margin-top:10px"><use href="#i-paw"/></svg></div>
+            <b>Мурка у Макса</b>
+            <span class="w-sub">вернётся в 17:00</span>
+          </div>
+          <div class="widget medium">
+            <canvas class="px" width="12" height="12" data-sp="cat" data-mood="missing" data-fps="1"></canvas>
+            <div class="col">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+                <b style="font-family:var(--f-display);font-weight:700;font-size:18px">Мурка</b>
+                <span class="muted" style="font-size:14px">у тебя</span>
+              </div>
+              <span style="font-size:14px">Макс скучает по тебе</span>
+              <div class="visit-bar"><i style="width:44%"></i></div>
+              <div style="display:flex;gap:8px">
+                <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+                <button class="round-btn" type="button" aria-label="Отправить к Максу"><svg><use href="#i-send"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="widget medium away">
+            <div class="w-away big"><svg class="paw"><use href="#i-paw"/></svg><svg class="paw" style="margin-top:14px"><use href="#i-paw"/></svg><svg class="paw"><use href="#i-paw"/></svg></div>
+            <div class="col">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
+                <b style="font-family:var(--f-display);font-weight:700;font-size:18px">Мурка</b>
+                <span class="muted" style="font-size:14px">у Макса</span>
+              </div>
+              <span style="font-size:14px">Вернётся в 17:00</span>
+              <div class="visit-bar"><i style="width:44%"></i></div>
+              <div style="display:flex;gap:8px;align-items:center">
+                <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+                <span class="muted" style="font-size:13px">Скучаю по Мурке и Максу</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <ul class="notes">
+      <li>Live Activity есть только у того, у кого Мурка (D1). У второго на экране блокировки обычные виджеты: прямоугольный «Мурка у Макса · вернётся в 17:00» и круглая кнопка «Скучаю». Они монохромные, поэтому спрайт рисуем силуэтом.</li>
+      <li>В виджете «у тебя» таймер живой (<code>Text(timerInterval:)</code>). В виджете «у партнёра» время возвращения статичное: «вернётся в 17:00». Таймлайн виджета раз в час, а это время не меняется.</li>
+      <li>Кнопка «Отправить к Максу» в виджете и на экране блокировки — иконка со стрелкой и <code>accessibilityLabel</code>. Текстом она подписана только в приложении и в развёрнутом острове.</li>
+    </ul>
+
+    <h3 class="sub">Настроение: тишина и ночь</h3>
+    <div class="stage-grid wide">
+      <div class="stage">
+        <p class="label">Мягкая грусть (тишина ≥ 24 ч)</p>
+        <div class="view">
+          <div class="island island-expanded visit">
+            <div>
+              <div class="name">Мурка</div>
+              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+            </div>
+            <button class="pill-btn" type="button" aria-label="Отправить к Максу"><svg width="12" height="12"><use href="#i-send"/></svg>К Максу</button>
+            <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="sad" data-fps="1"></canvas></div>
+            <div class="bottom-row">
+              <span class="caption">Мурка давно не слышит Макса</span>
+              <button class="round-btn sm" type="button" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
+              <button class="round-btn sm" type="button" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
+              <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Только поза <code>sad</code> со слезой и мягкая подпись, без красных значков и цифр</li>
+          <li>В приложении: «Одно „Скучаю“, и Мурка сразу оживится» под кнопкой</li>
+          <li>Любое действие любого из пары снимает грусть сразу</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Ночь 23:00–7:00</p>
+        <div class="view" style="display:grid;gap:14px;justify-items:center">
+          <div class="island island-compact">
+            <canvas class="px" width="12" height="12" style="width:24px;height:24px" data-sp="cat" data-mood="sleeping" data-fps="1"></canvas>
+            <span class="cam"></span>
+            <span class="island-timer dim"><svg width="10" height="10"><use href="#i-moon"/></svg><b class="visit-left" data-left="8040">2:14</b></span>
+          </div>
+          <div class="island island-expanded visit night">
+            <div>
+              <div class="name">Мурка спит</div>
+              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+            </div>
+            <span></span>
+            <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="sleeping" data-fps="1"></canvas></div>
+            <div class="bottom-row">
+              <span class="caption">Утром Мурка расскажет, кто скучал</span>
+              <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Кот спит и не гуляет, у таймера луна, текст приглушён</li>
+          <li>Визит идёт, кнопка «К Максу» ночью скрыта: передача будит партнёра</li>
+          <li>«Скучаю» работает тихо, без баннера (тихие часы)</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">В приложении</p>
+        <div class="view" style="background:var(--paper);display:grid;gap:10px">
+          <div class="card" style="display:grid;gap:8px;justify-items:center;width:100%;text-align:center">
+            <canvas class="px" width="12" height="12" style="width:56px;height:56px" data-sp="cat" data-mood="sad" data-fps="1"></canvas>
+            <b style="font-size:15px">Мурка давно не слышит Макса</b>
+            <span class="muted" style="font-size:13px">Одно «Скучаю», и Мурка сразу оживится</span>
+          </div>
+          <div class="card night-card" style="display:grid;gap:8px;justify-items:center;width:100%;text-align:center">
+            <canvas class="px" width="12" height="12" style="width:56px;height:56px" data-sp="cat" data-mood="sleeping" data-fps="1"></canvas>
+            <b style="font-size:15px">Мурка спит до утра</b>
+            <span style="font-size:13px;opacity:.75">За ночь: Макс скучает ×2</span>
+          </div>
+        </div>
+        <ul>
+          <li>Ночью комната темнеет (фон <code>Palette.night</code>), утром сводка «За ночь: …»</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">Онбординг</h3>
+    <div class="screens mini">
+      <div class="screen-wrap">
+        <div class="device">
+          <div class="grow"></div>
+          <div style="display:flex;justify-content:center;align-items:flex-end;gap:8px">
+            <canvas class="px" width="12" height="12" style="width:64px;height:64px" data-sp="cat" data-mood="idle" data-fps="2"></canvas>
+            <span style="color:var(--heart);display:flex;margin-bottom:14px"><svg width="18" height="18"><use href="#i-heart"/></svg></span>
+            <canvas class="px" width="12" height="12" style="width:64px;height:64px" data-sp="bunny" data-mood="happy" data-fps="2"></canvas>
+          </div>
+          <div style="text-align:center;display:grid;gap:8px">
+            <h3 style="font-size:30px">Pixel Pair</h3>
+            <p class="muted" style="font-size:14px">Один питомец на двоих. Он гостит то у тебя, то у партнёра и приносит «скучаю».</p>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Завести питомца</button>
+          <button class="btn secondary" type="button">У меня есть код</button>
+        </div>
+        <p class="label">А1 · Приветствие</p>
+      </div>
+      <div class="screen-wrap">
+        <div class="device">
+          <div style="display:grid;gap:6px">
+            <h3>Кто будет гостить у вас?</h3>
+            <p class="muted" style="font-size:14px">Питомец общий, его увидите вы оба.</p>
+          </div>
+          <div class="species">
+            <div class="card sel"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="2"></canvas>Котик</div>
+            <div class="card"><canvas class="px" width="12" height="12" data-sp="bunny" data-mood="idle" data-fps="2"></canvas>Зайка</div>
+            <div class="card"><canvas class="px" width="12" height="12" data-sp="dog" data-mood="idle" data-fps="2"></canvas>Пёсик</div>
+          </div>
+          <div><div class="field-label">Имя</div><div class="card" style="font-weight:700">Мурка</div></div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Дальше</button>
+        </div>
+        <p class="label">А2 · Питомец</p>
+      </div>
+      <div class="screen-wrap">
+        <div class="device">
+          <div style="display:grid;gap:6px">
+            <h3>Как тебя зовут?</h3>
+            <p class="muted" style="font-size:14px">Так тебя увидит партнёр.</p>
+          </div>
+          <div class="card" style="font-weight:700">Аня<span class="caret"></span></div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Дальше</button>
+        </div>
+        <p class="label">А3 · Имя</p>
+      </div>
+      <div class="screen-wrap">
+        <div class="device">
+          <div style="display:grid;gap:6px">
+            <h3>Позови партнёра</h3>
+            <p class="muted" style="font-size:14px">Мурка будет ходить в гости между вами.</p>
+          </div>
+          <div style="display:flex;justify-content:center"><canvas class="px" width="12" height="12" style="width:72px;height:72px" data-sp="cat" data-mood="missing" data-fps="2"></canvas></div>
+          <div class="card" style="display:grid;gap:4px;justify-items:center">
+            <span class="field-label" style="margin:0">Код пары</span>
+            <span class="code">K7M2QX</span>
+            <span class="muted" style="font-size:13px">Нажми, чтобы скопировать</span>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Отправить приглашение</button>
+        </div>
+        <p class="label">А4 · Приглашение</p>
+      </div>
+      <div class="screen-wrap">
+        <div class="device">
+          <div class="grow"></div>
+          <div style="display:flex;justify-content:center"><canvas class="px" width="12" height="12" style="width:84px;height:84px" data-sp="cat" data-mood="happy" data-fps="2"></canvas></div>
+          <div style="text-align:center;display:grid;gap:8px">
+            <h3>Аня зовёт тебя к Мурке</h3>
+            <p class="muted" style="font-size:14px">Мурка будет гостить то у тебя, то у Ани.</p>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Присоединиться</button>
+        </div>
+        <p class="label">Б1 · По ссылке</p>
+      </div>
+      <div class="screen-wrap">
+        <div class="device">
+          <div style="display:grid;gap:6px">
+            <h3>Введи код</h3>
+            <p class="muted" style="font-size:14px">6 символов из приглашения. Регистр не важен.</p>
+          </div>
+          <div class="code-cells"><span>K</span><span>7</span><span>M</span><span>2</span><span class="empty"></span><span class="empty"></span></div>
+          <p class="error-text">Такого кода нет. Проверь буквы или попроси новую ссылку</p>
+          <div class="grow"></div>
+          <button class="btn" type="button" disabled>Дальше</button>
+        </div>
+        <p class="label">В1 · Код (с ошибкой)</p>
+      </div>
+      <div class="screen-wrap">
+        <div class="device">
+          <div style="display:grid;gap:6px">
+            <h3>Чтобы Мурка была рядом</h3>
+          </div>
+          <div class="card perm">
+            <svg width="18" height="18"><use href="#i-heart"/></svg>
+            <div><b>Уведомления</b><span>Чтобы знать, когда Макс скучает и когда Мурка приходит в гости</span></div>
+          </div>
+          <div class="card perm">
+            <canvas class="px" width="12" height="12" style="width:22px;height:22px" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
+            <div><b>Dynamic Island</b><span>Мурка живёт в острове, пока гостит у тебя</span></div>
+          </div>
+          <div class="grow"></div>
+          <button class="btn" type="button">Разрешить</button>
+          <button class="btn secondary" type="button">Не сейчас</button>
+        </div>
+        <p class="label">А5 / Б3 · Разрешения</p>
+      </div>
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div>
+            <h3>Мурка</h3>
+            <p style="font-size:14px">ждёт Макса</p>
+          </div>
+          <div class="card room">
+            <div class="floor"></div>
+            <div class="door"></div>
+            <div style="position:absolute;bottom:8px;right:64px"><canvas class="px" width="12" height="12" style="width:64px;height:64px" data-sp="cat" data-mood="missing" data-fps="2"></canvas></div>
+          </div>
+          <p class="muted" style="font-size:14px;text-align:center">Мурка ждёт Макса и сразу пойдёт знакомиться</p>
+          <button class="btn secondary" type="button">Отправить приглашение ещё раз</button>
+          <div class="card dismissible"><span>Уведомления выключены: ты не узнаешь, когда Макс скучает</span><button type="button" aria-label="Скрыть">×</button></div>
+        </div>
+        <p class="label">А6 · Ждём партнёра</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Что меняется.</b> Приветствие: новый текст и вторая кнопка «У меня есть код». Выбор питомца теряет поле «Код партнёра». Добавляются экраны «Как тебя зовут?», «Позови партнёра», «Аня зовёт тебя к Мурке», «Введи код» и «Разрешения».</li>
+      <li>Код: 6 ячеек моноширинным шрифтом, в алфавите нет O/0 и I/1. Ошибки показываем текстом под полем, без алертов.</li>
+      <li>Пригласившая ждёт на главном экране: Мурка у двери, кнопка «Отправить приглашение ещё раз». Плашку про выключенные уведомления можно закрыть навсегда.</li>
+    </ul>
+
+    <h3 class="sub">Решения и противоречия с островом</h3>
+    <div class="table-scroll">
+      <table class="motion">
+        <thead><tr><th>Тема</th><th>Решение</th><th>Почему</th></tr></thead>
+        <tbody>
+          <tr><td>1. Число любви в острове</td><td>Убираем из compact и expanded, на его месте таймер визита</td><td>Справа в compact мало места. Таймер — это «событие» для Apple (D1), а любовь после D4 не главное</td></tr>
+          <tr><td>2. Таймер без секунд</td><td>«2:14» вместо «2:14:07». Предлагаю шрифт-таймер PPTimer на основе Tiny5 с правилом calt, которое прячет «:SS», как уже сделано для прогулки. Запасной вариант — «2:14:07»</td><td><code>Text(timerInterval:)</code> всегда показывает секунды. Они дёргают глаз и съедают ~13pt рядом с прогулкой</td></tr>
+          <tr><td>3. Кнопка отправки в expanded</td><td>Пилюля «К Максу» в верхнем правом регионе вместо шкал</td><td>Внизу максимум два ряда, а четыре кнопки + подпись в один ряд не помещаются</td></tr>
+          <tr><td>4. Остров у партнёра</td><td>Нет. У того, у кого нет Мурки, — виджеты, в том числе на экране блокировки</td><td>D1: Live Activity = визит. Вторая активность ради «Скучаю» сломает правило одного события</td></tr>
+          <tr><td>5. Передача ночью</td><td>Кнопка «К Максу» в острове с 23:00 до 7:00 скрыта, в приложении — с подтверждением «Макс спит. Отправить утром?»</td><td>Push-to-start с alert будит партнёра, а тихие часы запрещают баннеры. В docs не описано, нужно решение creation-manager</td></tr>
+          <tr><td>6. Финальный кадр</td><td>«Мурка идёт к Максу», кот у правого края, полупрозрачный</td><td>Движение в Live Activity невозможно, поэтому только поза и позиция</td></tr>
+        </tbody>
+      </table>
     </div>
   </section>
 
@@ -713,6 +1259,18 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       });
     }, 250);
   }
+
+  // ===== Таймер визита: «2:14» без секунд, как в острове =====
+  const visitStart = Date.now();
+  function tickVisits() {
+    document.querySelectorAll(".visit-left[data-left]").forEach(el => {
+      const left = Math.max(0, +el.dataset.left - Math.floor((Date.now() - visitStart) / 1000));
+      const h = Math.floor(left / 3600), m = Math.floor((left % 3600) / 60);
+      el.textContent = `${h}:${String(m).padStart(2, "0")}`;
+    });
+  }
+  tickVisits();
+  setInterval(tickVisits, 15000);
 
   // ===== Интерактив острова: кнопка = обновление состояния =====
   const walker = document.getElementById("island-walker");
