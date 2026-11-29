@@ -26,9 +26,13 @@ OUT = os.path.join(ROOT, "PixelPairWidgets", "Fonts")
 PAD = "............"
 TORSO = [".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."]
 HEADS = {
-    "Cat":   [".o........o.", "obo......obo", "obpoooooopbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
-    "Bunny": ["..oo....oo..", ".obpo..opbo.", ".obboooobbo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
-    "Dog":   ["............", "..oooooooo..", ".obbbbbbbbo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"],
+    "Cat":   [PAD, "o..........o", "oo........oo", "opoooooooopo", "obbbsbbsbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
+    "Bunny": ["...o....o...", "..opo..opo..", "..opo..opo..", ".oopoooopoo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
+    "Dog":   [PAD, PAD, ".oooooooooo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"],
+}
+# Поверх туловища: у пса уши свисают до плеч, светлый подбородок переходит в живот.
+BODY_OVERLAY = {
+    "Dog": {7: "os__wwww__so", 8: "oo________oo"},
 }
 
 FACE_OPEN = {5: "___e____e___", 6: "__p__oo__p__"}
@@ -60,7 +64,8 @@ def overlay(px, ov):
 
 
 def frame(species, face, bob=False, jump=False):
-    px = [list(r) for r in [PAD] + HEADS[species] + TORSO]
+    px = [list(r) for r in HEADS[species] + TORSO]
+    overlay(px, BODY_OVERLAY.get(species, {}))
     overlay(px, face)
     if jump:
         px = px[1:] + [list(PAD)]
