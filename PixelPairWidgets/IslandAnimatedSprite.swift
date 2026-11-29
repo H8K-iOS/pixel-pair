@@ -65,3 +65,59 @@ struct IslandAnimatedSprite: View {
         }
     }
 }
+
+/// Прогулка питомца по свёрнутому острову: левая зона → за камеру → правая зона и обратно.
+///
+/// Шрифты PPWalk-* (Tools/make_walk_fonts.py): правило calt прячет всё, кроме двух последних цифр
+/// таймера, а лигатура превращает пару «SS» в кадр f00…f59 — минутный цикл. Кадр — полоса шириной
+/// с зону, питомец в ней уже стоит в нужной позиции. Обе зоны идут от одного таймера и совпадают.
+struct IslandWalkSprite: View {
+    enum Zone: String {
+        case leading = "L"
+        case trailing = "T"
+
+        /// Ширина зоны в пикселях спрайта. Совпадает с ZONE_WIDTH в make_walk_fonts.py.
+        var pixels: CGFloat { self == .leading ? 28 : 20 }
+    }
+
+    static let walkingMoods: Set<PetMood> = [.idle, .happy]
+
+    static func walks(_ mood: PetMood) -> Bool {
+        SpriteFonts.isReady && walkingMoods.contains(mood)
+    }
+
+    let species: PetSpecies
+    let mood: PetMood
+    let zone: Zone
+    /// Высота спрайта в pt (12 пикселей спрайта).
+    let height: CGFloat
+
+    private static let layers: [(name: String, color: PixelColor)] = [
+        ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("O", .outline),
+    ]
+
+    var width: CGFloat { zone.pixels * height / 12 }
+
+    var body: some View {
+        let palette = SpriteLibrary.palette(for: species)
+        let start = Calendar.current.startOfDay(for: .now)
+        let range = start...start.addingTimeInterval(2 * 86_400)
+        let moodName = mood.rawValue.capitalized
+
+        ZStack(alignment: .leading) {
+            ForEach(Self.layers, id: \.name) { layer in
+                Text(timerInterval: range, countsDown: false, showsHours: true)
+                    .font(.custom("PPWalk-\(species.rawValue.capitalized)-\(moodName)-\(zone.rawValue)-\(layer.name)",
+                                  fixedSize: height))
+                    .foregroundStyle(palette.color(layer.color))
+                    .lineLimit(1)
+            }
+        }
+        .frame(width: width, height: height, alignment: .leading)
+        .clipped()
+        .contentShape(Rectangle())
+        .allowsHitTesting(false)
+        .accessibilityHidden(zone == .trailing)
+        .accessibilityLabel("\(species.title), \(mood.title.lowercased())")
+    }
+}

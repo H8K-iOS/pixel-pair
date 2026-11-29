@@ -50,15 +50,25 @@ struct PetLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                IslandAnimatedSprite(species: species, mood: state.mood, size: 22)
+                if IslandWalkSprite.walks(state.mood) {
+                    IslandWalkSprite(species: species, mood: state.mood, zone: .leading, height: 22)
+                } else {
+                    IslandAnimatedSprite(species: species, mood: state.mood, size: 22)
+                }
             } compactTrailing: {
                 HStack(spacing: 2) {
-                    Image(systemName: "heart.fill")
-                        .font(.system(size: 10, weight: .bold))
-                    Text("\(Int((state.love * 100).rounded()))")
-                        .font(Typo.smallBold.monospacedDigit())
+                    // Правая половина прогулки: кот выходит из-за камеры и гуляет перед сердцем.
+                    if IslandWalkSprite.walks(state.mood) {
+                        IslandWalkSprite(species: species, mood: state.mood, zone: .trailing, height: 22)
+                    }
+                    HStack(spacing: 2) {
+                        Image(systemName: "heart.fill")
+                            .font(.system(size: 10, weight: .bold))
+                        Text("\(Int((state.love * 100).rounded()))")
+                            .font(Typo.smallBold.monospacedDigit())
+                    }
+                    .foregroundStyle(Palette.heart)
                 }
-                .foregroundStyle(Palette.heart)
             } minimal: {
                 IslandAnimatedSprite(species: species, mood: state.mood, size: 20)
             }
