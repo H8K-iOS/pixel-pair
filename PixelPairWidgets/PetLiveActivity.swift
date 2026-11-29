@@ -35,7 +35,8 @@ struct PetLiveActivity: Widget {
                     // Высота развёрнутого острова ограничена (~160pt вместе с верхом),
                     // поэтому снизу только два ряда: дорожка и строка «подпись + кнопки».
                     VStack(spacing: 6) {
-                        IslandPlayground(species: species, mood: state.mood, spot: state.spot, facingLeft: state.facingLeft)
+                        IslandPlayground(species: species, mood: state.mood, spot: state.spot,
+                                         previousSpot: state.previousSpot, facingLeft: state.facingLeft)
                         HStack(spacing: 8) {
                             Text(state.caption ?? state.mood.title)
                                 .font(.caption2)
@@ -67,34 +68,47 @@ struct PetLiveActivity: Widget {
 }
 
 /// Полоса, по которой питомец ходит между пятью точками.
-/// Сдвиг сделан шириной пустого блока слева, а не через GeometryReader и `.position`:
-/// так у кота стабильная идентичность, и система анимирует его движение, а не растворяет
-/// в одном месте с проявлением в другом.
+///
+/// Плавно двигать вью между обновлениями Live Activity не умеет (сдвиг рамки превращается
+/// в растворение), а переходы появления/исчезновения работают. Поэтому шаг сделан push-переходом
+/// внутри окна между старой и новой точкой: старый кот уезжает за край окна, новый въезжает
+/// со стороны старой точки и встаёт на новую. Края окна обрезаны.
 private struct IslandPlayground: View {
     let species: PetSpecies
     let mood: PetMood
     let spot: Int
+    let previousSpot: Int
     let facingLeft: Bool
 
     private let size: CGFloat = 34
     private let step: CGFloat = 60
 
     var body: some View {
-        let clamped = min(max(spot, PetActivityAttributes.ContentState.spots.lowerBound),
-                          PetActivityAttributes.ContentState.spots.upperBound)
+        let range = PetActivityAttributes.ContentState.spots
+        let to = min(max(spot, range.lowerBound), range.upperBound)
+        let from = min(max(previousSpot, range.lowerBound), range.upperBound)
+        let lo = min(from, to)
+        let hi = max(from, to)
+        let movingRight = to > from
+
         HStack(spacing: 0) {
             Color.clear
-                .frame(width: step * CGFloat(clamped), height: 1)
-            // Здесь статичный спрайт: с анимированным (таймеры) переставали нажиматься кнопки острова.
-            PetSpriteView(species: species, mood: mood)
-                .frame(width: size, height: size)
-                .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
-                .id("pet")
+                .frame(width: step * CGFloat(lo), height: 1)
+            ZStack(alignment: movingRight ? .trailing : .leading) {
+                // Статичный спрайт: с анимированным (таймеры) переставали нажиматься кнопки острова.
+                PetSpriteView(species: species, mood: mood)
+                    .frame(width: size, height: size)
+                    .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
+                    .id(spot)
+                    .transition(.push(from: movingRight ? .leading : .trailing))
+            }
+            .frame(width: step * CGFloat(hi - lo) + size, height: size)
+            .clipped()
             Spacer(minLength: 0)
         }
         .frame(width: step * 4 + size, height: 36)
         .frame(maxWidth: .infinity)
-        .animation(.easeInOut(duration: 1.8), value: spot)
+        .animation(.easeInOut(duration: 1.6), value: spot)
     }
 }
 

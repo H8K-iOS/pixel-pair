@@ -9,6 +9,8 @@ struct PetActivityAttributes: ActivityAttributes {
         /// Позиция питомца в развёрнутом острове (0...4). При обновлении сдвигается
         /// на соседнюю точку, система плавно анимирует сдвиг.
         var spot: Int
+        /// Откуда пришёл на `spot` (для перехода-сдвига). Равен `spot`, если не двигался.
+        var previousSpot: Int
         /// Куда смотрит питомец: туда, куда он шёл последним.
         var facingLeft: Bool
         var caption: String?
@@ -48,6 +50,7 @@ extension PetActivityAttributes.ContentState {
                   satiety: pet.satiety,
                   love: pet.love,
                   spot: spot,
+                  previousSpot: previous?.spot ?? spot,
                   facingLeft: facingLeft,
                   caption: caption)
     }
