@@ -35,7 +35,8 @@ PixelPair/                 приложение
 Shared/                    код, общий для приложения и виджетов
   Models/                  Pet, Couple, PetEngine (чистая логика голода и настроения)
   Sprites/                 спрайты 12×12 текстом + рендер через Path
-  DesignSystem/            токены цвета/шрифта/отступов, PixelMeter
+  DesignSystem/            токены цвета/шрифта/отступов, PixelMeter, регистрация шрифта
+  Fonts/                   текстовый пиксельный шрифт Tiny5 (OFL)
   LiveActivity/            ActivityAttributes + контроллер ActivityKit
   Intents/                 PetActionIntent (кнопки в острове и виджете)
 PixelPairWidgets/          Live Activity (остров + экран блокировки) и виджет
@@ -59,5 +60,5 @@ Config/                    Info.plist и entitlements обоих таргето�
 - [ ] `pushType: .token` у Live Activity, обновление острова пушем, когда действует партнёр
 - [ ] Push-to-start (iOS 17.2+): перезапускать остров после 8 часов жизни Live Activity
 - [ ] Прототип idle-анимации в острове через `Text(timerInterval:)` и кастомный шрифт
-- [ ] Шрифт Pixelify Sans (OFL) в бандл обоих таргетов + `UIAppFonts`
+- [x] Пиксельный шрифт Tiny5 (OFL) в бандле обоих таргетов + `UIAppFonts`
 - [ ] Unit-тесты `PetEngine`

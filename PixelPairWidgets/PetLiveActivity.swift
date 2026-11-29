@@ -19,7 +19,7 @@ struct PetLiveActivity: Widget {
                         Text(context.attributes.petName)
                             .font(Typo.display(17))
                         Text(state.mood.title)
-                            .font(.caption2)
+                            .font(Typo.small)
                             .foregroundStyle(.secondary)
                     }
                     .padding(.leading, 6)
@@ -39,10 +39,10 @@ struct PetLiveActivity: Widget {
                                          previousSpot: state.previousSpot, facingLeft: state.facingLeft)
                         HStack(spacing: 8) {
                             Text(state.caption ?? state.mood.title)
-                                .font(.caption2)
+                                .font(Typo.small)
                                 .foregroundStyle(.white.opacity(0.75))
                                 .lineLimit(1)
-                                .minimumScaleFactor(0.8)
+                                .minimumScaleFactor(0.85)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             PetActionButtons(size: 30)
                         }
@@ -56,7 +56,7 @@ struct PetLiveActivity: Widget {
                     Image(systemName: "heart.fill")
                         .font(.system(size: 10, weight: .bold))
                     Text("\(Int((state.love * 100).rounded()))")
-                        .font(.caption2.monospacedDigit().weight(.semibold))
+                        .font(Typo.smallBold.monospacedDigit())
                 }
                 .foregroundStyle(Palette.heart)
             } minimal: {
@@ -141,12 +141,12 @@ private struct LockScreenPetView: View {
                     Text(context.attributes.petName)
                         .font(Typo.display(18))
                     Text(state.mood.title)
-                        .font(.caption)
+                        .font(Typo.caption)
                         .foregroundStyle(.white.opacity(0.6))
                 }
                 if let caption = state.caption {
                     Text(caption)
-                        .font(.caption)
+                        .font(Typo.caption)
                         .lineLimit(1)
                 }
                 HStack(spacing: 10) {
@@ -157,6 +157,7 @@ private struct LockScreenPetView: View {
             Spacer(minLength: 0)
             PetActionButtons(size: 32)
         }
+        .font(Typo.caption)
         .foregroundStyle(.white)
         .padding(16)
     }

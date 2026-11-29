@@ -39,6 +39,7 @@ struct PetWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: PetProvider()) { entry in
             PetWidgetView(entry: entry)
+                .font(Typo.body)
                 .containerBackground(Palette.paper, for: .widget)
         }
         .configurationDisplayName("Питомец")

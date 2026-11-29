@@ -3,6 +3,10 @@ import WidgetKit
 
 @main
 struct PixelPairWidgetsBundle: WidgetBundle {
+    init() {
+        TextFonts.registerIfNeeded()
+    }
+
     var body: some Widget {
         PetWidget()
         PetLiveActivity()

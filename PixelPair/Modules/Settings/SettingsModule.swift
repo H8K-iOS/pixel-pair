@@ -27,21 +27,30 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            Section("Питомец") {
+            Section {
                 LabeledContent("Имя", value: viewModel.pet.name)
                 LabeledContent("Кто", value: viewModel.pet.species.title)
+            } header: {
+                sectionHeader("Питомец")
             }
-            Section("Пара") {
+            Section {
                 LabeledContent("Ты", value: viewModel.couple.myName)
                 LabeledContent("Партнёр", value: viewModel.couple.partnerName)
-                LabeledContent("Код пары", value: viewModel.couple.pairCode)
+                LabeledContent("Код пары") {
+                    Text(viewModel.couple.pairCode)
+                        .font(Typo.codeInline)
+                }
+            } header: {
+                sectionHeader("Пара")
             }
             Section {
                 Button("Начать заново", role: .destructive) { viewModel.resetTapped() }
             } footer: {
                 Text("Питомец и связь с партнёром удалятся с этого телефона.")
+                    .font(Typo.caption)
             }
         }
+        .font(Typo.body)
         .scrollContentBackground(.hidden)
         .background(Palette.paper.ignoresSafeArea())
         .confirmationDialog("Удалить питомца?",
@@ -49,5 +58,12 @@ struct SettingsView: View {
                             titleVisibility: .visible) {
             Button("Удалить и начать заново", role: .destructive) { viewModel.confirmReset() }
         }
+    }
+
+    private func sectionHeader(_ title: String) -> some View {
+        Text(title)
+            .font(Typo.captionBold)
+            .foregroundStyle(Palette.muted)
+            .textCase(nil)
     }
 }

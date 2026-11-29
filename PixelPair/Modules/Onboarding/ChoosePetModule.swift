@@ -67,6 +67,7 @@ struct ChoosePetView: View {
         }
         .padding(Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        .font(Typo.body)
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
         // Клавиатура перекрывает низ, а не сжимает экран: меньше перерасчётов, кнопка «Дальше» под ней.

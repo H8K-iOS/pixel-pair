@@ -16,6 +16,7 @@ struct HomeView: View {
             }
             .padding(Space.m)
         }
+        .font(Typo.body)
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
         .onAppear { viewModel.refresh() }
@@ -92,7 +93,9 @@ struct HomeView: View {
                             .contentTransition(.symbolEffect(.replace))
                             .symbolEffect(.bounce, value: isRecent ? viewModel.pet.lastEvent : nil)
                         Text(isRecent ? action.doneTitle : action.title)
-                            .font(Typo.caption.weight(.semibold))
+                            .font(Typo.captionBold)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                             .contentTransition(.opacity)
                     }
                     .padding(.vertical, Space.s)

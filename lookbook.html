@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;600;700&family=Nunito:wght@400;600;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiny5:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* Layout: одна колонка разделов, внутри — сетки макетов; ритм как у страницы альбома с наклейками */
 :root {
@@ -19,8 +19,9 @@
   --on-night: #F3EEF8;
   --on-night-muted: #A39CB0;
 
-  --f-display: "Pixelify Sans", "Courier New", monospace;
-  --f-body: "Nunito", ui-rounded, -apple-system, "Segoe UI", sans-serif;
+  --f-display: "Tiny5", "Courier New", monospace;
+  --f-body: "Tiny5", "Courier New", monospace;
+  --f-system: -apple-system, "SF Pro Display", "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
 @media (prefers-color-scheme: dark) {
@@ -47,7 +48,7 @@ body {
   padding-right: max(16px, env(safe-area-inset-right, 0px));
 }
 .wrap { max-width: 1080px; margin: 0 auto; }
-h1, h2, h3 { font-family: var(--f-display); font-weight: 600; line-height: 1.1; text-wrap: balance; margin: 0; }
+h1, h2, h3 { font-family: var(--f-display); font-weight: 700; line-height: 1.1; text-wrap: balance; margin: 0; }
 h2 { font-size: clamp(28px, 4vw, 40px); }
 h3 { font-size: 20px; }
 p { margin: 0; }
@@ -79,7 +80,7 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
   border-radius: 64px 64px 0 0; overflow: hidden;
 }
 .phone-top .status { position: absolute; top: 22px; left: 0; right: 0; display: flex; justify-content: space-between; padding: 0 38px; color: #fff; font-weight: 800; font-size: 15px; }
-.phone-top .clock { position: absolute; top: 96px; left: 0; right: 0; text-align: center; color: #fff; font-family: var(--f-body); font-weight: 800; font-size: 72px; letter-spacing: -0.02em; opacity: .92; }
+.phone-top .clock { position: absolute; top: 96px; left: 0; right: 0; text-align: center; color: #fff; font-family: var(--f-system); font-weight: 800; font-size: 72px; letter-spacing: -0.02em; opacity: .92; }
 .phone-top .date { position: absolute; top: 80px; left: 0; right: 0; text-align: center; color: #fff; opacity: .7; font-weight: 600; }
 
 /* ---------- Dynamic Island ---------- */
@@ -97,10 +98,10 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
   grid-template-columns: 1fr auto; align-items: start;
 }
 .island-expanded .name { font-family: var(--f-display); font-size: 19px; }
-.island-expanded .mood { font-size: 12px; color: var(--on-night-muted); }
+.island-expanded .mood { font-size: 13px; color: var(--on-night-muted); }
 .island-expanded .playground { grid-column: 1 / -1; position: relative; height: 48px; }
 .island-expanded .playground canvas { position: absolute; bottom: 0; transition: left 1.2s cubic-bezier(.3,1.4,.5,1); }
-.island-expanded .caption { grid-column: 1 / -1; text-align: center; font-size: 12px; color: rgba(255,255,255,.8); }
+.island-expanded .caption { grid-column: 1 / -1; text-align: center; font-size: 13px; color: rgba(255,255,255,.8); }
 .island-expanded .actions { grid-column: 1 / -1; display: flex; justify-content: center; gap: 12px; }
 .round-btn {
   width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(255,255,255,.14); color: #fff;
@@ -170,15 +171,15 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
   background: rgba(21,18,27,.92); color: #fff; border-radius: 22px; padding: 16px; display: flex; align-items: center; gap: 14px;
 }
 .lock-banner .text { flex: 1; min-width: 0; display: grid; gap: 4px; }
-.lock-banner .text b { font-family: var(--f-display); font-weight: 600; font-size: 18px; }
-.lock-banner .text span { font-size: 12px; }
+.lock-banner .text b { font-family: var(--f-display); font-weight: 700; font-size: 18px; }
+.lock-banner .text span { font-size: 13px; }
 .lock-banner .btns { display: flex; gap: 8px; }
 @media (max-width: 480px) { .lock-banner { flex-wrap: wrap; } .lock-banner .btns { width: 100%; justify-content: flex-end; } }
 .widgets { display: flex; flex-wrap: wrap; gap: 16px; }
 .widget { background: var(--surface); border: 2px solid var(--ink); border-radius: 24px; padding: 14px; }
 .widget.small { width: 170px; height: 170px; display: grid; grid-template-rows: 1fr auto auto; gap: 6px; }
 .widget.small canvas { width: 88px; height: 88px; margin: 0 auto; }
-.widget.small b { font-family: var(--f-display); font-weight: 600; font-size: 16px; }
+.widget.small b { font-family: var(--f-display); font-weight: 700; font-size: 16px; }
 .widget.medium { width: min(100%, 364px); min-height: 170px; display: flex; gap: 14px; align-items: center; }
 .widget.medium canvas { width: 104px; height: 104px; flex: none; }
 .widget.medium .col { flex: 1; min-width: 0; display: grid; gap: 8px; }
@@ -212,7 +213,7 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
 .species .card { display: grid; justify-items: center; gap: 4px; padding: 10px 4px; font-weight: 800; font-size: 13px; border-color: var(--line); }
 .species .card.sel { border-color: var(--heart); border-width: 3px; padding: 9px 3px; }
 .species canvas { width: 48px; height: 48px; }
-.field-label { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+.field-label { font-size: 14px; color: var(--muted); margin-bottom: 4px; }
 .room { position: relative; height: 150px; padding: 0; overflow: hidden; }
 .room .floor { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: var(--line); }
 .room .walker { position: absolute; bottom: 8px; left: 12px; animation: walk 7s linear infinite; }
@@ -224,12 +225,12 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
   99.9% { left: 12px; transform: scaleX(-1); }
   100% { left: 12px; transform: scaleX(1); }
 }
-.chip { font-size: 12px; font-weight: 800; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--mint) 20%, transparent); }
+.chip { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--mint) 20%, transparent); }
 .stat { display: grid; gap: 4px; font-size: 13px; }
 .stat .top { display: flex; justify-content: space-between; font-weight: 800; }
 .stat .top span { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
 .home-actions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.home-actions .btn { min-height: 52px; font-size: 12px; padding: 0 4px; display: grid; place-items: center; gap: 2px; }
+.home-actions .btn { min-height: 52px; font-size: 14px; padding: 0 4px; display: grid; place-items: center; gap: 2px; }
 .home-actions .btn svg { width: 16px; height: 16px; }
 .toggle { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 13px; font-weight: 800; }
 .switch { width: 44px; height: 26px; border-radius: 999px; background: var(--mint); position: relative; flex: none; }
@@ -417,8 +418,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             <canvas class="px" width="12" height="12" data-sp="cat" data-mood="missing" data-fps="1"></canvas>
             <div class="col">
               <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
-                <b style="font-family:var(--f-display);font-weight:600;font-size:18px">Мурка</b>
-                <span class="muted" style="font-size:12px">Скучает</span>
+                <b style="font-family:var(--f-display);font-weight:700;font-size:18px">Мурка</b>
+                <span class="muted" style="font-size:14px">Скучает</span>
               </div>
               <div class="meter sun" data-v="0.5" data-n="10"></div>
               <div class="meter heart" data-v="0.4" data-n="10"></div>
@@ -497,7 +498,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             <div class="walker"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="2" data-walk="1"></canvas></div>
           </div>
           <div class="card" style="display:grid;gap:10px">
-            <div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:12px">Настроение</span><span class="chip">Спокоен</span></div>
+            <div style="display:flex;justify-content:space-between;align-items:center"><span class="muted" style="font-size:14px">Настроение</span><span class="chip">Спокоен</span></div>
             <div class="stat"><div class="top">Сытость<span>60%</span></div><div class="meter big sun" data-v="0.6" data-n="10"></div></div>
             <div class="stat"><div class="top">Любовь<span>90%</span></div><div class="meter big heart" data-v="0.9" data-n="10"></div></div>
           </div>
@@ -524,24 +525,26 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   <section aria-labelledby="s-type">
     <div class="section-head">
       <h2 id="s-type">Шрифты</h2>
-      <p class="muted">Пиксельный шрифт только для имён и заголовков. Весь остальной текст набран округлым гротеском: так он читается на маленьком экране и не спорит со спрайтами.</p>
+      <p class="muted">Весь интерфейс набран пиксельным Tiny5: заголовки, текст, кнопки, подписи в острове и виджетах. Кириллица в нём полная и читается даже на 13pt. Исключение одно: код пары, его вводят руками, а в пиксельном шрифте путаются 0 и O, 8 и B.</p>
     </div>
     <div class="type-grid">
       <div class="type-card">
-        <p class="label">Display · Pixelify Sans 600</p>
-        <p class="sample" style="font-family:var(--f-display);font-weight:600;font-size:44px">Мурка</p>
+        <p class="label">Display · Tiny5 Bold</p>
+        <p class="sample" style="font-family:var(--f-display);font-weight:700;font-size:44px">Мурка</p>
         <p class="muted" style="font-size:14px">Имя питомца, заголовки экранов. В iOS: <code>Typo.display(_:)</code></p>
       </div>
       <div class="type-card">
-        <p class="label">Text · SF Rounded / Nunito</p>
-        <p class="sample" style="font-weight:800;font-size:22px">Ласка от Ани</p>
-        <p style="font-size:16px">Отправь свой код партнёру и введи его код.</p>
-        <p class="muted" style="font-size:14px">В iOS системный <code>.rounded</code>, в лукбуке Nunito</p>
+        <p class="label">Text · Tiny5 Regular и Bold</p>
+        <p class="sample" style="font-weight:700;font-size:17px">Ласка от Ани</p>
+        <p style="font-size:17px">Отправь свой код партнёру и введи его код.</p>
+        <p style="font-size:14px">Подпись 14pt: Сытость 72% · Любовь 92</p>
+        <p style="font-size:13px">Остров и экран блокировки 13pt: Мрр! Спасибо за ласку</p>
+        <p class="muted" style="font-size:14px"><code>Typo.body</code> и <code>bodyBold</code> 17pt, <code>caption</code> и <code>captionBold</code> 14pt, <code>small</code> и <code>smallBold</code> 13pt. Мельче 13pt не набираем.</p>
       </div>
       <div class="type-card">
         <p class="label">Code · SF Mono / JetBrains Mono</p>
         <p class="sample code">K7MQ2P</p>
-        <p class="muted" style="font-size:14px">Код пары и цифры. Разрядка 0.18em, чтобы код легко было продиктовать.</p>
+        <p class="muted" style="font-size:14px">Только код пары: <code>Typo.code</code> и <code>codeInline</code>, системный моноширинный. Разрядка 0.18em, чтобы код легко было продиктовать.</p>
       </div>
     </div>
   </section>

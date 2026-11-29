@@ -40,6 +40,7 @@ struct WelcomeView: View {
         }
         .padding(Space.l)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .font(Typo.body)
         .background(Palette.paper.ignoresSafeArea())
     }
 }

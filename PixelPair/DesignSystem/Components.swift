@@ -78,7 +78,7 @@ struct MoodChip: View {
 
     var body: some View {
         Text(mood.title)
-            .font(Typo.caption.weight(.semibold))
+            .font(Typo.captionBold)
             .padding(.horizontal, 10)
             .padding(.vertical, 4)
             .background(Capsule().fill(Palette.mint.opacity(0.18)))

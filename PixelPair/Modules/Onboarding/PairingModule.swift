@@ -115,6 +115,7 @@ struct PairingView: View {
             .padding(Space.l)
             .background(Palette.paper)
         }
+        .font(Typo.body)
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
     }

@@ -16,15 +16,25 @@ enum Palette {
     static let night = Color(hex: 0x15121B)
 }
 
+/// Весь текст набран пиксельным Tiny5, кроме кода пары: его вводят руками,
+/// а в пиксельном шрифте путаются 0/O и 8/B. `relativeTo:` сохраняет Dynamic Type.
 enum Typo {
-    /// Пиксельный заголовочный шрифт. Пока файл не добавлен в бандл, iOS подставит системный.
+    /// Имена питомцев и заголовки экранов.
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
-        .custom("PixelifySans-SemiBold", size: size, relativeTo: style)
+        .custom(TextFonts.bold, size: size, relativeTo: style)
     }
-    static let body = Font.system(.body, design: .rounded)
-    static let bodyBold = Font.system(.body, design: .rounded).weight(.semibold)
-    static let caption = Font.system(.footnote, design: .rounded)
+    static let body = Font.custom(TextFonts.regular, size: 17, relativeTo: .body)
+    static let bodyBold = Font.custom(TextFonts.bold, size: 17, relativeTo: .body)
+    /// Подписи. 14pt, а не 13: у пиксельного шрифта мельче глаз и прописные.
+    static let caption = Font.custom(TextFonts.regular, size: 14, relativeTo: .footnote)
+    static let captionBold = Font.custom(TextFonts.bold, size: 14, relativeTo: .footnote)
+    /// Мелкий текст в острове и на экране блокировки. Меньше 13pt Tiny5 уже не читается.
+    static let small = Font.custom(TextFonts.regular, size: 13, relativeTo: .caption2)
+    static let smallBold = Font.custom(TextFonts.bold, size: 13, relativeTo: .caption2)
+    /// Код пары: крупно на экране соединения.
     static let code = Font.system(.title, design: .monospaced).weight(.bold)
+    /// Код пары в строке списка (настройки).
+    static let codeInline = Font.system(.body, design: .monospaced).weight(.semibold)
 }
 
 enum Space {
