@@ -218,6 +218,10 @@ final class MockPairingService: PairingService {
     func leavePair() async throws {
         try await backend.leavePair()
     }
+
+    func deleteAccount() async throws {
+        try await backend.leavePair()
+    }
 }
 
 /// Синхронизация через мок-сервер. Ведёт себя как будущая Firestore-реализация:

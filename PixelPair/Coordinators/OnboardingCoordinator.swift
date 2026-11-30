@@ -8,6 +8,8 @@ final class OnboardingCoordinator: Coordinator {
     var childCoordinators: [Coordinator] = []
     let navigationController: UINavigationController
     var onFinish: (() -> Void)?
+    /// Пользователь ещё на приветствии (ничего не ввёл).
+    var isAtStart: Bool { navigationController.viewControllers.count <= 1 }
 
     private let container: AppContainer
 

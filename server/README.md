@@ -18,6 +18,8 @@ cd server/functions
 npm install
 npm test                 # логика и общие тест-векторы, без эмулятора
 npm run test:emulator    # правила и функции на эмуляторе Firestore (нужны Java 11+ и firebase-tools)
+npm run test:e2e         # сквозная проверка: auth + firestore + functions, callable и триггер событий
+npm run serve            # эмуляторы для приложения (`-backend emulator` в схеме Xcode), UI на :4000
 ```
 `firebase-tools`: `npm i -g firebase-tools`. Проект эмулятора `demo-pixel-pair`, настоящий Firebase для тестов не нужен.
 

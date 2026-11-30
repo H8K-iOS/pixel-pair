@@ -64,6 +64,8 @@ protocol PairingService: AnyObject {
     func joinPair(code: String, myName: String) async throws -> PairState
     /// Выйти из пары. Питомец у партнёра не остаётся «висеть» без объяснения.
     func leavePair() async throws
+    /// Удалить аккаунт и данные (App Store 5.1.1(v)). Экран — этап 6.
+    func deleteAccount() async throws
 }
 
 enum PairingError: LocalizedError, Equatable {
@@ -71,6 +73,8 @@ enum PairingError: LocalizedError, Equatable {
     case codeNotFound
     case pairFull
     case codeExpired
+    case ownCode
+    case alreadyPaired
     case noConnection
     case unknown
 
@@ -80,6 +84,8 @@ enum PairingError: LocalizedError, Equatable {
         case .codeNotFound: return "Такого кода нет. Проверь буквы или попроси новую ссылку"
         case .pairFull: return "У этой пары уже двое. Попроси новую ссылку"
         case .codeExpired: return "Код устарел. Попроси новую ссылку"
+        case .ownCode: return "Это твой собственный код. Отправь его партнёру"
+        case .alreadyPaired: return "Ты уже в паре. Сначала выйди из неё в настройках"
         case .noConnection: return "Нет связи. Попробуем, как только появится интернет"
         case .unknown: return "Что-то пошло не так. Попробуй ещё раз"
         }
@@ -123,6 +129,16 @@ protocol PetSyncService: AnyObject {
     func refresh()
     /// Забыть пару на этом телефоне.
     func resetLocal()
+    /// Начать слушать сервер (вход, подписка на пару). Вызывается один раз при запуске.
+    func start()
+    /// Вернуть пару с сервера, если локального кэша нет (переустановка с живой сессией).
+    /// - Returns: `true`, если пара нашлась.
+    func restore() async -> Bool
+}
+
+extension PetSyncService {
+    func start() {}
+    func restore() async -> Bool { false }
 }
 
 /// Управление партнёром-симулятором в Debug-меню. Есть только у мок-сервера.

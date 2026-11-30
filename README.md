@@ -30,16 +30,20 @@ PixelPair/                 приложение
   App/                     AppDelegate, SceneDelegate (UIKit), AppContainer (DI)
   Coordinators/            AppCoordinator → Onboarding / Home, HostingController
   Modules/<Экран>/         View (SwiftUI) + ViewModel (ObservableObject)
-  Services/                PetRepository, PairingService (mock), LiveActivityService
+  Services/                протоколы: PetRepository, PairingService, PetSyncService, LiveActivityService; Backend
+    Mock/                  MockBackend: мок-сервер и партнёр-симулятор (Debug-меню в настройках)
+    Firebase/              FirebaseStack, FirebasePairingService, FirestorePetSyncService, PairDocumentMapper
   DesignSystem/            PixelButtonStyle, карточки, AnimatedPetView
 Shared/                    код, общий для приложения и виджетов
-  Models/                  Pet, Couple, PetEngine (чистая логика голода и настроения)
+  Models/                  Pet, PairState, Visit, SyncEvent, PetEngine (настроение и визиты)
   Sprites/                 спрайты 12×12 текстом + рендер через Path
   DesignSystem/            токены цвета/шрифта/отступов, PixelMeter, регистрация шрифта
   Fonts/                   текстовый пиксельный шрифт Tiny5 (OFL)
   LiveActivity/            ActivityAttributes + контроллер ActivityKit
   Intents/                 PetActionIntent (кнопки в острове и виджете)
 PixelPairWidgets/          Live Activity (остров + экран блокировки) и виджет
+PixelPairTests/            unit-тесты (⌘U), Vectors/ — общие тест-векторы с сервером
+server/                    Firebase: правила Firestore, Cloud Functions, тесты на эмуляторе
 Config/                    Info.plist и entitlements обоих таргетов
 ```
 
@@ -49,6 +53,23 @@ Config/                    Info.plist и entitlements обоих таргето�
 - **Coordinator** создаёт ViewModel, подписывается на эти замыкания и управляет `UINavigationController`.
 - **Shared** не зависит от приложения: его компилируют оба таргета.
 
+## Сервер: мок, эмулятор или Firebase
+Приложение само выбирает, куда ходить (`PixelPair/Services/Backend.swift`):
+- есть `PixelPair/App/GoogleService-Info.plist` — настоящий Firebase (как подключить: `docs/firebase-setup.md`);
+- нет — мок-сервер на телефоне, всё работает без Firebase;
+- в Debug можно указать явно аргументом запуска схемы: `-backend emulator` (эмулятор на Mac, `cd server/functions && npm run serve`) или `-backend mock`.
+
+Сервер подробно: `server/README.md`, архитектура: `docs/architecture-sync.md`.
+
+### Мок и Debug-меню
+На моке весь сценарий пары проходится на одном телефоне: **Настройки → Отладка**.
+- «Партнёр присоединился» — если ты создал приглашение;
+- «Партнёр скучает / кормит / гладит»;
+- «Партнёр отправляет питомца мне», «Закончить визит сейчас»;
+- «Короткие визиты (2 мин)» — чтобы не ждать 4 часа.
+
+Вход по коду: любой код из 6 символов. `FULL00` и `OLD000` показывают ошибки.
+
 ## Спрайты
 
 Спрайт задаётся сеткой символов (`Shared/Sprites/SpriteLibrary.swift`):
@@ -56,9 +77,9 @@ Config/                    Info.plist и entitlements обоих таргето�
 Голова вида (7 строк) + общее туловище + оверлей вида (висячие уши пса) + оверлей лица настроения. Те же данные лежат в `lookbook.html`.
 
 ## Что дальше
-- [ ] Сервер и синхронизация пары (Firebase или CloudKit), отправка `SharedStore.outbox`
+- [x] Сервер и синхронизация пары (Firebase), отправка `SharedStore.outbox`. Нужен проект Firebase: `docs/firebase-setup.md`
 - [ ] `pushType: .token` у Live Activity, обновление острова пушем, когда действует партнёр
 - [ ] Push-to-start (iOS 17.2+): перезапускать остров после 8 часов жизни Live Activity
 - [ ] Прототип idle-анимации в острове через `Text(timerInterval:)` и кастомный шрифт
 - [x] Пиксельный шрифт Tiny5 (OFL) в бандле обоих таргетов + `UIAppFonts`
-- [ ] Unit-тесты `PetEngine`
+- [x] Unit-тесты `PetEngine` и маппера пары (`PixelPairTests`), тесты сервера (`server/functions`)
