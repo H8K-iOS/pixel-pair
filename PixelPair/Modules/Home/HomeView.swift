@@ -1,21 +1,14 @@
 import SwiftUI
 
 struct HomeView: View {
+    private static let epoch = Date(timeIntervalSinceReferenceDate: 0)
+
     @ObservedObject var viewModel: HomeViewModel
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: Space.m) {
-                header
-                PetRoomView(species: viewModel.pet.species, mood: viewModel.pet.mood)
-                    .frame(height: 210)
-                    .ppCard(padding: 0)
-                VisitStatusCard(viewModel: viewModel)
-                statusCard
-                actions
-                islandCard
-            }
-            .padding(Space.m)
+        // Таймер визита без секунд: перерисовываем экран раз в 30 секунд.
+        TimelineView(.periodic(from: Self.epoch, by: 30)) { context in
+            content(now: context.date)
         }
         .font(Typo.body)
         .foregroundStyle(Palette.ink)
@@ -28,16 +21,62 @@ struct HomeView: View {
         } message: {
             Text(viewModel.islandError ?? "")
         }
+        .confirmationDialog(viewModel.nightConfirmTitle,
+                            isPresented: $viewModel.isConfirmingNightSend,
+                            titleVisibility: .visible) {
+            Button("Отправить сейчас") { viewModel.confirmNightSend() }
+            Button("Утром", role: .cancel) {}
+        } message: {
+            Text(viewModel.nightConfirmMessage)
+        }
     }
 
-    private var header: some View {
+    private func content(now: Date) -> some View {
+        ScrollView {
+            VStack(spacing: Space.m) {
+                header(now: now)
+                PetRoomView(species: viewModel.pet.species,
+                            mood: viewModel.pet.mood,
+                            presence: presence,
+                            isNight: viewModel.isNight(now: now))
+                    .frame(height: 210)
+                    .ppCard(padding: 0)
+                if viewModel.isWaitingForPartner {
+                    waitingCard
+                } else {
+                    visitCard(now: now)
+                    actions
+                    if let hint = viewModel.actionsHint {
+                        Text(hint)
+                            .font(Typo.caption)
+                            .foregroundStyle(Palette.muted)
+                            .multilineTextAlignment(.center)
+                    }
+                    if viewModel.canSendToPartner {
+                        sendButton
+                    }
+                }
+                islandCard
+            }
+            .padding(Space.m)
+        }
+    }
+
+    private var presence: PetRoomView.Presence {
+        if viewModel.isWaitingForPartner { return .waiting }
+        if viewModel.isPetWithMe { return .home }
+        return .away(partnerName: viewModel.partnerName)
+    }
+
+    private func header(now: Date) -> some View {
         HStack(alignment: .top) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(viewModel.title)
                     .font(Typo.display(32))
-                Text(viewModel.subtitle)
+                Text(viewModel.visitHeadline(now: now))
                     .font(Typo.body)
-                    .foregroundStyle(Palette.muted)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(countsDown: true))
             }
             Spacer()
             Button(action: viewModel.openSettings) {
@@ -50,36 +89,29 @@ struct HomeView: View {
         .padding(.top, Space.s)
     }
 
-    private var statusCard: some View {
-        VStack(alignment: .leading, spacing: Space.m) {
-            HStack {
-                Text("Настроение").font(Typo.caption).foregroundStyle(Palette.muted)
-                Spacer()
-                MoodChip(mood: viewModel.pet.mood)
+    private func visitCard(now: Date) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            if viewModel.visit != nil {
+                VisitBar(progress: viewModel.visitProgress(now: now))
             }
-            meter(title: "Сытость", value: viewModel.pet.satiety, color: Palette.sun)
-            meter(title: "Любовь", value: viewModel.pet.love, color: Palette.heart)
-            if let text = viewModel.lastEventText {
-                Text(text)
+            HStack(alignment: .firstTextBaseline, spacing: Space.s) {
+                MoodChip(mood: viewModel.pet.mood)
+                if let note = viewModel.petNote(now: now) {
+                    Text(note)
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+            }
+            if let note = viewModel.awayNote {
+                Text(note)
                     .font(Typo.caption)
                     .foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
         .ppCard()
-    }
-
-    private func meter(title: String, value: Double, color: Color) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack {
-                Text(title).font(Typo.bodyBold)
-                Spacer()
-                Text("\(Int((value * 100).rounded()))%")
-                    .font(Typo.caption.monospacedDigit())
-                    .foregroundStyle(Palette.muted)
-            }
-            PixelMeter(value: value, color: color)
-                .frame(height: 10)
-        }
     }
 
     private var actions: some View {
@@ -101,14 +133,19 @@ struct HomeView: View {
                     }
                     .padding(.vertical, Space.s)
                 }
-                .buttonStyle(PixelButtonStyle(kind: isRecent ? .accent(color(for: action)) : .secondary))
+                .buttonStyle(PixelButtonStyle(kind: kind(for: action, isRecent: isRecent)))
+                .disabled(!viewModel.isActionEnabled(action))
                 .animation(.snappy, value: isRecent)
                 .accessibilityValue(isRecent ? "Сделано" : "")
             }
         }
         .padding(.bottom, 4)
-        .disabled(!viewModel.canPerformActions)
         .sensoryFeedback(.success, trigger: viewModel.pet.lastEvent)
+    }
+
+    private func kind(for action: PetAction, isRecent: Bool) -> PixelButtonStyle.Kind {
+        if isRecent { return .accent(color(for: action)) }
+        return viewModel.primaryAction == action ? .primary : .secondary
     }
 
     private func color(for action: PetAction) -> Color {
@@ -119,11 +156,53 @@ struct HomeView: View {
         }
     }
 
+    private var sendButton: some View {
+        Button {
+            viewModel.sendTapped()
+        } label: {
+            HStack(spacing: Space.s) {
+                Image(systemName: "arrow.right")
+                Text(viewModel.sendTitle)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+            }
+        }
+        .buttonStyle(PixelButtonStyle())
+        .padding(.bottom, 4)
+    }
+
+    /// Пара ждёт второго (экран А6): питомец у двери, приглашение можно отправить ещё раз.
+    private var waitingCard: some View {
+        VStack(alignment: .leading, spacing: Space.m) {
+            Text("\(viewModel.pet.name) ждёт партнёра и сразу пойдёт знакомиться")
+                .font(Typo.body)
+                .foregroundStyle(Palette.muted)
+                .fixedSize(horizontal: false, vertical: true)
+            if let code = viewModel.inviteCode {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Код пары")
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.muted)
+                    Text(code)
+                        .font(Typo.code)
+                        .kerning(4)
+                        .textSelection(.enabled)
+                }
+            }
+            ShareLink(item: viewModel.inviteShareText) {
+                Text("Отправить приглашение ещё раз")
+            }
+            .buttonStyle(PixelButtonStyle(kind: .secondary))
+            .padding(.bottom, 4)
+        }
+        .ppCard()
+    }
+
     private var islandCard: some View {
         Toggle(isOn: Binding(get: { viewModel.isIslandOn }, set: { viewModel.setIsland($0) })) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Питомец в Dynamic Island").font(Typo.bodyBold)
-                Text("Без острова он будет на экране блокировки")
+                Text("Пока гостит у тебя. Без острова — на экране блокировки")
                     .font(Typo.caption)
                     .foregroundStyle(Palette.muted)
             }
@@ -135,50 +214,133 @@ struct HomeView: View {
 
 /// Комната питомца. В приложении он ходит плавно, в отличие от острова.
 struct PetRoomView: View {
+    enum Presence: Equatable {
+        /// Питомец гостит у меня: гуляет по комнате.
+        case home
+        /// Питомец у партнёра: пустая комната, следы к двери и открытка.
+        case away(partnerName: String)
+        /// Пара ждёт второго: питомец сидит у двери.
+        case waiting
+    }
+
     let species: PetSpecies
     let mood: PetMood
+    var presence: Presence = .home
+    var isNight: Bool = false
 
     private let spriteSize: CGFloat = 96
     private let speed: Double = 36 // pt/s
 
-    private var walks: Bool { mood == .idle || mood == .happy || mood == .missing }
+    private var walks: Bool {
+        presence == .home && (mood == .idle || mood == .happy || mood == .missing)
+    }
+    private var isDark: Bool { isNight && presence == .home }
 
     var body: some View {
         GeometryReader { geo in
-            // Не ставим на паузу, когда кот стоит: он всё равно жуёт, плачет или дышит.
-            TimelineView(.animation(minimumInterval: walks ? 1.0 / 12 : 1.0 / 2)) { context in
-                let t = context.date.timeIntervalSinceReferenceDate
-                let travel = max(1, geo.size.width - spriteSize - Space.l * 2)
-                let period = Double(travel) / speed
-                let phase = t.truncatingRemainder(dividingBy: period * 2) / period
-                let goingRight = phase < 1
-                let progress = goingRight ? phase : 2 - phase
-                let x = walks ? Space.l + travel * progress : (geo.size.width - spriteSize) / 2
+            ZStack(alignment: .topLeading) {
+                (isDark ? Palette.night : Palette.surface)
+                Rectangle()
+                    .fill(isDark ? Color.white.opacity(0.12) : Palette.line)
+                    .frame(height: 10)
+                    .frame(maxHeight: .infinity, alignment: .bottom)
 
-                ZStack(alignment: .topLeading) {
-                    Rectangle()
-                        .fill(Palette.line)
-                        .frame(height: 10)
-                        .frame(maxHeight: .infinity, alignment: .bottom)
-
-                    PetSpriteView(species: species,
-                                  mood: mood,
-                                  frame: Int(t * 2),
-                                  walkStep: walks ? Int(t * 4) : nil)
-                        .frame(width: spriteSize, height: spriteSize)
-                        .scaleEffect(x: walks && !goingRight ? -1 : 1, y: 1)
-                        .position(x: x + spriteSize / 2, y: geo.size.height - 10 - spriteSize / 2)
-
-                    if mood == .sleeping {
-                        Text("z Z")
-                            .font(Typo.display(22))
-                            .foregroundStyle(Palette.muted)
-                            .position(x: geo.size.width / 2 + spriteSize / 2, y: geo.size.height - spriteSize - 20)
-                    }
+                switch presence {
+                case .home:
+                    walkingPet(in: geo.size)
+                case .away(let partnerName):
+                    awayScene(in: geo.size, partnerName: partnerName)
+                case .waiting:
+                    door(in: geo.size)
+                    PetSpriteView(species: species, mood: .missing)
+                        .frame(width: 72, height: 72)
+                        .position(x: geo.size.width - 64 - 36 - Space.m, y: geo.size.height - 10 - 36)
                 }
             }
         }
         .accessibilityElement()
-        .accessibilityLabel("\(species.title), \(mood.title.lowercased())")
+        .accessibilityLabel(accessibilityText)
+    }
+
+    private var accessibilityText: String {
+        switch presence {
+        case .home: return "\(species.title), \(mood.title.lowercased())"
+        case .away(let partnerName): return "Комната пустая, питомец в гостях: \(partnerName)"
+        case .waiting: return "\(species.title) ждёт у двери"
+        }
+    }
+
+    private func walkingPet(in size: CGSize) -> some View {
+        // Не ставим на паузу, когда кот стоит: он всё равно жуёт, плачет или дышит.
+        TimelineView(.animation(minimumInterval: walks ? 1.0 / 12 : 1.0 / 2)) { context in
+            let t = context.date.timeIntervalSinceReferenceDate
+            let travel = max(1, size.width - spriteSize - Space.l * 2)
+            let period = Double(travel) / speed
+            let phase = t.truncatingRemainder(dividingBy: period * 2) / period
+            let goingRight = phase < 1
+            let progress = goingRight ? phase : 2 - phase
+            let x = walks ? Space.l + travel * progress : (size.width - spriteSize) / 2
+
+            ZStack(alignment: .topLeading) {
+                PetSpriteView(species: species,
+                              mood: mood,
+                              frame: Int(t * 2),
+                              walkStep: walks ? Int(t * 4) : nil)
+                    .frame(width: spriteSize, height: spriteSize)
+                    .scaleEffect(x: walks && !goingRight ? -1 : 1, y: 1)
+                    .position(x: x + spriteSize / 2, y: size.height - 10 - spriteSize / 2)
+
+                if mood == .sleeping {
+                    Text("z Z")
+                        .font(Typo.display(22))
+                        .foregroundStyle(isDark ? Color.white.opacity(0.6) : Palette.muted)
+                        .position(x: size.width / 2 + spriteSize / 2, y: size.height - spriteSize - 20)
+                }
+            }
+        }
+    }
+
+    private func awayScene(in size: CGSize, partnerName: String) -> some View {
+        ZStack(alignment: .topLeading) {
+            door(in: size)
+            // Следы к двери: питомец ушёл в гости.
+            ForEach(0..<3, id: \.self) { index in
+                Image(systemName: "pawprint.fill")
+                    .font(.system(size: 14))
+                    .foregroundStyle(Palette.ink.opacity(0.22))
+                    .rotationEffect(.degrees(90))
+                    .position(x: size.width * (0.25 + 0.18 * Double(index)),
+                              y: size.height - 22 - (index % 2 == 0 ? 0 : 8))
+            }
+            HStack(spacing: 6) {
+                PetSpriteView(species: species, mood: .happy)
+                    .frame(width: 32, height: 32)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("в гостях:")
+                    Text(partnerName).lineLimit(1)
+                }
+                .font(Typo.caption)
+            }
+            .padding(.vertical, 4)
+            .padding(.leading, 4)
+            .padding(.trailing, 8)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Palette.paper))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.ink, lineWidth: 2))
+            .background(RoundedRectangle(cornerRadius: 8).fill(Palette.ink).offset(y: 3))
+            .rotationEffect(.degrees(-3))
+            .padding(Space.m)
+        }
+    }
+
+    private func door(in size: CGSize) -> some View {
+        let shape = UnevenRoundedRectangle(topLeadingRadius: 6, topTrailingRadius: 6)
+        return shape
+            .fill(Palette.line)
+            .overlay(shape.stroke(Palette.ink, lineWidth: 2))
+            .overlay(alignment: .leading) {
+                Rectangle().fill(Palette.ink).frame(width: 4, height: 4).padding(.leading, 6)
+            }
+            .frame(width: 40, height: 68)
+            .position(x: size.width - Space.m - 20, y: size.height - 10 - 34)
     }
 }

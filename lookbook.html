@@ -591,6 +591,9 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       <p class="muted">Питомец гостит у одного из пары 4 часа, потом идёт к другому сам или раньше, если его отправили. Остров и Live Activity есть только у того, у кого питомец. У второго — приложение, виджет и экран блокировки с виджетом. Имена в примерах: Аня (ты) и Макс (партнёр), питомец Мурка. Тексты без рода, в настоящем времени.</p>
     </div>
 
+    <ul class="notes">
+      <li><b>Склонения.</b> Имена в коде не склоняются (D10), поэтому в интерфейсе «в гостях: Макс», «Отправить в гости: Макс», а не «у Макса» и «к Максу».</li>
+    </ul>
     <h3 class="sub">Главный экран</h3>
     <div class="screens">
       <div class="screen-wrap">
@@ -613,7 +616,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             <button class="btn secondary" type="button"><svg><use href="#i-pet"/></svg>Погладить</button>
             <button class="btn secondary" type="button"><svg><use href="#i-heart"/></svg>Скучаю</button>
           </div>
-          <button class="btn" type="button" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="16" height="16"><use href="#i-send"/></svg>Отправить к Максу</button>
+          <button class="btn" type="button" style="display:flex;align-items:center;justify-content:center;gap:8px"><svg width="16" height="16"><use href="#i-send"/></svg>Отправить в гости: Макс</button>
         </div>
         <p class="label">Питомец у меня</p>
       </div>
@@ -623,7 +626,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div style="display:flex;justify-content:space-between;align-items:flex-start">
             <div>
               <h3>Мурка</h3>
-              <p style="font-size:14px">у Макса до 17:00</p>
+              <p style="font-size:14px">в гостях: Макс, до 17:00</p>
             </div>
             <span class="gear" aria-hidden="true">⚙</span>
           </div>
@@ -635,7 +638,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             <div class="door"></div>
             <div class="postcard">
               <canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="1"></canvas>
-              <span>Мурка<br>у Макса</span>
+              <span>в гостях:<br>Макс</span>
             </div>
           </div>
           <div class="visit-bar" aria-label="Мурка вернётся через 2 часа 14 минут"><i style="width:44%"></i></div>
@@ -654,7 +657,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <div class="device" style="gap:10px">
           <div>
             <h3>Мурка</h3>
-            <p style="font-size:14px">идёт к Максу</p>
+            <p style="font-size:14px">идёт в гости: Макс</p>
           </div>
           <div class="card room handover">
             <div class="floor"></div>
@@ -662,8 +665,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             <div class="leaver"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="2" data-walk="1"></canvas></div>
           </div>
           <div class="card" style="display:grid;gap:6px;text-align:center">
-            <b style="font-family:var(--f-display);font-size:18px">Мурка идёт к Максу</b>
-            <span class="muted" style="font-size:14px">Побудет у Макса до 21:00</span>
+            <b style="font-family:var(--f-display);font-size:18px">Мурка идёт в гости: Макс</b>
+            <span class="muted" style="font-size:14px">В гостях до 21:00</span>
           </div>
           <div class="grow"></div>
           <div class="card room arrive">
@@ -673,16 +676,16 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           </div>
           <div class="card" style="display:grid;gap:6px;text-align:center">
             <b style="font-family:var(--f-display);font-size:18px">Мурка идёт к тебе</b>
-            <span class="muted" style="font-size:14px">Макс отправляет Мурку в гости до 21:00</span>
+            <span class="muted" style="font-size:14px">В гостях у тебя до 21:00</span>
           </div>
         </div>
         <p class="label">Передача: уходит и приходит</p>
       </div>
     </div>
     <ul class="notes">
-      <li><b>У меня.</b> Таймер «у тебя ещё 2:14» под именем и полоска визита. Главная кнопка экрана (коралловая) — «Отправить к Максу». «Скучаю» здесь вторичная, потому что Мурка уже у тебя.</li>
-      <li><b>У партнёра.</b> Комната пустая, на полу следы к двери, в углу открытка «Мурка у Макса». Главная кнопка — «Скучаю». «Покормить» и «Погладить» неактивны, причина подписана под ними (D4: это бонус).</li>
-      <li><b>Передача.</b> Уход: кот идёт к двери справа и исчезает, затем карточка «Мурка идёт к Максу». Приход: кот входит слева. В приложении это плавная анимация 1,6 с. В острове — переход <code>.push</code>, потому что система не двигает рамки (урок из CLAUDE.md).</li>
+      <li><b>У меня.</b> Таймер «у тебя ещё 2:14» под именем и полоска визита. Главная кнопка экрана (коралловая) — «Отправить в гости: Макс». «Скучаю» здесь вторичная, потому что Мурка уже у тебя.</li>
+      <li><b>У партнёра.</b> Комната пустая, на полу следы к двери, в углу открытка «Мурка в гостях: Макс». Главная кнопка — «Скучаю». «Покормить» и «Погладить» неактивны, причина подписана под ними (D4: это бонус).</li>
+      <li><b>Передача.</b> Уход: кот идёт к двери справа и исчезает, затем карточка «Мурка идёт в гости: Макс». Приход: кот входит слева. В приложении это плавная анимация 1,6 с. В острове — переход <code>.push</code>, потому что система не двигает рамки (урок из CLAUDE.md).</li>
     </ul>
 
     <h3 class="sub">Dynamic Island во время визита</h3>
@@ -710,7 +713,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
               <div class="name">Мурка</div>
               <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
             </div>
-            <button class="pill-btn" type="button" aria-label="Отправить к Максу"><svg width="12" height="12"><use href="#i-send"/></svg>К Максу</button>
+            <button class="pill-btn" type="button" aria-label="Отправить в гости: Макс"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground">
               <canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="missing" data-fps="1"></canvas>
             </div>
@@ -723,7 +726,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           </div>
         </div>
         <ul>
-          <li>Сверху имя и таймер, справа кнопка «К Максу» на месте шкал</li>
+          <li>Сверху имя и таймер, справа кнопка «В гости» на месте шкал</li>
           <li>Внизу ровно два ряда: дорожка и строка «подпись + 3 кнопки»</li>
           <li>Шкалы сытости и любви из острова уходят: их нет в центре MVP</li>
         </ul>
@@ -738,7 +741,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             </div>
             <span></span>
             <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:auto;right:0;opacity:.55" data-sp="cat" data-mood="happy" data-fps="1"></canvas></div>
-            <div class="caption" style="grid-column:1/-1">Мурка идёт к Максу</div>
+            <div class="caption" style="grid-column:1/-1">Мурка идёт в гости: Макс</div>
           </div>
           <div class="island island-expanded visit" style="padding-block:14px">
             <div>
@@ -769,14 +772,14 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           </div>
           <div class="btns">
             <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
-            <button class="round-btn" type="button" aria-label="Отправить к Максу"><svg><use href="#i-send"/></svg></button>
+            <button class="round-btn" type="button" aria-label="Отправить в гости: Макс"><svg><use href="#i-send"/></svg></button>
           </div>
         </div>
         <p class="label" style="color:#C9C1D6">Экран блокировки · Мурка у партнёра (виджеты, без Live Activity)</p>
         <div class="acc-row">
           <div class="acc rect">
             <canvas class="px mono" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="1"></canvas>
-            <div><b>Мурка у Макса</b><span>вернётся в 17:00</span></div>
+            <div><b>Мурка в гостях: Макс</b><span>вернётся в 17:00</span></div>
           </div>
           <div class="acc circ">
             <canvas class="px mono" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
@@ -794,7 +797,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           </div>
           <div class="widget small away">
             <div class="w-away"><svg class="paw"><use href="#i-paw"/></svg><svg class="paw" style="margin-top:10px"><use href="#i-paw"/></svg></div>
-            <b>Мурка у Макса</b>
+            <b>Мурка в гостях: Макс</b>
             <span class="w-sub">вернётся в 17:00</span>
           </div>
           <div class="widget medium">
@@ -808,7 +811,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
               <div class="visit-bar"><i style="width:44%"></i></div>
               <div style="display:flex;gap:8px">
                 <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
-                <button class="round-btn" type="button" aria-label="Отправить к Максу"><svg><use href="#i-send"/></svg></button>
+                <button class="round-btn" type="button" aria-label="Отправить в гости: Макс"><svg><use href="#i-send"/></svg></button>
               </div>
             </div>
           </div>
@@ -817,13 +820,13 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             <div class="col">
               <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px">
                 <b style="font-family:var(--f-display);font-weight:700;font-size:18px">Мурка</b>
-                <span class="muted" style="font-size:14px">у Макса</span>
+                <span class="muted" style="font-size:14px">в гостях: Макс</span>
               </div>
               <span style="font-size:14px">Вернётся в 17:00</span>
               <div class="visit-bar"><i style="width:44%"></i></div>
               <div style="display:flex;gap:8px;align-items:center">
                 <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
-                <span class="muted" style="font-size:13px">Скучаю по Мурке и Максу</span>
+                <span class="muted" style="font-size:13px">Скучаю</span>
               </div>
             </div>
           </div>
@@ -831,9 +834,9 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       </div>
     </div>
     <ul class="notes">
-      <li>Live Activity есть только у того, у кого Мурка (D1). У второго на экране блокировки обычные виджеты: прямоугольный «Мурка у Макса · вернётся в 17:00» и круглая кнопка «Скучаю». Они монохромные, поэтому спрайт рисуем силуэтом.</li>
+      <li>Live Activity есть только у того, у кого Мурка (D1). У второго на экране блокировки обычные виджеты: прямоугольный «Мурка в гостях: Макс · вернётся в 17:00» и круглая кнопка «Скучаю». Они монохромные, поэтому спрайт рисуем силуэтом.</li>
       <li>В виджете «у тебя» таймер живой (<code>Text(timerInterval:)</code>). В виджете «у партнёра» время возвращения статичное: «вернётся в 17:00». Таймлайн виджета раз в час, а это время не меняется.</li>
-      <li>Кнопка «Отправить к Максу» в виджете и на экране блокировки — иконка со стрелкой и <code>accessibilityLabel</code>. Текстом она подписана только в приложении и в развёрнутом острове.</li>
+      <li>Кнопка «Отправить в гости: Макс» в виджете и на экране блокировки — иконка со стрелкой и <code>accessibilityLabel</code>. Текстом она подписана только в приложении и в развёрнутом острове.</li>
     </ul>
 
     <h3 class="sub">Настроение: тишина и ночь</h3>
@@ -846,10 +849,10 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
               <div class="name">Мурка</div>
               <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
             </div>
-            <button class="pill-btn" type="button" aria-label="Отправить к Максу"><svg width="12" height="12"><use href="#i-send"/></svg>К Максу</button>
+            <button class="pill-btn" type="button" aria-label="Отправить в гости: Макс"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="sad" data-fps="1"></canvas></div>
             <div class="bottom-row">
-              <span class="caption">Мурка давно не слышит Макса</span>
+              <span class="caption">Давно тихо. Одно «Скучаю», и Мурка оживится</span>
               <button class="round-btn sm" type="button" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
               <button class="round-btn sm" type="button" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
               <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
@@ -885,7 +888,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         </div>
         <ul>
           <li>Кот спит и не гуляет, у таймера луна, текст приглушён</li>
-          <li>Визит идёт, кнопка «К Максу» ночью скрыта: передача будит партнёра</li>
+          <li>Визит идёт, кнопка «В гости» ночью скрыта: передача будит партнёра</li>
           <li>«Скучаю» работает тихо, без баннера (тихие часы)</li>
         </ul>
       </div>
@@ -894,7 +897,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <div class="view" style="background:var(--paper);display:grid;gap:10px">
           <div class="card" style="display:grid;gap:8px;justify-items:center;width:100%;text-align:center">
             <canvas class="px" width="12" height="12" style="width:56px;height:56px" data-sp="cat" data-mood="sad" data-fps="1"></canvas>
-            <b style="font-size:15px">Мурка давно не слышит Макса</b>
+            <b style="font-size:15px">Давно тихо. Одно «Скучаю», и Мурка оживится</b>
             <span class="muted" style="font-size:13px">Одно «Скучаю», и Мурка сразу оживится</span>
           </div>
           <div class="card night-card" style="display:grid;gap:8px;justify-items:center;width:100%;text-align:center">
@@ -980,8 +983,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div class="grow"></div>
           <div style="display:flex;justify-content:center"><canvas class="px" width="12" height="12" style="width:84px;height:84px" data-sp="cat" data-mood="happy" data-fps="2"></canvas></div>
           <div style="text-align:center;display:grid;gap:8px">
-            <h3>Аня зовёт тебя к Мурке</h3>
-            <p class="muted" style="font-size:14px">Мурка будет гостить то у тебя, то у Ани.</p>
+            <h3>Тебя зовут в пару</h3>
+            <p class="muted" style="font-size:14px">Питомец будет гостить то у тебя, то у партнёра.</p>
           </div>
           <div class="grow"></div>
           <button class="btn" type="button">Присоединиться</button>
@@ -1004,7 +1007,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       <div class="screen-wrap">
         <div class="device">
           <div style="display:grid;gap:6px">
-            <h3>Чтобы Мурка была рядом</h3>
+            <h3>Пусть Мурка будет рядом</h3>
           </div>
           <div class="card perm">
             <svg width="18" height="18"><use href="#i-heart"/></svg>
@@ -1024,14 +1027,14 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <div class="device" style="gap:10px">
           <div>
             <h3>Мурка</h3>
-            <p style="font-size:14px">ждёт Макса</p>
+            <p style="font-size:14px">ждёт партнёра</p>
           </div>
           <div class="card room">
             <div class="floor"></div>
             <div class="door"></div>
             <div style="position:absolute;bottom:8px;right:64px"><canvas class="px" width="12" height="12" style="width:64px;height:64px" data-sp="cat" data-mood="missing" data-fps="2"></canvas></div>
           </div>
-          <p class="muted" style="font-size:14px;text-align:center">Мурка ждёт Макса и сразу пойдёт знакомиться</p>
+          <p class="muted" style="font-size:14px;text-align:center">Мурка ждёт партнёра и сразу пойдёт знакомиться</p>
           <button class="btn secondary" type="button">Отправить приглашение ещё раз</button>
           <div class="card dismissible"><span>Уведомления выключены: ты не узнаешь, когда Макс скучает</span><button type="button" aria-label="Скрыть">×</button></div>
         </div>
@@ -1039,7 +1042,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       </div>
     </div>
     <ul class="notes">
-      <li><b>Что меняется.</b> Приветствие: новый текст и вторая кнопка «У меня есть код». Выбор питомца теряет поле «Код партнёра». Добавляются экраны «Как тебя зовут?», «Позови партнёра», «Аня зовёт тебя к Мурке», «Введи код» и «Разрешения».</li>
+      <li><b>Что меняется.</b> Приветствие: новый текст и вторая кнопка «У меня есть код». Выбор питомца теряет поле «Код партнёра». Добавляются экраны «Как тебя зовут?», «Позови партнёра», «Тебя зовут в пару», «Введи код» и «Разрешения».</li>
       <li>Код: 6 ячеек моноширинным шрифтом, в алфавите нет O/0 и I/1. Ошибки показываем текстом под полем, без алертов.</li>
       <li>Пригласившая ждёт на главном экране: Мурка у двери, кнопка «Отправить приглашение ещё раз». Плашку про выключенные уведомления можно закрыть навсегда.</li>
     </ul>
@@ -1051,10 +1054,10 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <tbody>
           <tr><td>1. Число любви в острове</td><td>Убираем из compact и expanded, на его месте таймер визита</td><td>Справа в compact мало места. Таймер — это «событие» для Apple (D1), а любовь после D4 не главное</td></tr>
           <tr><td>2. Таймер без секунд</td><td>«2:14» вместо «2:14:07». Предлагаю шрифт-таймер PPTimer на основе Tiny5 с правилом calt, которое прячет «:SS», как уже сделано для прогулки. Запасной вариант — «2:14:07»</td><td><code>Text(timerInterval:)</code> всегда показывает секунды. Они дёргают глаз и съедают ~13pt рядом с прогулкой</td></tr>
-          <tr><td>3. Кнопка отправки в expanded</td><td>Пилюля «К Максу» в верхнем правом регионе вместо шкал</td><td>Внизу максимум два ряда, а четыре кнопки + подпись в один ряд не помещаются</td></tr>
+          <tr><td>3. Кнопка отправки в expanded</td><td>Пилюля «В гости» в верхнем правом регионе вместо шкал</td><td>Внизу максимум два ряда, а четыре кнопки + подпись в один ряд не помещаются</td></tr>
           <tr><td>4. Остров у партнёра</td><td>Нет. У того, у кого нет Мурки, — виджеты, в том числе на экране блокировки</td><td>D1: Live Activity = визит. Вторая активность ради «Скучаю» сломает правило одного события</td></tr>
-          <tr><td>5. Передача ночью</td><td>Кнопка «К Максу» в острове с 23:00 до 7:00 скрыта, в приложении — с подтверждением «Макс спит. Отправить утром?»</td><td>Push-to-start с alert будит партнёра, а тихие часы запрещают баннеры. В docs не описано, нужно решение creation-manager</td></tr>
-          <tr><td>6. Финальный кадр</td><td>«Мурка идёт к Максу», кот у правого края, полупрозрачный</td><td>Движение в Live Activity невозможно, поэтому только поза и позиция</td></tr>
+          <tr><td>5. Передача ночью</td><td>Кнопка «В гости» в острове с 23:00 до 7:00 скрыта, в приложении — с подтверждением «Макс спит. Отправить утром?»</td><td>Push-to-start с alert будит партнёра, а тихие часы запрещают баннеры. В docs не описано, нужно решение creation-manager</td></tr>
+          <tr><td>6. Финальный кадр</td><td>«Мурка идёт в гости: Макс», кот у правого края, полупрозрачный</td><td>Движение в Live Activity невозможно, поэтому только поза и позиция</td></tr>
         </tbody>
       </table>
     </div>

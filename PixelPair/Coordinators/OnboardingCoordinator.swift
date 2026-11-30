@@ -44,13 +44,31 @@ final class OnboardingCoordinator: Coordinator {
     private func showInvite(species: PetSpecies, petName: String) {
         let viewModel = InvitePartnerViewModel(service: container.pairingService, species: species, petName: petName)
         viewModel.onCreated = { [weak self] state in self?.container.petSync.activate(with: state) }
-        viewModel.onFinish = { [weak self] in self?.onFinish?() }
+        viewModel.onFinish = { [weak self] in
+            self?.showPermissions(petName: petName, species: species, partnerName: "")
+        }
         let controller = HostingController(rootView: InvitePartnerView(viewModel: viewModel))
         navigationController.pushViewController(controller, animated: true)
     }
 
     private func finish(with state: PairState) {
         container.petSync.activate(with: state)
-        onFinish?()
+        showPermissions(petName: state.pet.name, species: state.pet.species, partnerName: state.partnerName)
+    }
+
+    /// Экран разрешений (А5/Б3). Запрос уведомлений подключится на этапе 3, пока обе кнопки ведут дальше.
+    private func showPermissions(petName: String, species: PetSpecies, partnerName: String) {
+        let viewModel = PermissionsViewModel(petName: petName,
+                                             species: species,
+                                             partnerName: partnerName,
+                                             areActivitiesDisabled: !container.liveActivityService.isAvailable)
+        viewModel.onAllow = { [weak self] in self?.onFinish?() }
+        viewModel.onSkip = { [weak self] in self?.onFinish?() }
+        viewModel.onOpenSettings = {
+            guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+            UIApplication.shared.open(url)
+        }
+        let controller = HostingController(rootView: PermissionsView(viewModel: viewModel), hidesNavigationBar: true)
+        navigationController.pushViewController(controller, animated: true)
     }
 }

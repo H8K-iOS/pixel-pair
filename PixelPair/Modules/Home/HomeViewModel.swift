@@ -6,6 +6,8 @@ final class HomeViewModel: ObservableObject {
     @Published private(set) var state: PairState
     @Published private(set) var isIslandOn: Bool
     @Published var islandError: String?
+    /// Ночью передача просит подтверждения (`VisitUI.holdsNightHandoff`).
+    @Published var isConfirmingNightSend = false
 
     var onOpenSettings: (() -> Void)?
     /// Партнёр вышел из пары.
@@ -69,17 +71,88 @@ final class HomeViewModel: ObservableObject {
     /// Действия доступны, когда пара собрана. Пока ждём партнёра, их некому отправить.
     var canPerformActions: Bool { state.status == .active }
 
-    /// Короткая строка о визите без склонений имён (notifications.md, правило 2).
-    var visitStatusText: String {
+    // MARK: Визит: тексты и состояние экрана (лукбук, раздел «Визиты»)
+
+    /// Подзаголовок под именем питомца. `now` приходит из `TimelineView`, чтобы таймер шёл без секунд.
+    func visitHeadline(now: Date) -> String {
         switch state.status {
-        case .waiting: return "\(pet.name) ждёт партнёра"
-        case .dissolved: return "Пара распалась"
+        case .waiting: return "ждёт партнёра"
+        case .dissolved: return "пара распалась"
         case .active:
-            guard let endsAt else { return "" }
-            let time = endsAt.formatted(date: .omitted, time: .shortened)
-            return isPetWithMe ? "\(pet.name) у тебя до \(time)" : "\(pet.name) в гостях: \(partnerName), до \(time)"
+            guard let endsAt else { return subtitle }
+            if isPetWithMe {
+                return "у тебя ещё \(VisitUI.shortRemaining(until: endsAt, now: now))"
+            }
+            return "в гостях: \(partnerName), до \(VisitUI.clock(endsAt))"
         }
     }
+
+    /// Доля прошедшего визита для полоски.
+    func visitProgress(now: Date) -> Double {
+        guard let visit else { return 0 }
+        return VisitUI.progress(start: visit.startedAt, end: visit.endsAt, now: now)
+    }
+
+    /// Пояснение под полоской, когда питомец у партнёра.
+    var awayNote: String? {
+        guard state.status == .active, !isPetWithMe, let endsAt else { return nil }
+        return "Вернётся к тебе в \(VisitUI.clock(endsAt)), если \(partnerName) не отправит раньше"
+    }
+
+    func isNight(now: Date) -> Bool { VisitUI.isNight(now) }
+
+    /// Строка о питомце: «Скучаю» от партнёра, сон, мягкая грусть или последнее событие.
+    func petNote(now: Date) -> String? {
+        if let event = pet.lastEvent, event.by == .partner, event.action == .missYou,
+           now.timeIntervalSince(event.at) < Self.missYouNoteWindow {
+            let ago = Self.relative.localizedString(for: event.at, relativeTo: now)
+            return "\(event.caption(partnerName: partnerName)) · \(ago)"
+        }
+        switch pet.mood {
+        case .sleeping: return "\(pet.name) спит до утра"
+        case .sad: return "Давно тихо. Одно «Скучаю», и \(pet.name) сразу оживится"
+        default: return lastEventText
+        }
+    }
+
+    /// «Покормить» и «Погладить» доступны, только когда питомец у меня. «Скучаю» — всегда в активной паре.
+    func isActionEnabled(_ action: PetAction) -> Bool {
+        canPerformActions && (action == .missYou || isPetWithMe)
+    }
+
+    /// Почему часть действий недоступна.
+    var actionsHint: String? {
+        guard canPerformActions, !isPetWithMe else { return nil }
+        return "Покормить и погладить можно, когда \(pet.name) у тебя"
+    }
+
+    /// Главное действие экрана: когда питомец у партнёра, это «Скучаю».
+    var primaryAction: PetAction? { canPerformActions && !isPetWithMe ? .missYou : nil }
+
+    var sendTitle: String { "Отправить в гости: \(partnerName)" }
+    var nightConfirmTitle: String { "\(partnerName) спит" }
+    var nightConfirmMessage: String { "\(pet.name) придёт с уведомлением и разбудит. Можно отправить утром." }
+
+    /// Кнопка «Отправить в гости». Ночью сначала спрашиваем.
+    func sendTapped(now: Date = .now) {
+        if VisitUI.holdsNightHandoff && VisitUI.isNight(now) {
+            isConfirmingNightSend = true
+        } else {
+            sendToPartner()
+        }
+    }
+
+    func confirmNightSend() {
+        isConfirmingNightSend = false
+        sendToPartner()
+    }
+
+    private static let missYouNoteWindow: TimeInterval = 3 * 3600
+    private static let relative: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .short
+        return formatter
+    }()
 
     // MARK: Действия
 

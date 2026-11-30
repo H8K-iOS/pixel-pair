@@ -28,9 +28,10 @@ struct ChoosePetView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Space.l) {
             VStack(alignment: .leading, spacing: Space.s) {
-                Text("Кого заведёте?")
+                Text("Кто будет гостить у вас?")
                     .font(Typo.display(30))
-                Text("Питомец будет общий: его увидите вы оба.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Питомец общий, его увидите вы оба.")
                     .font(Typo.body)
                     .foregroundStyle(Palette.muted)
             }
