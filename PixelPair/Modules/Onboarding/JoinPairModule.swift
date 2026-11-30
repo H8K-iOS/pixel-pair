@@ -12,6 +12,8 @@ final class JoinPairViewModel: ObservableObject {
     @Published var myName: String = ""
     @Published var code: String
     @Published private(set) var state: State = .idle
+    /// Код пришёл из ссылки: экран Б1 «Тебя зовут в пару» вместо ввода кода.
+    let cameFromLink: Bool
 
     var onJoined: ((PairState) -> Void)?
 
@@ -20,6 +22,18 @@ final class JoinPairViewModel: ObservableObject {
     init(service: PairingService, code: String = "") {
         self.service = service
         self.code = code
+        self.cameFromLink = !code.isEmpty
+    }
+
+    var title: String { cameFromLink ? "Тебя зовут в пару" : "Введи код" }
+    var subtitle: String {
+        cameFromLink
+            ? "Питомец будет гостить то у тебя, то у партнёра."
+            : "6 символов из приглашения. Регистр не важен."
+    }
+    var isError: Bool {
+        if case .failed = state { return true }
+        return false
     }
 
     var canJoin: Bool {
@@ -46,6 +60,7 @@ final class JoinPairViewModel: ObservableObject {
     }
 }
 
+/// Экраны Б1 (по ссылке) и В1 (ввод кода) из лукбука.
 struct JoinPairView: View {
     @ObservedObject var viewModel: JoinPairViewModel
 
@@ -53,26 +68,35 @@ struct JoinPairView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
                 VStack(alignment: .leading, spacing: Space.s) {
-                    Text("Код от партнёра")
+                    Text(viewModel.title)
                         .font(Typo.display(30))
-                    Text("Питомец уже ждёт и сразу придёт к тебе в гости.")
+                    Text(viewModel.subtitle)
                         .font(Typo.body)
                         .foregroundStyle(Palette.muted)
                 }
 
-                field(title: "Как тебя зовут") {
+                if !viewModel.cameFromLink {
+                    VStack(alignment: .leading, spacing: Space.s) {
+                        InviteCodeField(code: $viewModel.code, isError: viewModel.isError)
+                        if case .failed(let message) = viewModel.state {
+                            Text(message)
+                                .font(Typo.caption)
+                                .foregroundStyle(Palette.heart)
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: Space.s) {
+                    Text("Как тебя зовут?")
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.muted)
                     TextField("Имя", text: $viewModel.myName)
                         .textContentType(.givenName)
+                        .font(Typo.bodyBold)
+                        .ppCard()
                 }
 
-                field(title: "Код пары") {
-                    TextField("K7M2QX", text: $viewModel.code)
-                        .font(Typo.code)
-                        .textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled()
-                }
-
-                if case .failed(let message) = viewModel.state {
+                if viewModel.cameFromLink, case .failed(let message) = viewModel.state {
                     Text(message)
                         .font(Typo.caption)
                         .foregroundStyle(Palette.heart)
@@ -99,16 +123,5 @@ struct JoinPairView: View {
         .font(Typo.body)
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
-    }
-
-    private func field<Content: View>(title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: Space.s) {
-            Text(title)
-                .font(Typo.caption)
-                .foregroundStyle(Palette.muted)
-            content()
-                .font(Typo.bodyBold)
-                .ppCard()
-        }
     }
 }

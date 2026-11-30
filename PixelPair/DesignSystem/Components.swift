@@ -104,6 +104,55 @@ struct AnimatedPetView: View {
     }
 }
 
+/// Поле кода пары: 6 ячеек поверх невидимого `TextField` (лукбук, экран В1).
+/// Код моноширинный: в пиксельном шрифте путаются 0/O и 8/B.
+struct InviteCodeField: View {
+    @Binding var code: String
+    var isError: Bool = false
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        let chars = Array(code.uppercased().filter { !$0.isWhitespace }.prefix(InviteCode.length))
+        ZStack {
+            TextField("", text: $code)
+                .textInputAutocapitalization(.characters)
+                .autocorrectionDisabled()
+                .keyboardType(.asciiCapable)
+                .focused($isFocused)
+                .foregroundStyle(.clear)
+                .tint(.clear)
+                .accessibilityLabel("Код пары, 6 символов")
+
+            HStack(spacing: Space.s) {
+                ForEach(0..<InviteCode.length, id: \.self) { index in
+                    let shape = RoundedRectangle(cornerRadius: Radius.s, style: .continuous)
+                    let char = index < chars.count ? String(chars[index]) : ""
+                    let isCurrent = isFocused && index == min(chars.count, InviteCode.length - 1)
+                    Text(char)
+                        .font(Typo.code)
+                        .frame(maxWidth: .infinity, minHeight: 56)
+                        .background(shape.fill(Palette.surface))
+                        .overlay(shape.stroke(borderColor(filled: !char.isEmpty, current: isCurrent),
+                                              lineWidth: isCurrent ? 3 : 2))
+                }
+            }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { isFocused = true }
+        .onChange(of: code) { _, newValue in
+            if newValue.count > InviteCode.length { code = String(newValue.prefix(InviteCode.length)) }
+        }
+    }
+
+    private func borderColor(filled: Bool, current: Bool) -> Color {
+        if isError { return Palette.heart }
+        if current { return Palette.heart }
+        return filled ? Palette.ink : Palette.line
+    }
+}
+
 extension String {
     var trimmed: String { trimmingCharacters(in: .whitespacesAndNewlines) }
 }

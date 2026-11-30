@@ -17,10 +17,11 @@ struct PixelPairWidgetsBundle: WidgetBundle {
 struct PetActionButtons: View {
     var size: CGFloat = 36
     var tint: Color = .white
+    var actions: [PetAction] = PetAction.allCases
 
     var body: some View {
         HStack(spacing: 10) {
-            ForEach(PetAction.allCases, id: \.self) { action in
+            ForEach(actions, id: \.self) { action in
                 Button(intent: PetActionIntent(action)) {
                     Image(systemName: action.symbol)
                         .font(.system(size: size * 0.42, weight: .semibold))

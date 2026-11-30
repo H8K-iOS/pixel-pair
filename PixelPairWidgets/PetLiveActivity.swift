@@ -12,40 +12,47 @@ struct PetLiveActivity: Widget {
         } dynamicIsland: { context in
             let species = context.attributes.species
             let state = context.state
+            let look = IslandLook(context: context)
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(context.attributes.petName)
                             .font(Typo.display(17))
-                        Text(state.mood.title)
+                            .lineLimit(1)
+                        look.statusLine
                             .font(Typo.small)
-                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                            .foregroundStyle(.white.opacity(0.7))
+                            .lineLimit(1)
                     }
                     .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    VStack(alignment: .trailing, spacing: 6) {
-                        IslandMeter(symbol: "fork.knife", value: state.satiety, color: Palette.sun)
-                        IslandMeter(symbol: "heart.fill", value: state.love, color: Palette.heart)
+                    if look.showsSend {
+                        SendPetPill(partnerName: context.attributes.partnerName)
+                            .padding(.trailing, 6)
                     }
-                    .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     // Высота развёрнутого острова ограничена (~160pt вместе с верхом),
                     // поэтому снизу только два ряда: дорожка и строка «подпись + кнопки».
                     VStack(spacing: 6) {
-                        IslandPlayground(species: species, mood: state.mood, spot: state.spot,
-                                         previousSpot: state.previousSpot, facingLeft: state.facingLeft)
+                        // Финальный кадр: питомец шагает к правому краю, к партнёру.
+                        IslandPlayground(species: species, mood: state.mood,
+                                         spot: look.isOver ? PetActivityAttributes.ContentState.spots.upperBound : state.spot,
+                                         previousSpot: look.isOver ? state.spot : state.previousSpot,
+                                         facingLeft: look.isOver ? false : state.facingLeft)
                         HStack(spacing: 8) {
-                            Text(state.caption(petName: context.attributes.petName,
-                                               partnerName: context.attributes.partnerName) ?? state.mood.title)
+                            Text(look.caption)
                                 .font(Typo.small)
                                 .foregroundStyle(.white.opacity(0.75))
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.85)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            PetActionButtons(size: 30)
+                                .frame(maxWidth: .infinity, alignment: look.isOver ? .center : .leading)
+                            if !look.isOver {
+                                PetActionButtons(size: 30, actions: look.actions)
+                            }
                         }
                         .padding(.horizontal, 6)
                     }
@@ -58,23 +65,88 @@ struct PetLiveActivity: Widget {
                 }
             } compactTrailing: {
                 HStack(spacing: 2) {
-                    // Правая половина прогулки: кот выходит из-за камеры и гуляет перед сердцем.
-                    if IslandWalkSprite.walks(state.mood) {
+                    // Правая половина прогулки: кот выходит из-за камеры и гуляет перед таймером.
+                    if IslandWalkSprite.walks(state.mood) && !look.isOver {
                         IslandWalkSprite(species: species, mood: state.mood, zone: .trailing, height: 22)
                     }
-                    HStack(spacing: 2) {
-                        Image(systemName: "heart.fill")
-                            .font(.system(size: 10, weight: .bold))
-                        Text("\(Int((state.love * 100).rounded()))")
-                            .font(Typo.smallBold.monospacedDigit())
+                    if look.isOver {
+                        Image(systemName: "arrow.right")
+                            .font(.system(size: 11, weight: .bold))
+                            .foregroundStyle(Palette.heart)
+                            .accessibilityLabel(look.caption)
+                    } else {
+                        // Таймер визита вместо числа любви (лукбук, решение 1). Секунды пока есть:
+                        // шрифт PPTimer без секунд предложен архитектору (решение 2).
+                        VisitUI.timer(until: state.visitEndsAt)
+                            .font(Typo.smallBold)
+                            .monospacedDigit()
+                            .multilineTextAlignment(.trailing)
+                            .foregroundStyle(state.mood == .sleeping ? Color.white.opacity(0.6) : Color.white)
+                            .frame(maxWidth: 50)
                     }
-                    .foregroundStyle(Palette.heart)
                 }
             } minimal: {
                 IslandAnimatedSprite(species: species, mood: state.mood, size: 20)
             }
             .keylineTint(Palette.heart)
         }
+    }
+}
+
+/// Что показывать в острове и на экране блокировки: общие правила для обоих видов.
+private struct IslandLook {
+    let context: ActivityViewContext<PetActivityAttributes>
+
+    private var state: PetActivityAttributes.ContentState { context.state }
+    private var petName: String { context.attributes.petName }
+    private var partnerName: String { context.attributes.partnerName }
+
+    /// Визит закончился: финальный кадр ухода или сервер не успел закрыть активность.
+    var isOver: Bool { state.isLeaving || context.isStale || state.visitEndsAt <= .now }
+
+    private var isNight: Bool { state.mood == .sleeping || VisitUI.isNight() }
+
+    /// Кнопка «В гости»: не в финальном кадре и не ночью, пока действует `holdsNightHandoff`.
+    var showsSend: Bool { !isOver && !(VisitUI.holdsNightHandoff && isNight) }
+
+    /// Ночью из действий остаётся только тихое «Скучаю».
+    var actions: [PetAction] { isNight ? [.missYou] : PetAction.allCases }
+
+    /// «у тебя ещё 2:14:07» или «визит окончен».
+    var statusLine: Text {
+        isOver ? Text("визит окончен") : Text("у тебя ещё ") + VisitUI.timer(until: state.visitEndsAt)
+    }
+
+    var caption: String {
+        if isOver { return "\(petName) идёт в гости: \(partnerName)" }
+        if let caption = state.caption(petName: petName, partnerName: partnerName) { return caption }
+        switch state.mood {
+        case .sleeping: return "Утром \(petName) расскажет, кто скучал"
+        case .sad: return "Давно тихо. Одно «Скучаю», и \(petName) оживится"
+        default: return state.mood.title
+        }
+    }
+}
+
+/// Кнопка «В гости» в правом верхнем регионе развёрнутого острова (лукбук, решение 3).
+private struct SendPetPill: View {
+    let partnerName: String
+
+    var body: some View {
+        Button(intent: SendPetIntent()) {
+            HStack(spacing: 4) {
+                Image(systemName: "arrow.right")
+                    .font(.system(size: 11, weight: .bold))
+                Text("В гости")
+                    .font(Typo.smallBold)
+            }
+            .foregroundStyle(.white)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 32)
+            .background(Capsule().fill(Palette.heart))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Отправить в гости: \(partnerName)")
     }
 }
 
@@ -124,50 +196,56 @@ private struct IslandPlayground: View {
     }
 }
 
-private struct IslandMeter: View {
-    let symbol: String
-    let value: Double
-    let color: Color
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Image(systemName: symbol)
-                .font(.system(size: 9, weight: .bold))
-                .foregroundStyle(color)
-            PixelMeter(value: value, color: color, segments: 5, emptyColor: .white.opacity(0.18))
-                .frame(width: 46, height: 6)
-        }
-    }
-}
-
 private struct LockScreenPetView: View {
     let context: ActivityViewContext<PetActivityAttributes>
 
     var body: some View {
         let state = context.state
+        let look = IslandLook(context: context)
         HStack(spacing: 14) {
             IslandAnimatedSprite(species: context.attributes.species, mood: state.mood, size: 56)
             VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 6) {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(context.attributes.petName)
                         .font(Typo.display(18))
-                    Text(state.mood.title)
+                        .lineLimit(1)
+                    look.statusLine
                         .font(Typo.caption)
+                        .monospacedDigit()
                         .foregroundStyle(.white.opacity(0.6))
-                }
-                if let caption = state.caption(petName: context.attributes.petName,
-                                               partnerName: context.attributes.partnerName) {
-                    Text(caption)
-                        .font(Typo.caption)
                         .lineLimit(1)
                 }
-                HStack(spacing: 10) {
-                    IslandMeter(symbol: "fork.knife", value: state.satiety, color: Palette.sun)
-                    IslandMeter(symbol: "heart.fill", value: state.love, color: Palette.heart)
+                Text(look.caption)
+                    .font(Typo.caption)
+                    .lineLimit(1)
+                if !look.isOver {
+                    // Начала визита в состоянии нет: считаем от конца и длины визита (D5).
+                    let end = max(state.visitEndsAt, .now)
+                    ProgressView(timerInterval: end.addingTimeInterval(-PetEngine.visitDuration)...end,
+                                 countsDown: false,
+                                 label: { EmptyView() },
+                                 currentValueLabel: { EmptyView() })
+                        .progressViewStyle(.linear)
+                        .tint(Palette.heart)
                 }
             }
             Spacer(minLength: 0)
-            PetActionButtons(size: 32)
+            if !look.isOver {
+                HStack(spacing: 10) {
+                    PetActionButtons(size: 32, actions: [.missYou])
+                    if look.showsSend {
+                        Button(intent: SendPetIntent()) {
+                            Image(systemName: "arrow.right")
+                                .font(.system(size: 14, weight: .bold))
+                                .foregroundStyle(.white)
+                                .frame(width: 32, height: 32)
+                                .background(Circle().fill(.white.opacity(0.14)))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Отправить в гости: \(context.attributes.partnerName)")
+                    }
+                }
+            }
         }
         .font(Typo.caption)
         .foregroundStyle(.white)
