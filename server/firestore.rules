@@ -1,0 +1,82 @@
+rules_version = '2';
+
+// Правила Pixel Pair (docs/architecture-sync.md, раздел 1).
+// Клиент читает свою пару и создаёт события. Всё остальное пишет сервер (Cloud Functions, Admin SDK).
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function pairData(pairId) {
+      return get(/databases/$(database)/documents/pairs/$(pairId)).data;
+    }
+
+    function isMember(pairId) {
+      return signedIn() && request.auth.uid in pairData(pairId).members;
+    }
+
+    // Профиль: имя видит партнёр по паре.
+    match /users/{uid} {
+      allow read: if signedIn() && (
+        request.auth.uid == uid
+        || (resource.data.get('pairId', null) != null && isMember(resource.data.pairId))
+      );
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'timeZone', 'prefs'])
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 40;
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'timeZone', 'prefs'])
+        && request.resource.data.get('name', '') is string
+        && request.resource.data.get('name', '').size() <= 40;
+      allow delete: if false;
+    }
+
+    // Токены пушей: только владелец. Партнёр их не видит.
+    match /devices/{uid} {
+      allow read: if signedIn() && request.auth.uid == uid;
+      // banners и pendingDigest пишет только сервер.
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly([
+          'apnsToken', 'apnsEnv', 'pushToStartToken', 'activity', 'iosVersion', 'appVersion'
+        ]);
+      allow update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'apnsToken', 'apnsEnv', 'pushToStartToken', 'activity', 'iosVersion', 'appVersion'
+        ]);
+      allow delete: if false;
+    }
+
+    match /pairs/{pairId} {
+      allow read: if isMember(pairId);
+      allow write: if false;
+
+      // Журнал действий. id документа = SyncEvent.id от клиента: повторная запись того же
+      // события — это update, а он запрещён. Так outbox не создаёт дублей.
+      match /events/{eventId} {
+        allow read: if isMember(pairId);
+        allow create: if isMember(pairId)
+          && pairData(pairId).status == 'active'
+          && request.resource.data.byUid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'byUid', 'clientAt'])
+          && request.resource.data.clientAt is timestamp
+          && (
+            (request.resource.data.type == 'action'
+              && request.resource.data.action in ['feed', 'pet', 'missYou']
+              && !('visitId' in request.resource.data))
+            || (request.resource.data.type == 'sendPet'
+              && request.resource.data.visitId is string
+              && !('action' in request.resource.data))
+          );
+        allow update, delete: if false;
+      }
+    }
+
+    // Коды приглашений: только через callable-функции.
+    match /invites/{code} {
+      allow read, write: if false;
+    }
+  }
+}

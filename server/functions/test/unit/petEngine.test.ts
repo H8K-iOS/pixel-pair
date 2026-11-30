@@ -1,0 +1,120 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import {
+  advanceVisit,
+  applyAction,
+  autoVisitId,
+  HAPPY_LOVE,
+  NIGHT_END_HOUR,
+  NIGHT_START_HOUR,
+  REACTION_MS,
+  REPEAT_WINDOW_MS,
+  resolvedMood,
+  SILENCE_MS,
+  VISIT_MS,
+  type EnginePet,
+  type EngineVisit,
+} from "../../src/petEngine.js";
+
+// Те же векторы читает XCTest (PixelPairTests/PetMoodVectorTests.swift).
+const vectorsPath = fileURLToPath(new URL("../../../../PixelPairTests/Vectors/pet-mood-vectors.json", import.meta.url));
+const vectors = JSON.parse(readFileSync(vectorsPath, "utf8"));
+
+function pet(overrides: Partial<EnginePet> = {}): EnginePet {
+  return {
+    name: "Мурка",
+    species: "cat",
+    satiety: 0.7,
+    love: 0.7,
+    lastEvent: null,
+    lastInteractionAt: null,
+    updatedAt: new Date("2026-11-29T09:00:00Z"),
+    ...overrides,
+  };
+}
+
+describe("константы совпадают с iOS", () => {
+  it("значения из векторов", () => {
+    const c = vectors.constants;
+    expect(c.reactionMinutes * 60_000).toBe(REACTION_MS);
+    expect(c.repeatWindowMinutes * 60_000).toBe(REPEAT_WINDOW_MS);
+    expect(c.silenceHours * 3_600_000).toBe(SILENCE_MS);
+    expect(c.nightStartHour).toBe(NIGHT_START_HOUR);
+    expect(c.nightEndHour).toBe(NIGHT_END_HOUR);
+    expect(c.happyLove).toBe(HAPPY_LOVE);
+    expect(c.visitHours * 3_600_000).toBe(VISIT_MS);
+  });
+});
+
+describe("настроение по общим векторам", () => {
+  for (const v of vectors.mood) {
+    it(v.name, () => {
+      const subject = pet({
+        love: v.love,
+        satiety: v.satiety ?? 0.7,
+        lastEvent: v.lastEvent
+          ? { id: "e", action: v.lastEvent.action, by: v.lastEvent.by, at: new Date(v.lastEvent.at), count: 1 }
+          : null,
+        lastInteractionAt: v.lastInteractionAt ? new Date(v.lastInteractionAt) : null,
+      });
+      expect(resolvedMood(subject, new Date(v.now), v.timeZone)).toBe(v.expected);
+    });
+  }
+});
+
+describe("визиты по общим векторам", () => {
+  const other = (uid: string) => (uid === "me" ? "partner" : "me");
+  for (const v of vectors.visits) {
+    it(v.name, () => {
+      const endsAt = new Date(v.endsAt);
+      const visit: EngineVisit = {
+        id: "v",
+        host: v.visitHost,
+        startedAt: new Date(endsAt.getTime() - VISIT_MS),
+        endsAt,
+        reason: "first",
+      };
+      const next = advanceVisit(visit, other, new Date(v.now));
+      expect(next.host).toBe(v.expectedHost);
+      if (v.expectedStartedAt) {
+        expect(next.startedAt.toISOString()).toBe(new Date(v.expectedStartedAt).toISOString());
+        expect(next.endsAt.getTime() - next.startedAt.getTime()).toBe(VISIT_MS);
+        expect(next.reason).toBe("auto");
+        expect(next.id).toBe(autoVisitId(next.startedAt));
+      } else {
+        expect(next).toBe(visit);
+      }
+    });
+  }
+});
+
+describe("действия", () => {
+  const noon = new Date("2026-11-29T09:00:00Z");
+
+  it("повторное «Скучаю» в окне считается ×2", () => {
+    const first = applyAction(pet(), "missYou", "u1", noon, "e1");
+    const second = applyAction(first, "missYou", "u1", new Date(noon.getTime() + 60_000), "e2");
+    expect(second.lastEvent?.count).toBe(2);
+    expect(second.lastEvent?.id).toBe("e1");
+    const late = applyAction(second, "missYou", "u1", new Date(noon.getTime() + 11 * 60_000), "e3");
+    expect(late.lastEvent?.count).toBe(1);
+    expect(late.lastEvent?.id).toBe("e3");
+  });
+
+  it("«Скучаю» от другого — новое событие", () => {
+    const first = applyAction(pet(), "missYou", "u1", noon, "e1");
+    const second = applyAction(first, "missYou", "u2", new Date(noon.getTime() + 30_000), "e2");
+    expect(second.lastEvent).toMatchObject({ id: "e2", by: "u2", count: 1 });
+  });
+
+  it("значения не выходят за 0…1", () => {
+    let p = pet({ satiety: 0.9 });
+    p = applyAction(p, "feed", "u1", noon, "e1");
+    expect(p.satiety).toBe(1);
+  });
+
+  it("autoVisitId совпадает с iOS (Unix-секунды, отброс дробной части)", () => {
+    expect(autoVisitId(new Date("2026-11-29T13:00:00.900Z"))).toBe("auto-1795957200");
+  });
+});

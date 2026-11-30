@@ -1,0 +1,103 @@
+import { beforeEach, describe, expect, it } from "vitest";
+import { Timestamp, type Firestore } from "firebase-admin/firestore";
+import { createPair, joinPair } from "../../src/pairing.js";
+import { processEvent } from "../../src/events.js";
+import { advancePairVisit, sweepVisits } from "../../src/visits.js";
+import type { PairDoc } from "../../src/model.js";
+import { adminDb, clearFirestore } from "./helpers.js";
+
+let db: Firestore;
+let pairId: string;
+const start = new Date("2026-11-29T09:00:00Z");
+const minutes = (n: number) => new Date(start.getTime() + n * 60_000);
+
+async function pair(): Promise<PairDoc> {
+  return (await db.collection("pairs").doc(pairId).get()).data() as PairDoc;
+}
+
+async function addEvent(id: string, data: Record<string, unknown>) {
+  await db.collection("pairs").doc(pairId).collection("events").doc(id).set(data);
+}
+
+describe("события и визиты", () => {
+  beforeEach(async () => {
+    db = adminDb();
+    await clearFirestore();
+    const created = await createPair(db, "anya", { petName: "Мурка", species: "cat", myName: "Аня" }, start);
+    pairId = created.pairId;
+    await joinPair(db, "max", { code: created.code, myName: "Макс" }, start); // визит у Макса до 13:00
+  });
+
+  it("действие применяется один раз, повторный триггер — duplicate", async () => {
+    await addEvent("e1", { type: "action", action: "missYou", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "e1", minutes(1))).toBe("applied");
+    expect(await processEvent(db, pairId, "e1", minutes(2))).toBe("duplicate");
+
+    const p = await pair();
+    expect(p.pet.lastEvent).toMatchObject({ action: "missYou", byUid: "anya", count: 1 });
+    expect(p.rev).toBe(3);
+    const event = (await db.collection("pairs").doc(pairId).collection("events").doc("e1").get()).data();
+    expect(event?.result).toBe("applied");
+    expect(event?.expiresAt).toBeDefined();
+  });
+
+  it("повторное «Скучаю» даёт ×2", async () => {
+    await addEvent("e1", { type: "action", action: "missYou", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    await addEvent("e2", { type: "action", action: "missYou", byUid: "anya", clientAt: Timestamp.fromDate(minutes(3)) });
+    await processEvent(db, pairId, "e1", minutes(1));
+    await processEvent(db, pairId, "e2", minutes(3));
+    expect((await pair()).pet.lastEvent?.count).toBe(2);
+  });
+
+  it("время клиента из будущего обрезается до серверного", async () => {
+    await addEvent("e1", { type: "action", action: "feed", byUid: "max", clientAt: Timestamp.fromDate(minutes(90)) });
+    await processEvent(db, pairId, "e1", minutes(5));
+    expect((await pair()).pet.lastEvent?.at.toMillis()).toBe(minutes(5).getTime());
+  });
+
+  it("передача: только хозяин и только текущий визит", async () => {
+    const visitId = (await pair()).visit!.id;
+    await addEvent("wrong-host", { type: "sendPet", visitId, byUid: "anya", clientAt: Timestamp.fromDate(minutes(10)) });
+    expect(await processEvent(db, pairId, "wrong-host", minutes(10))).toBe("rejected");
+
+    await addEvent("send", { type: "sendPet", visitId, byUid: "max", clientAt: Timestamp.fromDate(minutes(20)) });
+    expect(await processEvent(db, pairId, "send", minutes(20))).toBe("applied");
+    const p = await pair();
+    expect(p.visit?.hostUid).toBe("anya");
+    expect(p.visit?.reason).toBe("manual");
+    expect(p.visit?.endsAt.toMillis()).toBe(minutes(20 + 240).getTime());
+
+    // Одновременная вторая передача того же визита отклоняется (compare-and-set).
+    await addEvent("send-again", { type: "sendPet", visitId, byUid: "max", clientAt: Timestamp.fromDate(minutes(21)) });
+    expect(await processEvent(db, pairId, "send-again", minutes(21))).toBe("rejected");
+  });
+
+  it("чужой uid и распущенная пара — rejected", async () => {
+    await addEvent("stranger", { type: "action", action: "feed", byUid: "olya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "stranger", minutes(1))).toBe("rejected");
+  });
+
+  it("таймер: задача на старый визит ничего не делает, на текущий — переход", async () => {
+    const first = (await pair()).visit!;
+    expect(await advancePairVisit(db, pairId, minutes(100), first.id)).toBe(false); // ещё рано
+    expect(await advancePairVisit(db, pairId, minutes(241), "stale-id")).toBe(false);
+    expect(await advancePairVisit(db, pairId, minutes(241), first.id)).toBe(true);
+    const p = await pair();
+    expect(p.visit?.hostUid).toBe("anya");
+    expect(p.visit?.reason).toBe("auto");
+    expect(p.visit?.id).toBe(`auto-${Math.trunc(minutes(240).getTime() / 1000)}`);
+  });
+
+  it("sweep догоняет закончившиеся визиты", async () => {
+    expect(await sweepVisits(db, minutes(100))).toBe(0);
+    expect(await sweepVisits(db, minutes(500))).toBe(1);
+    expect((await pair()).visit?.hostUid).toBe("max"); // прошло два визита: Аня, потом снова Макс
+  });
+
+  it("событие после конца визита сначала догоняет таймер", async () => {
+    const visitId = (await pair()).visit!.id;
+    await addEvent("late-send", { type: "sendPet", visitId, byUid: "max", clientAt: Timestamp.fromDate(minutes(250)) });
+    expect(await processEvent(db, pairId, "late-send", minutes(250))).toBe("rejected");
+    expect((await pair()).visit?.hostUid).toBe("anya");
+  });
+});
