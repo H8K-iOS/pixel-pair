@@ -262,7 +262,7 @@ Firebase не подключаем: лимит памяти extension, разм�
 server/
   firebase.json, .firebaserc, firestore.rules, firestore.indexes.json
   hosting/  .well-known/apple-app-site-association, j/index.html
-  functions/ (TypeScript, firebase-functions v2, Node 20)
+  functions/ (TypeScript, firebase-functions 7, Node 22, ESM)
     src/pairing.ts   createPair, joinPair, createRejoinInvite, leavePair, deleteAccount
     src/events.ts    onEventCreated
     src/visits.ts    задача конца визита, страховочный sweep
@@ -279,7 +279,7 @@ server/
 | # | Этап | Что от пользователя | Без этого можно | Сложность |
 |---|---|---|---|---|
 | 0 | **Абстракции и мок.** Модели `PairState`/`Visit`, `PetEvent.id`, новые протоколы, `MockPetSyncService` с симулятором партнёра (передача, «Скучаю» от партнёра по кнопке в Debug-меню), новый `ContentState`, `reconcile`, мягкий `PetEngine` + unit-тесты и тест-векторы | ничего | всё | M |
-| 1 | **Сервер на эмуляторе.** `server/`, правила, функции пары и событий, тесты правил и функций. Клиент в Debug ходит в эмулятор | Node 20 и `firebase-tools` на Mac | всё | M |
+| 1 | **Сервер на эмуляторе.** `server/`, правила, функции пары и событий, тесты правил и функций. Клиент в Debug ходит в эмулятор | Node 22 и `firebase-tools` на Mac | всё | M |
 | 2 | **Firebase-проект, пара и синхронизация.** Анонимный вход, `createPair`/`joinPair`, события, слушатель снимков, outbox. Проверка: два симулятора, действие у одного видно у другого | аккаунт Firebase, проект на тарифе **Blaze** (callable и Cloud Tasks на Spark не работают) с бюджетным алертом, `GoogleService-Info.plist` | — | M |
 | 3 | **Обычные пуши.** Токен APNs, `apns.ts`, «Скучаю» и «Макс с вами» баннером | платный Apple Developer, capability Push Notifications у `com.pixelpair.app`, ключ APNs `.p8` + Key ID + Team ID в Secret Manager | `apns.ts` с тестом на мок-сервере HTTP/2 | M |
 | 4 | **Live Activity по пушам.** Три вида токенов, `update`/`end`, push-to-start, Cloud Tasks, переход визита, сверка при запуске | реальные iPhone на iOS 17.2+, лучше два (или один + Simulator для второй стороны) | формирование payload и тесты на эмуляторе | L |
@@ -292,7 +292,7 @@ server/
 1. Apple Developer Program (платный): Team ID, App ID `com.pixelpair.app` с Push Notifications и Associated Domains, App Group `group.com.pixelpair.shared`.
 2. Ключ APNs (`.p8`, Key ID). Один ключ на все приложения команды. В репозиторий его не кладём.
 3. Firebase-проект на Blaze с бюджетным алертом (например, 5 $), iOS-приложение с bundle id `com.pixelpair.app`, `GoogleService-Info.plist`.
-4. На Mac: Node 20 и `npm i -g firebase-tools` для деплоя.
+4. На Mac: Node 22 (Node 20 снят с поддержки в 2026) и `npm i -g firebase-tools` для деплоя.
 5. Решение по домену для ссылок: бесплатный `<project>.web.app` или свой.
 6. Устройства iOS 17.2+ с Dynamic Island для этапа 4.
 

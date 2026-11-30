@@ -1,0 +1,118 @@
+import { afterAll, beforeAll, beforeEach, describe, it } from "vitest";
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+  type RulesTestEnvironment,
+} from "@firebase/rules-unit-testing";
+import { deleteDoc, doc, getDoc, setDoc, Timestamp, updateDoc } from "firebase/firestore";
+import { emulatorHostPort, PROJECT_ID, rulesSource } from "./helpers.js";
+
+let env: RulesTestEnvironment;
+const pairId = "pair1";
+const now = Timestamp.fromDate(new Date("2026-11-29T09:00:00Z"));
+
+beforeAll(async () => {
+  env = await initializeTestEnvironment({
+    projectId: PROJECT_ID,
+    firestore: { rules: rulesSource(), ...emulatorHostPort() },
+  });
+});
+
+afterAll(async () => {
+  await env?.cleanup();
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    await setDoc(doc(db, "pairs", pairId), {
+      members: ["anya", "max"],
+      names: { anya: "Аня", max: "Макс" },
+      status: "active",
+      rev: 1,
+    });
+    await setDoc(doc(db, "pairs", "other"), { members: ["olya", "petya"], status: "active", rev: 1 });
+    await setDoc(doc(db, "users", "anya"), { name: "Аня", pairId });
+    await setDoc(doc(db, "users", "max"), { name: "Макс", pairId });
+    await setDoc(doc(db, "users", "olya"), { name: "Оля", pairId: "other" });
+    await setDoc(doc(db, "devices", "anya"), { apnsToken: "secret" });
+    await setDoc(doc(db, "invites", "K7M2QX"), { pairId });
+  });
+});
+
+const as = (uid: string) => env.authenticatedContext(uid).firestore();
+const anon = () => env.unauthenticatedContext().firestore();
+
+describe("пары", () => {
+  it("участник читает свою пару, чужой и аноним — нет", async () => {
+    await assertSucceeds(getDoc(doc(as("anya"), "pairs", pairId)));
+    await assertFails(getDoc(doc(as("olya"), "pairs", pairId)));
+    await assertFails(getDoc(doc(anon(), "pairs", pairId)));
+  });
+
+  it("писать в пару клиент не может даже участником", async () => {
+    await assertFails(updateDoc(doc(as("anya"), "pairs", pairId), { rev: 99 }));
+  });
+});
+
+describe("события", () => {
+  const action = (byUid: string) => ({ type: "action", action: "missYou", byUid, clientAt: now });
+
+  it("участник создаёт своё событие", async () => {
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));
+    await assertSucceeds(
+      setDoc(doc(as("max"), "pairs", pairId, "events", "e2"), { type: "sendPet", visitId: "v1", byUid: "max", clientAt: now }),
+    );
+  });
+
+  it("повтор того же id — update, он запрещён (идемпотентность outbox)", async () => {
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));
+    await assertFails(deleteDoc(doc(as("anya"), "pairs", pairId, "events", "e1")));
+  });
+
+  it("нельзя от чужого имени, в чужую пару, с лишними полями или неизвестным действием", async () => {
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("max")));
+    await assertFails(setDoc(doc(as("olya"), "pairs", pairId, "events", "e1"), action("olya")));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), { ...action("anya"), processedAt: now }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), { ...action("anya"), action: "kill" }));
+    await assertFails(
+      setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), { type: "sendPet", byUid: "anya", clientAt: now }),
+    );
+  });
+
+  it("в распущенную пару события не пишутся", async () => {
+    await env.withSecurityRulesDisabled((ctx) => updateDoc(doc(ctx.firestore(), "pairs", pairId), { status: "dissolved" }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));
+  });
+});
+
+describe("профили и токены", () => {
+  it("партнёр видит профиль, посторонний — нет", async () => {
+    await assertSucceeds(getDoc(doc(as("max"), "users", "anya")));
+    await assertFails(getDoc(doc(as("olya"), "users", "anya")));
+  });
+
+  it("свой профиль: имя можно, pairId — нет", async () => {
+    await assertSucceeds(updateDoc(doc(as("anya"), "users", "anya"), { name: "Анна", timeZone: "Europe/Moscow" }));
+    await assertFails(updateDoc(doc(as("anya"), "users", "anya"), { pairId: "other" }));
+    await assertFails(updateDoc(doc(as("max"), "users", "anya"), { name: "Хак" }));
+    await assertSucceeds(setDoc(doc(as("newbie"), "users", "newbie"), { name: "Новичок" }));
+    await assertFails(setDoc(doc(as("newbie2"), "users", "newbie2"), { name: "Новичок", pairId }));
+  });
+
+  it("токены видит только владелец", async () => {
+    await assertSucceeds(getDoc(doc(as("anya"), "devices", "anya")));
+    await assertFails(getDoc(doc(as("max"), "devices", "anya")));
+    await assertSucceeds(updateDoc(doc(as("anya"), "devices", "anya"), { apnsToken: "new", apnsEnv: "sandbox" }));
+    await assertFails(updateDoc(doc(as("anya"), "devices", "anya"), { banners: { day: "x", count: 0 } }));
+    await assertSucceeds(setDoc(doc(as("max"), "devices", "max"), { pushToStartToken: "p" }));
+  });
+
+  it("инвайты закрыты для клиентов", async () => {
+    await assertFails(getDoc(doc(as("max"), "invites", "K7M2QX")));
+    await assertFails(setDoc(doc(as("max"), "invites", "AAAAAA"), { pairId }));
+  });
+});
