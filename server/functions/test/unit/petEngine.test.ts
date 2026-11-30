@@ -29,6 +29,7 @@ function pet(overrides: Partial<EnginePet> = {}): EnginePet {
     love: 0.7,
     lastEvent: null,
     lastInteractionAt: null,
+    missYouAt: {},
     updatedAt: new Date("2026-11-29T09:00:00Z"),
     ...overrides,
   };
@@ -106,6 +107,9 @@ describe("действия", () => {
     const first = applyAction(pet(), "missYou", "u1", noon, "e1");
     const second = applyAction(first, "missYou", "u2", new Date(noon.getTime() + 30_000), "e2");
     expect(second.lastEvent).toMatchObject({ id: "e2", by: "u2", count: 1 });
+    expect(Object.keys(second.missYouAt).sort()).toEqual(["u1", "u2"]);
+    const fed = applyAction(second, "feed", "u1", new Date(noon.getTime() + 60_000), "e3");
+    expect(fed.missYouAt.u2?.getTime()).toBe(noon.getTime() + 30_000);
   });
 
   it("значения не выходят за 0…1", () => {

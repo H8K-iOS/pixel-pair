@@ -8,6 +8,8 @@ final class ContentStateTests: XCTestCase {
         let state = try JSONDecoder().decode(PetActivityAttributes.ContentState.self, from: json.data(using: .utf8)!)
         XCTAssertEqual(state.mood, .missing)
         XCTAssertEqual(state.visitEndsAt, Date(timeIntervalSince1970: 1_796_000_000))
+        XCTAssertEqual(state.visitStartedAt, Date(timeIntervalSince1970: 1_796_000_000 - 4 * 3600))
+        XCTAssertFalse(state.isNight)
         XCTAssertEqual(state.spot, 2)
         XCTAssertEqual(state.previousSpot, 2)
         XCTAssertFalse(state.isLeaving)

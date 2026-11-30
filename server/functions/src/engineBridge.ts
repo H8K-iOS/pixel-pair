@@ -18,6 +18,7 @@ export function petFromDoc(doc: PetDoc): EnginePet {
         }
       : null,
     lastInteractionAt: doc.lastInteractionAt ? doc.lastInteractionAt.toDate() : null,
+    missYouAt: Object.fromEntries(Object.entries(doc.missYouAt ?? {}).map(([uid, at]) => [uid, at.toDate()])),
     updatedAt: doc.updatedAt.toDate(),
   };
 }
@@ -38,6 +39,7 @@ export function petToDoc(pet: EnginePet): PetDoc {
         }
       : null,
     lastInteractionAt: pet.lastInteractionAt ? Timestamp.fromDate(pet.lastInteractionAt) : null,
+    missYouAt: Object.fromEntries(Object.entries(pet.missYouAt).map(([uid, at]) => [uid, Timestamp.fromDate(at)])),
     updatedAt: Timestamp.fromDate(pet.updatedAt),
   };
 }

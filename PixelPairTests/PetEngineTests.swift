@@ -60,6 +60,23 @@ final class PetEngineTests: XCTestCase {
         XCTAssertNotEqual(late.lastEvent?.id, first.lastEvent?.id)
     }
 
+    func testPartnerMissYouTimeSurvivesOtherActions() {
+        let missed = PetEngine.apply(.missYou, by: .partner, to: pet(), now: noon, calendar: calendar)
+        let fed = PetEngine.apply(.feed, by: .me, to: missed, now: noon.addingTimeInterval(60), calendar: calendar)
+        XCTAssertEqual(fed.partnerMissYouAt, noon)
+        let mine = PetEngine.apply(.missYou, by: .me, to: fed, now: noon.addingTimeInterval(120), calendar: calendar)
+        XCTAssertEqual(mine.partnerMissYouAt, noon, "моё «Скучаю» не считается")
+    }
+
+    func testDayNightChange() {
+        XCTAssertFalse(PetEngine.isNight(noon, calendar: calendar))
+        let change = PetEngine.nextDayNightChange(after: noon, calendar: calendar)
+        XCTAssertEqual(calendar.component(.hour, from: change), 23)
+        XCTAssertTrue(PetEngine.isNight(change, calendar: calendar))
+        let morning = PetEngine.nextDayNightChange(after: change, calendar: calendar)
+        XCTAssertEqual(calendar.component(.hour, from: morning), 7)
+    }
+
     func testMissYouFromOtherPersonIsNewEvent() {
         let mine = PetEngine.apply(.missYou, by: .me, to: pet(), now: noon, calendar: calendar)
         let theirs = PetEngine.apply(.missYou, by: .partner, to: mine, now: noon.addingTimeInterval(30), calendar: calendar)

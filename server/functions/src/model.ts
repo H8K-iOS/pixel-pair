@@ -27,6 +27,8 @@ export interface PetDoc {
   love: number;
   lastEvent: LastEventDoc | null;
   lastInteractionAt: Timestamp | null;
+  /** Последнее «Скучаю» каждого участника: uid → время. Клиент показывает «Макс скучает · 12 мин назад». */
+  missYouAt?: Record<string, Timestamp>;
   updatedAt: Timestamp;
 }
 

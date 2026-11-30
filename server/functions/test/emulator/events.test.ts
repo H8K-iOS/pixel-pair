@@ -35,6 +35,7 @@ describe("события и визиты", () => {
 
     const p = await pair();
     expect(p.pet.lastEvent).toMatchObject({ action: "missYou", byUid: "anya", count: 1 });
+    expect(p.pet.missYouAt?.anya?.toMillis()).toBe(minutes(1).getTime());
     expect(p.rev).toBe(3);
     const event = (await db.collection("pairs").doc(pairId).collection("events").doc("e1").get()).data();
     expect(event?.result).toBe("applied");
