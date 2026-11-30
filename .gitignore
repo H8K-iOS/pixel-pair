@@ -6,3 +6,6 @@ build/
 *.ipa
 *.dSYM.zip
 .DS_Store
+
+# Firebase: ключи проекта не коммитим (docs/firebase-setup.md)
+GoogleService-Info.plist

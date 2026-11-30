@@ -53,8 +53,27 @@ enum PetEngine {
             result.lastEvent = PetEvent(action: action, by: role, at: now)
         }
         result.lastInteractionAt = now
+        if action == .missYou, role == .partner {
+            result.partnerMissYouAt = now
+        }
         result.mood = resolvedMood(result, now: now, calendar: calendar)
         return result
+    }
+
+    /// Ночь по местному времени (23:00–7:00): питомец спит, баннеры молчат.
+    static func isNight(_ date: Date, calendar: Calendar = .current) -> Bool {
+        let hour = calendar.component(.hour, from: date)
+        return hour >= nightStartHour || hour < nightEndHour
+    }
+
+    /// Ближайшая смена дня и ночи (7:00 или 23:00) после `date`. В этот момент остров
+    /// нужно обновить: сейчас это делает приложение при открытии, с этапа 4 — пуш сервера.
+    static func nextDayNightChange(after date: Date, calendar: Calendar = .current) -> Date {
+        let candidates = [nightEndHour, nightStartHour].compactMap { hour in
+            calendar.nextDate(after: date, matching: DateComponents(hour: hour, minute: 0, second: 0),
+                              matchingPolicy: .nextTime)
+        }
+        return candidates.min() ?? date.addingTimeInterval(3600)
     }
 
     /// Мягкое настроение (бэклог, п. 6): грусть только от тишины пары, голод на неё не влияет.
@@ -67,8 +86,7 @@ enum PetEngine {
             case .missYou: return .missing
             }
         }
-        let hour = calendar.component(.hour, from: now)
-        if hour >= nightStartHour || hour < nightEndHour { return .sleeping }
+        if isNight(now, calendar: calendar) { return .sleeping }
         if let last = pet.lastInteractionAt, now.timeIntervalSince(last) >= silenceThreshold { return .sad }
         return pet.love > happyLove ? .happy : .idle
     }

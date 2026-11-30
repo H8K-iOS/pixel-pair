@@ -18,6 +18,18 @@ final class AppCoordinator: Coordinator {
             showHome()
         } else {
             showOnboarding()
+            restorePairIfPossible()
+        }
+    }
+
+    /// Переустановка с живой сессией Firebase: пара есть на сервере, но не в кэше.
+    /// Переходим на главный, только если человек ещё не начал онбординг.
+    private func restorePairIfPossible() {
+        let petSync = container.petSync
+        Task { [weak self] in
+            guard await petSync.restore(), let self else { return }
+            let onboarding = self.childCoordinators.compactMap { $0 as? OnboardingCoordinator }.first
+            if onboarding?.isAtStart ?? true { self.showHome() }
         }
     }
 

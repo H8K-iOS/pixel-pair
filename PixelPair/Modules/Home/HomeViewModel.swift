@@ -99,14 +99,17 @@ final class HomeViewModel: ObservableObject {
         return "Вернётся к тебе в \(VisitUI.clock(endsAt)), если \(partnerName) не отправит раньше"
     }
 
-    func isNight(now: Date) -> Bool { VisitUI.isNight(now) }
+    func isNight(now: Date) -> Bool { PetEngine.isNight(now) }
+
+    /// Когда партнёр последний раз прислал «Скучаю».
+    var partnerMissYouAt: Date? { pet.partnerMissYouAt }
 
     /// Строка о питомце: «Скучаю» от партнёра, сон, мягкая грусть или последнее событие.
     func petNote(now: Date) -> String? {
-        if let event = pet.lastEvent, event.by == .partner, event.action == .missYou,
-           now.timeIntervalSince(event.at) < Self.missYouNoteWindow {
-            let ago = Self.relative.localizedString(for: event.at, relativeTo: now)
-            return "\(event.caption(partnerName: partnerName)) · \(ago)"
+        if let at = partnerMissYouAt, now.timeIntervalSince(at) < Self.missYouNoteWindow {
+            let count = pet.lastEvent.flatMap { $0.action == .missYou && $0.by == .partner ? $0.count : nil } ?? 1
+            let caption = PetEvent(action: .missYou, by: .partner, at: at, count: count).caption(partnerName: partnerName)
+            return "\(caption) · \(Self.relative.localizedString(for: at, relativeTo: now))"
         }
         switch pet.mood {
         case .sleeping: return "\(pet.name) спит до утра"

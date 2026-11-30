@@ -31,6 +31,7 @@ export interface EnginePet {
   love: number;
   lastEvent: EngineEvent | null;
   lastInteractionAt: Date | null;
+  missYouAt: Record<string, Date>;
   updatedAt: Date;
 }
 
@@ -113,6 +114,7 @@ export function applyAction(pet: EnginePet, action: PetAction, by: string, now: 
     result.lastEvent = { id: newEventId, action, by, at: now, count: 1 };
   }
   result.lastInteractionAt = now;
+  if (action === "missYou") result.missYouAt = { ...pet.missYouAt, [by]: now };
   return result;
 }
 

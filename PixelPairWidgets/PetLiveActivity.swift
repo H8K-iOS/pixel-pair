@@ -104,7 +104,7 @@ private struct IslandLook {
     /// Визит закончился: финальный кадр ухода или сервер не успел закрыть активность.
     var isOver: Bool { state.isLeaving || context.isStale || state.visitEndsAt <= .now }
 
-    private var isNight: Bool { state.mood == .sleeping || VisitUI.isNight() }
+    private var isNight: Bool { state.mood == .sleeping || state.isNight }
 
     /// Кнопка «В гости»: не в финальном кадре и не ночью, пока действует `holdsNightHandoff`.
     var showsSend: Bool { !isOver && !(VisitUI.holdsNightHandoff && isNight) }
@@ -219,9 +219,8 @@ private struct LockScreenPetView: View {
                     .font(Typo.caption)
                     .lineLimit(1)
                 if !look.isOver {
-                    // Начала визита в состоянии нет: считаем от конца и длины визита (D5).
                     let end = max(state.visitEndsAt, .now)
-                    ProgressView(timerInterval: end.addingTimeInterval(-PetEngine.visitDuration)...end,
+                    ProgressView(timerInterval: min(state.visitStartedAt, end)...end,
                                  countsDown: false,
                                  label: { EmptyView() },
                                  currentValueLabel: { EmptyView() })

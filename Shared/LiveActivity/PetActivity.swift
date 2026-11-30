@@ -12,8 +12,13 @@ struct PetActivityAttributes: ActivityAttributes {
         var mood: PetMood
         var satiety: Double
         var love: Double
+        /// Начало визита, Unix-секунды. Для полосы визита бери `visitStartedAt`.
+        var visitStartedAtUnix: Double
         /// Конец визита, Unix-секунды. Для таймера `Text(timerInterval:)` бери `visitEndsAt`.
         var visitEndsAtUnix: Double
+        /// Ночь у хозяина визита на момент обновления. Вью не видит часов сама: остров
+        /// перерисовывается только по обновлению, поэтому флаг приходит в состоянии.
+        var isNight: Bool
         /// Недавнее действие (пока длится реакция питомца), иначе `nil`.
         var lastAction: PetAction?
         var lastActionByPartner: Bool
@@ -41,6 +46,7 @@ extension PetActivityAttributes.ContentState {
     static let spots = 0...4
 
     var visitEndsAt: Date { Date(timeIntervalSince1970: visitEndsAtUnix) }
+    var visitStartedAt: Date { Date(timeIntervalSince1970: min(visitStartedAtUnix, visitEndsAtUnix)) }
 
     /// Подпись под питомцем: последнее действие или уход к партнёру. `nil` — показывай настроение.
     func caption(petName: String, partnerName: String) -> String? {
@@ -77,7 +83,9 @@ extension PetActivityAttributes.ContentState {
         self.init(mood: pet.mood,
                   satiety: pet.satiety,
                   love: pet.love,
+                  visitStartedAtUnix: (pair.visit?.startedAt ?? now).timeIntervalSince1970,
                   visitEndsAtUnix: (pair.visit?.endsAt ?? now).timeIntervalSince1970,
+                  isNight: PetEngine.isNight(now),
                   lastAction: recent?.action,
                   lastActionByPartner: recent?.by == .partner,
                   missYouCount: recent?.count ?? 0,
@@ -88,17 +96,21 @@ extension PetActivityAttributes.ContentState {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case mood, satiety, love, visitEndsAtUnix, lastAction, lastActionByPartner, missYouCount
+        case mood, satiety, love, visitStartedAtUnix, visitEndsAtUnix, isNight, lastAction, lastActionByPartner, missYouCount
         case isLeaving, spot, previousSpot, facingLeft
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let spot = try c.decodeIfPresent(Int.self, forKey: .spot) ?? 2
+        let endsAt = try c.decode(Double.self, forKey: .visitEndsAtUnix)
         self.init(mood: try c.decode(PetMood.self, forKey: .mood),
                   satiety: try c.decodeIfPresent(Double.self, forKey: .satiety) ?? 0.7,
                   love: try c.decodeIfPresent(Double.self, forKey: .love) ?? 0.7,
-                  visitEndsAtUnix: try c.decode(Double.self, forKey: .visitEndsAtUnix),
+                  visitStartedAtUnix: try c.decodeIfPresent(Double.self, forKey: .visitStartedAtUnix)
+                      ?? endsAt - PetEngine.visitDuration,
+                  visitEndsAtUnix: endsAt,
+                  isNight: try c.decodeIfPresent(Bool.self, forKey: .isNight) ?? false,
                   lastAction: try c.decodeIfPresent(PetAction.self, forKey: .lastAction),
                   lastActionByPartner: try c.decodeIfPresent(Bool.self, forKey: .lastActionByPartner) ?? false,
                   missYouCount: try c.decodeIfPresent(Int.self, forKey: .missYouCount) ?? 0,
@@ -113,7 +125,9 @@ extension PetActivityAttributes.ContentState {
         try c.encode(mood, forKey: .mood)
         try c.encode(satiety, forKey: .satiety)
         try c.encode(love, forKey: .love)
+        try c.encode(visitStartedAtUnix, forKey: .visitStartedAtUnix)
         try c.encode(visitEndsAtUnix, forKey: .visitEndsAtUnix)
+        try c.encode(isNight, forKey: .isNight)
         try c.encodeIfPresent(lastAction, forKey: .lastAction)
         try c.encode(lastActionByPartner, forKey: .lastActionByPartner)
         try c.encode(missYouCount, forKey: .missYouCount)

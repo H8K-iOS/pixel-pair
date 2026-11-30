@@ -88,6 +88,7 @@ export async function createPair(
         love: 0.7,
         lastEvent: null,
         lastInteractionAt: null,
+        missYouAt: {},
         updatedAt: ts,
       },
       visit: null,

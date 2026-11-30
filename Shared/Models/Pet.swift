@@ -142,6 +142,9 @@ struct Pet: Codable, Hashable, Identifiable, Sendable {
     /// Последнее действие любого из партнёров (кроме автоперехода визита).
     /// От него считается тишина пары: `nil` — питомец новый, тишины нет.
     var lastInteractionAt: Date?
+    /// Когда партнёр последний раз прислал «Скучаю» («Макс скучает · 12 мин назад»).
+    /// Отдельно от `lastEvent`: следующая еда или ласка его не затирают.
+    var partnerMissYouAt: Date?
     var updatedAt: Date = .now
 }
 

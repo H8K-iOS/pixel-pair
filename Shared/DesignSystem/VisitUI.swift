@@ -11,8 +11,7 @@ enum VisitUI {
 
     /// Ночь по местному времени, те же часы, что у `PetEngine` (питомец спит).
     static func isNight(_ date: Date = .now, calendar: Calendar = .current) -> Bool {
-        let hour = calendar.component(.hour, from: date)
-        return hour >= PetEngine.nightStartHour || hour < PetEngine.nightEndHour
+        PetEngine.isNight(date, calendar: calendar)
     }
 
     /// Остаток визита без секунд: «2:14». Для приложения, где мы сами перерисовываем экран.
