@@ -121,3 +121,29 @@ struct IslandWalkSprite: View {
         .accessibilityLabel("\(species.title), \(mood.title.lowercased())")
     }
 }
+
+/// Таймер визита без секунд для свёрнутого острова: «2:14», «0:09».
+///
+/// Шрифт PPTimer (Tools/make_timer_font.py) правилом calt прячет «:SS» у `Text(timerInterval:)`,
+/// а если система показывает время без часов, добавляет «0:». Минута обновляется сама, без пушей.
+/// Если шрифт не загрузился, показываем обычный таймер с секундами.
+struct IslandVisitTimer: View {
+    static let fontName = "PPTimer-Bold"
+    static let isReady: Bool = SpriteFonts.isReady && UIFont(name: fontName, size: 12) != nil
+
+    let end: Date
+    var size: CGFloat = 13
+
+    var body: some View {
+        if Self.isReady {
+            let now = Date()
+            Text(timerInterval: now...max(now, end), countsDown: true, showsHours: true)
+                .font(.custom(Self.fontName, fixedSize: size))
+                .accessibilityLabel(Text("до \(VisitUI.clock(end))"))
+        } else {
+            VisitUI.timer(until: end)
+                .font(Typo.smallBold)
+                .monospacedDigit()
+        }
+    }
+}
