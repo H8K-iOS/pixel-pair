@@ -1,17 +1,61 @@
+import Combine
 import SwiftUI
 
 @MainActor
 final class SettingsViewModel: ObservableObject {
-    let state: PairState
+    @Published private(set) var state: PairState
     let hasDebugMenu: Bool
     @Published var isConfirmingReset = false
 
     var onReset: (() -> Void)?
     var onOpenDebug: (() -> Void)?
 
-    init(state: PairState, hasDebugMenu: Bool) {
+    private let petSync: PetSyncService
+    private var cancellable: AnyCancellable?
+
+    init(state: PairState, petSync: PetSyncService, hasDebugMenu: Bool) {
         self.state = state
+        self.petSync = petSync
         self.hasDebugMenu = hasDebugMenu
+        cancellable = petSync.statePublisher
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.state = $0 }
+    }
+
+    // MARK: Расписание сна (D11)
+
+    /// Одно расписание на пару, действует по местному времени каждого.
+    var sleepSchedule: SleepSchedule { state.sleepSchedule }
+    /// «23:00–7:00».
+    var sleepScheduleText: String { state.sleepSchedule.text }
+    /// Менять расписание можно, когда пара собрана.
+    var canEditSleepSchedule: Bool { state.status == .active }
+    /// Даты для `DatePicker(displayedComponents: .hourAndMinute)`.
+    var sleepStart: Date { SleepSchedule.date(forMinutes: sleepSchedule.startMinutes) }
+    var sleepEnd: Date { SleepSchedule.date(forMinutes: sleepSchedule.endMinutes) }
+    /// Шаг выбора времени (минуты) и допустимая длительность сна.
+    var sleepStepMinutes: Int { SleepSchedule.step }
+    var sleepRuleHint: String { "Сон от 4 до 14 часов, шаг 15 минут" }
+    /// Последнее изменение: «Меняет: Аня · вчера» (без рода, D10).
+    var sleepChangeNote: String? {
+        guard let change = state.lastSleepChange else { return nil }
+        let who = change.by == .me ? "ты" : state.partnerName
+        return "Меняет: \(who) · \(change.at.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    /// Проверить расписание до отправки (например, чтобы подсветить ошибку в пикере).
+    func isValidSleepSchedule(_ schedule: SleepSchedule) -> Bool { schedule.isValid }
+
+    /// Сохранить новое расписание. Неправильное игнорируется (`isValidSleepSchedule`).
+    func setSleepSchedule(_ schedule: SleepSchedule) {
+        guard canEditSleepSchedule, schedule.isValid else { return }
+        petSync.updateSleepSchedule(schedule)
+    }
+
+    /// Удобный вариант для двух `DatePicker`: время округляется до 15 минут.
+    func setSleepSchedule(start: Date, end: Date) {
+        setSleepSchedule(SleepSchedule(start: start, end: end))
     }
 
     var pet: Pet { state.pet }

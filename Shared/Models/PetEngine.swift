@@ -25,19 +25,20 @@ enum PetEngine {
 
     // MARK: Питомец
 
-    static func decayed(_ pet: Pet, now: Date = .now, calendar: Calendar = .current) -> Pet {
+    static func decayed(_ pet: Pet, now: Date = .now, sleep: SleepSchedule = .default,
+                        calendar: Calendar = .current) -> Pet {
         var result = pet
         let hours = max(0, now.timeIntervalSince(pet.updatedAt) / 3600)
         result.satiety = clamp(pet.satiety - hours * satietyLossPerHour)
         result.love = clamp(pet.love - hours * loveLossPerHour)
         result.updatedAt = max(now, pet.updatedAt)
-        result.mood = resolvedMood(result, now: now, calendar: calendar)
+        result.mood = resolvedMood(result, now: now, sleep: sleep, calendar: calendar)
         return result
     }
 
     static func apply(_ action: PetAction, by role: PartnerRole, to pet: Pet,
-                      now: Date = .now, calendar: Calendar = .current) -> Pet {
-        var result = decayed(pet, now: now, calendar: calendar)
+                      now: Date = .now, sleep: SleepSchedule = .default, calendar: Calendar = .current) -> Pet {
+        var result = decayed(pet, now: now, sleep: sleep, calendar: calendar)
         switch action {
         case .feed: result.satiety = clamp(result.satiety + 0.3)
         case .pet: result.love = clamp(result.love + 0.15)
@@ -56,29 +57,34 @@ enum PetEngine {
         if action == .missYou, role == .partner {
             result.partnerMissYouAt = now
         }
-        result.mood = resolvedMood(result, now: now, calendar: calendar)
+        result.mood = resolvedMood(result, now: now, sleep: sleep, calendar: calendar)
         return result
     }
 
-    /// Ночь по местному времени (23:00–7:00): питомец спит, баннеры молчат.
-    static func isNight(_ date: Date, calendar: Calendar = .current) -> Bool {
-        let hour = calendar.component(.hour, from: date)
-        return hour >= nightStartHour || hour < nightEndHour
+    /// Действие с питомцем пары: учитывает расписание сна пары.
+    static func apply(_ action: PetAction, by role: PartnerRole, to state: PairState,
+                      now: Date = .now, calendar: Calendar = .current) -> PairState {
+        var result = state
+        result.pet = apply(action, by: role, to: state.pet, now: now, sleep: state.sleepSchedule, calendar: calendar)
+        return result
     }
 
-    /// Ближайшая смена дня и ночи (7:00 или 23:00) после `date`. В этот момент остров
-    /// нужно обновить: сейчас это делает приложение при открытии, с этапа 4 — пуш сервера.
-    static func nextDayNightChange(after date: Date, calendar: Calendar = .current) -> Date {
-        let candidates = [nightEndHour, nightStartHour].compactMap { hour in
-            calendar.nextDate(after: date, matching: DateComponents(hour: hour, minute: 0, second: 0),
-                              matchingPolicy: .nextTime)
-        }
-        return candidates.min() ?? date.addingTimeInterval(3600)
+    /// Сон по расписанию пары и местному времени (D11): питомец спит, баннеры молчат.
+    static func isNight(_ date: Date, sleep: SleepSchedule = .default, calendar: Calendar = .current) -> Bool {
+        sleep.isAsleep(at: date, calendar: calendar)
+    }
+
+    /// Ближайшее начало или конец сна после `date`. В этот момент остров нужно обновить:
+    /// сейчас это делает приложение при открытии, с этапа 4 — пуш сервера.
+    static func nextDayNightChange(after date: Date, sleep: SleepSchedule = .default,
+                                   calendar: Calendar = .current) -> Date {
+        sleep.nextChange(after: date, calendar: calendar)
     }
 
     /// Мягкое настроение (бэклог, п. 6): грусть только от тишины пары, голод на неё не влияет.
     /// Порядок: реакция на действие → ночь → тишина → любовь.
-    static func resolvedMood(_ pet: Pet, now: Date, calendar: Calendar = .current) -> PetMood {
+    static func resolvedMood(_ pet: Pet, now: Date, sleep: SleepSchedule = .default,
+                             calendar: Calendar = .current) -> PetMood {
         if let event = pet.lastEvent, isReactionActive(event, now: now) {
             switch event.action {
             case .feed: return .eating
@@ -86,7 +92,7 @@ enum PetEngine {
             case .missYou: return .missing
             }
         }
-        if isNight(now, calendar: calendar) { return .sleeping }
+        if isNight(now, sleep: sleep, calendar: calendar) { return .sleeping }
         if let last = pet.lastInteractionAt, now.timeIntervalSince(last) >= silenceThreshold { return .sad }
         return pet.love > happyLove ? .happy : .idle
     }
@@ -103,7 +109,7 @@ enum PetEngine {
                           visitDuration: TimeInterval = PetEngine.visitDuration,
                           calendar: Calendar = .current) -> PairState {
         var result = advanceVisits(state, now: now, duration: visitDuration)
-        result.pet = decayed(result.pet, now: now, calendar: calendar)
+        result.pet = decayed(result.pet, now: now, sleep: state.sleepSchedule, calendar: calendar)
         return result
     }
 
@@ -163,13 +169,26 @@ enum PetEngine {
         let at = min(event.at, now)
         switch event.kind {
         case .action(let action):
-            var result = state
-            result.pet = apply(action, by: role, to: state.pet, now: at, calendar: calendar)
+            var result = apply(action, by: role, to: state, now: at, calendar: calendar)
             result.rev += 1
             return result
         case .sendPet(let visitId):
             return handOff(state, by: role, expectedVisitId: visitId, now: at, duration: visitDuration)
+        case .setSleepSchedule(let schedule):
+            return setSleepSchedule(schedule, by: role, to: state, now: at, calendar: calendar)
         }
+    }
+
+    /// Новое расписание сна пары. Отклоняется, если оно вне правил (`SleepSchedule.isValid`).
+    static func setSleepSchedule(_ schedule: SleepSchedule, by role: PartnerRole, to state: PairState,
+                                 now: Date = .now, calendar: Calendar = .current) -> PairState? {
+        guard schedule.isValid else { return nil }
+        var result = state
+        result.sleepSchedule = schedule
+        result.lastSleepChange = SleepScheduleChange(schedule: schedule, by: role, at: now)
+        result.pet.mood = resolvedMood(result.pet, now: now, sleep: schedule, calendar: calendar)
+        result.rev += 1
+        return result
     }
 
     private static func clamp(_ value: Double) -> Double { min(1, max(0, value)) }

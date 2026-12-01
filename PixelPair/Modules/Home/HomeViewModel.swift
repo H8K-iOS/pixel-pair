@@ -99,7 +99,23 @@ final class HomeViewModel: ObservableObject {
         return "Вернётся к тебе в \(VisitUI.clock(endsAt)), если \(partnerName) не отправит раньше"
     }
 
-    func isNight(now: Date) -> Bool { PetEngine.isNight(now) }
+    /// Сон по расписанию пары (D11) и местному времени.
+    func isNight(now: Date) -> Bool { PetEngine.isNight(now, sleep: state.sleepSchedule) }
+
+    /// Расписание сна пары: «23:00–7:00».
+    var sleepSchedule: SleepSchedule { state.sleepSchedule }
+
+    /// Последнее изменение расписания партнёром за сутки — для подписи.
+    var partnerSleepChange: SleepScheduleChange? {
+        guard let change = state.lastSleepChange, change.by == .partner,
+              Date.now.timeIntervalSince(change.at) < Self.sleepChangeNoteWindow else { return nil }
+        return change
+    }
+
+    /// «Аня меняет время сна: 22:30–7:30». Настоящее время, без рода (D10).
+    var sleepChangeNote: String? {
+        partnerSleepChange.map { "\(partnerName) меняет время сна: \($0.schedule.text)" }
+    }
 
     /// Когда партнёр последний раз прислал «Скучаю».
     var partnerMissYouAt: Date? { pet.partnerMissYouAt }
@@ -138,7 +154,7 @@ final class HomeViewModel: ObservableObject {
 
     /// Кнопка «Отправить в гости». Ночью сначала спрашиваем.
     func sendTapped(now: Date = .now) {
-        if VisitUI.holdsNightHandoff && VisitUI.isNight(now) {
+        if VisitUI.holdsNightHandoff && isNight(now: now) {
             isConfirmingNightSend = true
         } else {
             sendToPartner()
@@ -151,6 +167,7 @@ final class HomeViewModel: ObservableObject {
     }
 
     private static let missYouNoteWindow: TimeInterval = 3 * 3600
+    private static let sleepChangeNoteWindow: TimeInterval = 24 * 3600
     private static let relative: RelativeDateTimeFormatter = {
         let formatter = RelativeDateTimeFormatter()
         formatter.unitsStyle = .short

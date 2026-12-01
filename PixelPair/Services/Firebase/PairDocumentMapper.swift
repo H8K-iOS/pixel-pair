@@ -26,6 +26,13 @@ enum PairDocumentMapper {
                               pet: pet,
                               visit: visit,
                               rev: data["rev"] as? Int ?? 0)
+        if let sleep = data["sleepSchedule"] as? [String: Any], let schedule = schedule(from: sleep) {
+            state.sleepSchedule = schedule
+        }
+        if let change = data["lastSleepChange"] as? [String: Any], let schedule = schedule(from: change),
+           let byUid = change["byUid"] as? String, let at = change["at"] as? Date {
+            state.lastSleepChange = SleepScheduleChange(schedule: schedule, by: byUid == myUid ? .me : .partner, at: at)
+        }
         if let partnerUid, let missYouAt = (petData["missYouAt"] as? [String: Any])?[partnerUid] as? Date {
             state.pet.partnerMissYouAt = missYouAt
         }
@@ -70,6 +77,9 @@ enum PairDocumentMapper {
             return ["type": "action", "action": action.rawValue, "byUid": myUid, "clientAt": event.at]
         case .sendPet(let visitId):
             return ["type": "sendPet", "visitId": visitId, "byUid": myUid, "clientAt": event.at]
+        case .setSleepSchedule(let schedule):
+            return ["type": "setSleepSchedule", "startMinutes": schedule.startMinutes,
+                    "endMinutes": schedule.endMinutes, "byUid": myUid, "clientAt": event.at]
         }
     }
 
@@ -81,7 +91,16 @@ enum PairDocumentMapper {
             return last.by == .me && last.at >= event.at.addingTimeInterval(-1)
         case .sendPet(let visitId):
             return state.visit?.id != visitId
+        case .setSleepSchedule(let schedule):
+            return state.sleepSchedule == schedule
         }
+    }
+
+    /// `{startMinutes, endMinutes}` → расписание. Неправильное (старый или битый документ) — `nil`.
+    static func schedule(from data: [String: Any]) -> SleepSchedule? {
+        guard let start = data["startMinutes"] as? Int, let end = data["endMinutes"] as? Int else { return nil }
+        let schedule = SleepSchedule(startMinutes: start, endMinutes: end)
+        return schedule.isValid ? schedule : nil
     }
 
     private static func double(_ value: Any?) -> Double? {

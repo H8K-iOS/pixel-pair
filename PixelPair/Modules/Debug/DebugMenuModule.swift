@@ -33,6 +33,7 @@ final class DebugMenuViewModel: ObservableObject {
             lines.append("Визит: \(visit.host == .me ? "у меня" : "у партнёра") до \(time) (\(visit.reason.rawValue))")
         }
         lines.append("Настроение: \(state.pet.mood.title)")
+        lines.append("Сон: \(state.sleepSchedule.text)")
         return lines.joined(separator: "\n")
     }
 
@@ -42,6 +43,7 @@ final class DebugMenuViewModel: ObservableObject {
     func partnerPets() { simulator.partnerPerforms(.pet) }
     func partnerSendsBack() { simulator.partnerSendsPetBack() }
     func endVisitNow() { simulator.endVisitNow() }
+    func partnerChangesSleep() { simulator.partnerChangesSleepSchedule() }
 }
 
 struct DebugMenuView: View {
@@ -65,6 +67,7 @@ struct DebugMenuView: View {
                 Button("Партнёр скучает") { viewModel.partnerMissesYou() }
                 Button("Партнёр кормит") { viewModel.partnerFeeds() }
                 Button("Партнёр гладит") { viewModel.partnerPets() }
+                Button("Партнёр меняет время сна") { viewModel.partnerChangesSleep() }
             } header: {
                 header("Действия партнёра")
             }

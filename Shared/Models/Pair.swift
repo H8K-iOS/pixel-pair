@@ -46,8 +46,33 @@ struct PairState: Codable, Hashable, Sendable {
     var visit: Visit?
     /// Растёт на каждое изменение на сервере. Снимок со старым `rev` клиент отбрасывает.
     var rev: Int
+    /// Расписание сна пары (D11). У старых сохранённых данных его нет: тогда 23:00–7:00.
+    var sleepSchedule: SleepSchedule = .default
+    /// Кто и когда последний раз менял расписание.
+    var lastSleepChange: SleepScheduleChange?
 
     var isPetWithMe: Bool { visit?.host == .me }
+
+    enum CodingKeys: String, CodingKey {
+        case pairId, status, myName, partnerName, inviteCode, pet, visit, rev, sleepSchedule, lastSleepChange
+    }
+}
+
+extension PairState {
+    /// Сохранённые до расписания сна снимки декодируются со значением по умолчанию.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(pairId: try c.decode(String.self, forKey: .pairId),
+                  status: try c.decode(PairStatus.self, forKey: .status),
+                  myName: try c.decode(String.self, forKey: .myName),
+                  partnerName: try c.decode(String.self, forKey: .partnerName),
+                  inviteCode: try c.decodeIfPresent(String.self, forKey: .inviteCode),
+                  pet: try c.decode(Pet.self, forKey: .pet),
+                  visit: try c.decodeIfPresent(Visit.self, forKey: .visit),
+                  rev: try c.decode(Int.self, forKey: .rev),
+                  sleepSchedule: try c.decodeIfPresent(SleepSchedule.self, forKey: .sleepSchedule) ?? .default,
+                  lastSleepChange: try c.decodeIfPresent(SleepScheduleChange.self, forKey: .lastSleepChange))
+    }
 }
 
 /// Событие для сервера. Его пишут приложение и кнопки острова в `SharedStore.outbox`.
@@ -58,6 +83,8 @@ struct SyncEvent: Codable, Hashable, Sendable, Identifiable {
         /// Отправить питомца партнёру. `visitId` — визит, который видел отправитель:
         /// если визит уже сменился, сервер событие отклонит.
         case sendPet(visitId: String)
+        /// Новое расписание сна пары (D11). Сервер проверяет его теми же правилами.
+        case setSleepSchedule(SleepSchedule)
     }
 
     var id: UUID

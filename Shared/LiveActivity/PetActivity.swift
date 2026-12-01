@@ -85,7 +85,7 @@ extension PetActivityAttributes.ContentState {
                   love: pet.love,
                   visitStartedAtUnix: (pair.visit?.startedAt ?? now).timeIntervalSince1970,
                   visitEndsAtUnix: (pair.visit?.endsAt ?? now).timeIntervalSince1970,
-                  isNight: PetEngine.isNight(now),
+                  isNight: PetEngine.isNight(now, sleep: pair.sleepSchedule),
                   lastAction: recent?.action,
                   lastActionByPartner: recent?.by == .partner,
                   missYouCount: recent?.count ?? 0,

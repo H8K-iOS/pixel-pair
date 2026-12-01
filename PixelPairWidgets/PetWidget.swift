@@ -205,7 +205,7 @@ struct PetWidgetView: View {
         case .withMe:
             HStack(spacing: 8) {
                 PetActionButtons(size: 32, tint: Palette.ink, actions: [.missYou])
-                if !(VisitUI.holdsNightHandoff && VisitUI.isNight(entry.date)) {
+                if !(VisitUI.holdsNightHandoff && VisitUI.isNight(entry.date, sleep: entry.pair?.sleepSchedule ?? .default)) {
                     Button(intent: SendPetIntent()) {
                         Image(systemName: "arrow.right")
                             .font(.system(size: 13, weight: .bold))

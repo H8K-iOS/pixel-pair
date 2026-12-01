@@ -10,8 +10,8 @@ enum VisitUI {
     static let holdsNightHandoff = false // D12: ночью передача разрешена
 
     /// Ночь по местному времени, те же часы, что у `PetEngine` (питомец спит).
-    static func isNight(_ date: Date = .now, calendar: Calendar = .current) -> Bool {
-        PetEngine.isNight(date, calendar: calendar)
+    static func isNight(_ date: Date = .now, sleep: SleepSchedule = .default, calendar: Calendar = .current) -> Bool {
+        PetEngine.isNight(date, sleep: sleep, calendar: calendar)
     }
 
     /// Остаток визита без секунд: «2:14». Для приложения, где мы сами перерисовываем экран.

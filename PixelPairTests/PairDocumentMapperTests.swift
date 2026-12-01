@@ -13,6 +13,8 @@ final class PairDocumentMapperTests: XCTestCase {
             "inviterUid": "anya",
             "status": status,
             "rev": 7,
+            "sleepSchedule": ["startMinutes": 1350, "endMinutes": 450],
+            "lastSleepChange": ["startMinutes": 1350, "endMinutes": 450, "byUid": "max", "at": start] as [String: Any],
             "pet": [
                 "name": "Мурка",
                 "species": "cat",
@@ -46,6 +48,8 @@ final class PairDocumentMapperTests: XCTestCase {
         XCTAssertEqual(state.pet.partnerMissYouAt, start)
         XCTAssertEqual(state.visit?.host, .partner)
         XCTAssertFalse(state.isPetWithMe)
+        XCTAssertEqual(state.sleepSchedule.text, "22:30–7:30")
+        XCTAssertEqual(state.lastSleepChange?.by, .partner)
 
         let theirs = try XCTUnwrap(PairDocumentMapper.pairState(from: document(), pairId: "p1", myUid: "max"))
         XCTAssertTrue(theirs.isPetWithMe)
@@ -84,6 +88,8 @@ final class PairDocumentMapperTests: XCTestCase {
         XCTAssertEqual(action["type"] as? String, "action")
         let send = PairDocumentMapper.eventFields(SyncEvent(kind: .sendPet(visitId: "v1"), at: start), myUid: "anya")
         XCTAssertEqual(Set(send.keys), ["type", "visitId", "byUid", "clientAt"])
+        let sleep = PairDocumentMapper.eventFields(SyncEvent(kind: .setSleepSchedule(.default), at: start), myUid: "anya")
+        XCTAssertEqual(Set(sleep.keys), ["type", "startMinutes", "endMinutes", "byUid", "clientAt"])
     }
 
     func testReflection() throws {

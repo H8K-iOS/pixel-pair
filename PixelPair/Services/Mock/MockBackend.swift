@@ -176,6 +176,22 @@ final class MockBackend: PartnerSimulator {
         server = PetEngine.advanceVisits(state, now: now(), duration: visitDuration)
     }
 
+    private static let partnerSchedules = [
+        SleepSchedule(startMinutes: 22 * 60 + 30, endMinutes: 7 * 60 + 30),
+        SleepSchedule(startMinutes: 0, endMinutes: 8 * 60),
+        SleepSchedule.default,
+    ]
+
+    func partnerChangesSleepSchedule() {
+        guard let state = server else { return }
+        let index = Self.partnerSchedules.firstIndex(of: state.sleepSchedule).map { $0 + 1 } ?? 0
+        let next = Self.partnerSchedules[index % Self.partnerSchedules.count]
+        let event = SyncEvent(kind: .setSleepSchedule(next), at: now())
+        if let applied = PetEngine.apply(event, by: .partner, to: state, now: now(), visitDuration: visitDuration) {
+            server = applied
+        }
+    }
+
     // MARK: Таймер
 
     private func scheduleVisitTimer() {
@@ -255,7 +271,7 @@ final class MockPetSyncService: PetSyncService {
     func perform(_ action: PetAction) {
         guard var state = currentLocal(), state.status == .active else { return }
         let now = Date()
-        state.pet = PetEngine.apply(action, by: .me, to: state.pet, now: now)
+        state = PetEngine.apply(action, by: .me, to: state, now: now)
         enqueue(SyncEvent(kind: .action(action), at: now), optimistic: state)
     }
 
@@ -264,6 +280,12 @@ final class MockPetSyncService: PetSyncService {
               let handedOff = PetEngine.handOff(state, by: .me, expectedVisitId: visit.id,
                                                 duration: backend.visitDuration) else { return }
         enqueue(SyncEvent(kind: .sendPet(visitId: visit.id)), optimistic: handedOff)
+    }
+
+    func updateSleepSchedule(_ schedule: SleepSchedule) {
+        guard let state = currentLocal(), state.status == .active, state.sleepSchedule != schedule,
+              let updated = PetEngine.setSleepSchedule(schedule, by: .me, to: state) else { return }
+        enqueue(SyncEvent(kind: .setSleepSchedule(schedule)), optimistic: updated)
     }
 
     func flushOutbox() async {
