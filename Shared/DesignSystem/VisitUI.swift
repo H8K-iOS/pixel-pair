@@ -7,7 +7,7 @@ enum VisitUI {
     /// Ночная передача (вариант ui-designer, решение пользователя ещё не принято):
     /// с 23:00 до 7:00 кнопка «В гости» скрыта в острове и на экране блокировки,
     /// а в приложении просит подтверждения. Чтобы убрать целиком, поставь `false`.
-    static let holdsNightHandoff = true
+    static let holdsNightHandoff = false // D12: ночью передача разрешена
 
     /// Ночь по местному времени, те же часы, что у `PetEngine` (питомец спит).
     static func isNight(_ date: Date = .now, calendar: Calendar = .current) -> Bool {
