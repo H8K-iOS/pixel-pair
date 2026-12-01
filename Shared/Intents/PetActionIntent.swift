@@ -43,7 +43,7 @@ struct PetActionIntent: LiveActivityIntent {
 
         // Оптимистично: питомец реагирует сразу, сервер подтвердит позже.
         let now = Date()
-        pair.pet = PetEngine.apply(action, by: .me, to: pair.pet, now: now)
+        pair = PetEngine.apply(action, by: .me, to: pair, now: now)
         store.pairState = pair
         store.outbox.append(SyncEvent(kind: .action(action), at: now))
 

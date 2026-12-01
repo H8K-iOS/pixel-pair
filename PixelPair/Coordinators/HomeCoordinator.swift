@@ -30,7 +30,7 @@ final class HomeCoordinator: Coordinator {
 
     private func showSettings() {
         guard let state = container.petSync.state else { return }
-        let viewModel = SettingsViewModel(state: state, hasDebugMenu: container.partnerSimulator != nil)
+        let viewModel = SettingsViewModel(state: state, petSync: container.petSync, hasDebugMenu: container.partnerSimulator != nil)
         viewModel.onReset = { [weak self] in self?.leavePairAndReset() }
         viewModel.onOpenDebug = { [weak self] in self?.showDebugMenu() }
         let controller = HostingController(rootView: SettingsView(viewModel: viewModel), title: "Настройки")

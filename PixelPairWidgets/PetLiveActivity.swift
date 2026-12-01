@@ -75,11 +75,9 @@ struct PetLiveActivity: Widget {
                             .foregroundStyle(Palette.heart)
                             .accessibilityLabel(look.caption)
                     } else {
-                        // Таймер визита вместо числа любви (лукбук, решение 1). Секунды пока есть:
-                        // шрифт PPTimer без секунд предложен архитектору (решение 2).
-                        VisitUI.timer(until: state.visitEndsAt)
-                            .font(Typo.smallBold)
-                            .monospacedDigit()
+                        // Таймер визита вместо числа любви (лукбук, решение 1), без секунд:
+                        // шрифт PPTimer прячет «:SS» (решение 2, Tools/make_timer_font.py).
+                        IslandVisitTimer(end: state.visitEndsAt)
                             .multilineTextAlignment(.trailing)
                             .foregroundStyle(state.mood == .sleeping ? Color.white.opacity(0.6) : Color.white)
                             .frame(maxWidth: 50)

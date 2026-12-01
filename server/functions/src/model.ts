@@ -40,6 +40,17 @@ export interface VisitDoc {
   reason: VisitReason;
 }
 
+/** Расписание сна пары (D11): минуты от полуночи по местному времени каждого партнёра. */
+export interface SleepScheduleDoc {
+  startMinutes: number;
+  endMinutes: number;
+}
+
+export interface SleepChangeDoc extends SleepScheduleDoc {
+  byUid: string;
+  at: Timestamp;
+}
+
 export interface PairDoc {
   members: string[];
   names: Record<string, string>;
@@ -50,6 +61,9 @@ export interface PairDoc {
   visit: VisitDoc | null;
   rev: number;
   createdAt: Timestamp;
+  /** У пар, созданных до D11, поля нет: считаем 23:00–7:00. */
+  sleepSchedule?: SleepScheduleDoc;
+  lastSleepChange?: SleepChangeDoc;
 }
 
 export interface InviteDoc {
@@ -63,9 +77,11 @@ export interface InviteDoc {
 }
 
 export interface EventDoc {
-  type: "action" | "sendPet";
+  type: "action" | "sendPet" | "setSleepSchedule";
   action?: PetAction;
   visitId?: string;
+  startMinutes?: number;
+  endMinutes?: number;
   byUid: string;
   clientAt: Timestamp;
   processedAt?: Timestamp;

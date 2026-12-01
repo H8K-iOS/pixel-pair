@@ -1,5 +1,5 @@
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
-import { advanceVisit, applyAction, newVisit, VISIT_MS } from "./petEngine.js";
+import { advanceVisit, applyAction, isValidSchedule, newVisit, VISIT_MS } from "./petEngine.js";
 import { otherMember, petFromDoc, petToDoc, visitFromDoc, visitToDoc } from "./engineBridge.js";
 import { ACTIONS, type EventDoc, type PairDoc } from "./model.js";
 
@@ -57,6 +57,16 @@ export async function processEvent(
     if (event.type === "action") {
       if (!event.action || !ACTIONS.includes(event.action)) return reject();
       pet = applyAction(pet, event.action, event.byUid, at, eventId);
+    } else if (event.type === "setSleepSchedule") {
+      const schedule = { startMinutes: event.startMinutes, endMinutes: event.endMinutes };
+      if (!isValidSchedule(schedule)) return reject();
+      tx.update(pairRef, {
+        sleepSchedule: schedule,
+        lastSleepChange: { ...schedule, byUid: event.byUid, at: Timestamp.fromDate(at) },
+        visit: visit ? visitToDoc(visit) : null,
+        rev: pair.rev + 1,
+      });
+      return finish("applied");
     } else if (event.type === "sendPet") {
       // Compare-and-set: передать можно только свой текущий визит.
       if (!visit || visit.id !== event.visitId || visit.host !== event.byUid) return reject();

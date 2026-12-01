@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { Auth } from "firebase-admin/auth";
 import { fail } from "./errors.js";
-import { newVisit, VISIT_MS } from "./petEngine.js";
+import { DEFAULT_SLEEP, newVisit, VISIT_MS } from "./petEngine.js";
 import { visitToDoc } from "./engineBridge.js";
 import { SPECIES, type InviteDoc, type PairDoc, type Species, type UserDoc } from "./model.js";
 
@@ -94,6 +94,7 @@ export async function createPair(
       visit: null,
       rev: 1,
       createdAt: ts,
+      sleepSchedule: { ...DEFAULT_SLEEP },
     };
     const invite: InviteDoc = {
       pairId: pairRef.id,

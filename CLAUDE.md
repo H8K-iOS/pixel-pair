@@ -23,6 +23,7 @@
 - Спрайты живут в трёх местах: `Shared/Sprites/SpriteLibrary.swift`, `lookbook.html` и `Tools/make_sprite_fonts.py`. Меняй синхронно, после правки спрайтов перегенерируй шрифты (`pip install fonttools && python3 Tools/make_sprite_fonts.py && python3 Tools/make_walk_fonts.py`). Токены живут в Swift и в лукбуке.
 - Анимация в Dynamic Island сделана через шрифты-спрайты и `Text(timerInterval:)` (`PixelPairWidgets/IslandAnimatedSprite.swift`): 10 кадров, 1 кадр/с. Лишние цифры таймера прячет правило calt в шрифте, обрезать строку не нужно.
 - Прогулка по свёрнутому острову (`IslandWalkSprite`, шрифты PPWalk-*): минутный цикл из 60 кадров (лигатура двух последних цифр), кот идёт из левой зоны за камеру в правую и обратно. Проверено на устройстве: работает. Ширина зон задана в двух местах: `ZONE_WIDTH` в `Tools/make_walk_fonts.py` и `Zone.pixels` в Swift.
+- Таймер визита в свёрнутом острове без секунд: шрифт PPTimer (`Tools/make_timer_font.py`, вью `IslandVisitTimer`). Правило calt прячет «:SS», а при показе без часов добавляет «0:». Шейпинг проверяется `python3 Tools/make_timer_font.py --check` (нужен `pip install uharfbuzz`). На устройстве ещё не проверено.
 - Уроки Live Activity, проверенные на устройстве:
   - у анимированного спрайта обязателен `.allowsHitTesting(false)`, иначе слои-таймеры перехватывают нажатия кнопок острова;
   - смену позиции или рамки система показывает растворением, а не движением. Перемещение делаем переходом (`.id` + `.transition(.push)`);

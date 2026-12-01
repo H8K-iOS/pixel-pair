@@ -1,6 +1,6 @@
 {
   "comment": "Общие тест-векторы настроения питомца. Их читают XCTest (PetMoodVectorTests) и тесты Cloud Functions (server/functions). Меняешь правила в PetEngine — меняй и здесь, и в server/functions/src/petEngine.ts.",
-  "version": 1,
+  "version": 2,
   "constants": {
     "reactionMinutes": 10,
     "repeatWindowMinutes": 10,
@@ -8,32 +8,364 @@
     "nightStartHour": 23,
     "nightEndHour": 7,
     "happyLove": 0.8,
-    "visitHours": 4
+    "visitHours": 4,
+    "sleepStepMinutes": 15,
+    "sleepMinHours": 4,
+    "sleepMaxHours": 14
   },
   "mood": [
-    { "name": "спокоен днём", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:00:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": "2026-11-29T08:00:00Z", "expected": "idle" },
-    { "name": "счастлив при большой любви", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:00:00Z", "love": 0.9, "lastEvent": null, "lastInteractionAt": "2026-11-29T08:00:00Z", "expected": "happy" },
-    { "name": "граница любви 0.8 — ещё не счастлив", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:00:00Z", "love": 0.8, "lastEvent": null, "lastInteractionAt": null, "expected": "idle" },
-    { "name": "еда от партнёра — кушает", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:05:00Z", "love": 0.5, "lastEvent": { "action": "feed", "by": "partner", "at": "2026-11-29T09:00:00Z" }, "lastInteractionAt": "2026-11-29T09:00:00Z", "expected": "eating" },
-    { "name": "ласка — счастлив", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:01:00Z", "love": 0.3, "lastEvent": { "action": "pet", "by": "me", "at": "2026-11-29T09:00:00Z" }, "lastInteractionAt": "2026-11-29T09:00:00Z", "expected": "happy" },
-    { "name": "скучаю — скучает", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:09:59Z", "love": 0.5, "lastEvent": { "action": "missYou", "by": "partner", "at": "2026-11-29T09:00:00Z" }, "lastInteractionAt": "2026-11-29T09:00:00Z", "expected": "missing" },
-    { "name": "реакция кончается ровно через 10 минут", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:10:00Z", "love": 0.5, "lastEvent": { "action": "missYou", "by": "partner", "at": "2026-11-29T09:00:00Z" }, "lastInteractionAt": "2026-11-29T09:00:00Z", "expected": "idle" },
-    { "name": "реакция важнее ночи", "timeZone": "Europe/Moscow", "now": "2026-11-29T21:00:00Z", "love": 0.5, "lastEvent": { "action": "missYou", "by": "partner", "at": "2026-11-29T20:58:00Z" }, "lastInteractionAt": "2026-11-29T20:58:00Z", "expected": "missing" },
-    { "name": "23:00 по местному — спит", "timeZone": "Europe/Moscow", "now": "2026-11-29T20:00:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": null, "expected": "sleeping" },
-    { "name": "22:59 по местному — не спит", "timeZone": "Europe/Moscow", "now": "2026-11-29T19:59:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": null, "expected": "idle" },
-    { "name": "6:59 — ещё спит", "timeZone": "Europe/Moscow", "now": "2026-11-29T03:59:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": null, "expected": "sleeping" },
-    { "name": "7:00 — проснулся", "timeZone": "Europe/Moscow", "now": "2026-11-29T04:00:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": null, "expected": "idle" },
-    { "name": "ночь считается по поясу получателя", "timeZone": "America/New_York", "now": "2026-11-29T20:00:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": null, "expected": "idle" },
-    { "name": "тишина 24 часа — грустит", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:00:00Z", "love": 0.9, "lastEvent": null, "lastInteractionAt": "2026-11-28T09:00:00Z", "expected": "sad" },
-    { "name": "тишина 23:59 — ещё не грустит", "timeZone": "Europe/Moscow", "now": "2026-11-29T08:59:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": "2026-11-28T09:00:00Z", "expected": "idle" },
-    { "name": "ночью тишина не будит грусть", "timeZone": "Europe/Moscow", "now": "2026-11-29T22:00:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": "2026-11-27T09:00:00Z", "expected": "sleeping" },
-    { "name": "голод и малая любовь не грусть (D4)", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:00:00Z", "love": 0.0, "satiety": 0.0, "lastEvent": null, "lastInteractionAt": "2026-11-29T08:00:00Z", "expected": "idle" },
-    { "name": "новый питомец без действий не грустит", "timeZone": "Europe/Moscow", "now": "2026-11-29T09:00:00Z", "love": 0.5, "lastEvent": null, "lastInteractionAt": null, "expected": "idle" }
+    {
+      "name": "спокоен днём",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:00:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": "2026-11-29T08:00:00Z",
+      "expected": "idle"
+    },
+    {
+      "name": "счастлив при большой любви",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:00:00Z",
+      "love": 0.9,
+      "lastEvent": null,
+      "lastInteractionAt": "2026-11-29T08:00:00Z",
+      "expected": "happy"
+    },
+    {
+      "name": "граница любви 0.8 — ещё не счастлив",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:00:00Z",
+      "love": 0.8,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "expected": "idle"
+    },
+    {
+      "name": "еда от партнёра — кушает",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:05:00Z",
+      "love": 0.5,
+      "lastEvent": {
+        "action": "feed",
+        "by": "partner",
+        "at": "2026-11-29T09:00:00Z"
+      },
+      "lastInteractionAt": "2026-11-29T09:00:00Z",
+      "expected": "eating"
+    },
+    {
+      "name": "ласка — счастлив",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:01:00Z",
+      "love": 0.3,
+      "lastEvent": {
+        "action": "pet",
+        "by": "me",
+        "at": "2026-11-29T09:00:00Z"
+      },
+      "lastInteractionAt": "2026-11-29T09:00:00Z",
+      "expected": "happy"
+    },
+    {
+      "name": "скучаю — скучает",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:09:59Z",
+      "love": 0.5,
+      "lastEvent": {
+        "action": "missYou",
+        "by": "partner",
+        "at": "2026-11-29T09:00:00Z"
+      },
+      "lastInteractionAt": "2026-11-29T09:00:00Z",
+      "expected": "missing"
+    },
+    {
+      "name": "реакция кончается ровно через 10 минут",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:10:00Z",
+      "love": 0.5,
+      "lastEvent": {
+        "action": "missYou",
+        "by": "partner",
+        "at": "2026-11-29T09:00:00Z"
+      },
+      "lastInteractionAt": "2026-11-29T09:00:00Z",
+      "expected": "idle"
+    },
+    {
+      "name": "реакция важнее ночи",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T21:00:00Z",
+      "love": 0.5,
+      "lastEvent": {
+        "action": "missYou",
+        "by": "partner",
+        "at": "2026-11-29T20:58:00Z"
+      },
+      "lastInteractionAt": "2026-11-29T20:58:00Z",
+      "expected": "missing"
+    },
+    {
+      "name": "23:00 по местному — спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T20:00:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "expected": "sleeping"
+    },
+    {
+      "name": "22:59 по местному — не спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T19:59:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "expected": "idle"
+    },
+    {
+      "name": "6:59 — ещё спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T03:59:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "expected": "sleeping"
+    },
+    {
+      "name": "7:00 — проснулся",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T04:00:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "expected": "idle"
+    },
+    {
+      "name": "ночь считается по поясу получателя",
+      "timeZone": "America/New_York",
+      "now": "2026-11-29T20:00:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "expected": "idle"
+    },
+    {
+      "name": "тишина 24 часа — грустит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:00:00Z",
+      "love": 0.9,
+      "lastEvent": null,
+      "lastInteractionAt": "2026-11-28T09:00:00Z",
+      "expected": "sad"
+    },
+    {
+      "name": "тишина 23:59 — ещё не грустит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T08:59:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": "2026-11-28T09:00:00Z",
+      "expected": "idle"
+    },
+    {
+      "name": "ночью тишина не будит грусть",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T22:00:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": "2026-11-27T09:00:00Z",
+      "expected": "sleeping"
+    },
+    {
+      "name": "голод и малая любовь не грусть (D4)",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:00:00Z",
+      "love": 0.0,
+      "satiety": 0.0,
+      "lastEvent": null,
+      "lastInteractionAt": "2026-11-29T08:00:00Z",
+      "expected": "idle"
+    },
+    {
+      "name": "новый питомец без действий не грустит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T09:00:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "expected": "idle"
+    },
+    {
+      "name": "своё расписание 22:30–7:30: 22:30 — спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T19:30:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "sleep": {
+        "startMinutes": 1350,
+        "endMinutes": 450
+      },
+      "expected": "sleeping"
+    },
+    {
+      "name": "своё расписание 22:30–7:30: 22:29 — не спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T19:29:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "sleep": {
+        "startMinutes": 1350,
+        "endMinutes": 450
+      },
+      "expected": "idle"
+    },
+    {
+      "name": "своё расписание 22:30–7:30: 7:15 — ещё спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T04:15:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "sleep": {
+        "startMinutes": 1350,
+        "endMinutes": 450
+      },
+      "expected": "sleeping"
+    },
+    {
+      "name": "сон без перехода через полночь 1:00–9:00: 0:59 — не спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-28T21:59:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "sleep": {
+        "startMinutes": 60,
+        "endMinutes": 540
+      },
+      "expected": "idle"
+    },
+    {
+      "name": "сон без перехода через полночь 1:00–9:00: 8:30 — спит",
+      "timeZone": "Europe/Moscow",
+      "now": "2026-11-29T05:30:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "sleep": {
+        "startMinutes": 60,
+        "endMinutes": 540
+      },
+      "expected": "sleeping"
+    },
+    {
+      "name": "расписание по местному времени каждого: 23:30 в Нью-Йорке",
+      "timeZone": "America/New_York",
+      "now": "2026-11-30T04:30:00Z",
+      "love": 0.5,
+      "lastEvent": null,
+      "lastInteractionAt": null,
+      "sleep": {
+        "startMinutes": 1380,
+        "endMinutes": 420
+      },
+      "expected": "sleeping"
+    }
   ],
   "visits": [
-    { "name": "визит не кончился", "visitHost": "me", "endsAt": "2026-11-29T13:00:00Z", "now": "2026-11-29T12:59:59Z", "expectedHost": "me", "expectedStartedAt": null },
-    { "name": "ровно в конец визита питомец уходит", "visitHost": "me", "endsAt": "2026-11-29T13:00:00Z", "now": "2026-11-29T13:00:00Z", "expectedHost": "partner", "expectedStartedAt": "2026-11-29T13:00:00Z" },
-    { "name": "пропущен один визит — питомец снова у меня", "visitHost": "me", "endsAt": "2026-11-29T13:00:00Z", "now": "2026-11-29T17:30:00Z", "expectedHost": "me", "expectedStartedAt": "2026-11-29T17:00:00Z" },
-    { "name": "пропущено два визита — у партнёра", "visitHost": "me", "endsAt": "2026-11-29T13:00:00Z", "now": "2026-11-29T21:00:01Z", "expectedHost": "partner", "expectedStartedAt": "2026-11-29T21:00:00Z" }
+    {
+      "name": "визит не кончился",
+      "visitHost": "me",
+      "endsAt": "2026-11-29T13:00:00Z",
+      "now": "2026-11-29T12:59:59Z",
+      "expectedHost": "me",
+      "expectedStartedAt": null
+    },
+    {
+      "name": "ровно в конец визита питомец уходит",
+      "visitHost": "me",
+      "endsAt": "2026-11-29T13:00:00Z",
+      "now": "2026-11-29T13:00:00Z",
+      "expectedHost": "partner",
+      "expectedStartedAt": "2026-11-29T13:00:00Z"
+    },
+    {
+      "name": "пропущен один визит — питомец снова у меня",
+      "visitHost": "me",
+      "endsAt": "2026-11-29T13:00:00Z",
+      "now": "2026-11-29T17:30:00Z",
+      "expectedHost": "me",
+      "expectedStartedAt": "2026-11-29T17:00:00Z"
+    },
+    {
+      "name": "пропущено два визита — у партнёра",
+      "visitHost": "me",
+      "endsAt": "2026-11-29T13:00:00Z",
+      "now": "2026-11-29T21:00:01Z",
+      "expectedHost": "partner",
+      "expectedStartedAt": "2026-11-29T21:00:00Z"
+    }
+  ],
+  "schedules": [
+    {
+      "name": "по умолчанию",
+      "startMinutes": 1380,
+      "endMinutes": 420,
+      "valid": true,
+      "duration": 480
+    },
+    {
+      "name": "ровно 4 часа",
+      "startMinutes": 0,
+      "endMinutes": 240,
+      "valid": true,
+      "duration": 240
+    },
+    {
+      "name": "ровно 14 часов",
+      "startMinutes": 1200,
+      "endMinutes": 600,
+      "valid": true,
+      "duration": 840
+    },
+    {
+      "name": "меньше 4 часов",
+      "startMinutes": 1380,
+      "endMinutes": 120,
+      "valid": false,
+      "duration": 180
+    },
+    {
+      "name": "больше 14 часов",
+      "startMinutes": 1200,
+      "endMinutes": 615,
+      "valid": false,
+      "duration": 855
+    },
+    {
+      "name": "не по шагу 15 минут",
+      "startMinutes": 1385,
+      "endMinutes": 420,
+      "valid": false,
+      "duration": 475
+    },
+    {
+      "name": "вне суток",
+      "startMinutes": 1440,
+      "endMinutes": 420,
+      "valid": false,
+      "duration": 420
+    },
+    {
+      "name": "начало равно концу",
+      "startMinutes": 420,
+      "endMinutes": 420,
+      "valid": false,
+      "duration": 0
+    }
   ]
 }

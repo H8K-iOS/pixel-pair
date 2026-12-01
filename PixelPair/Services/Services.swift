@@ -123,6 +123,8 @@ protocol PetSyncService: AnyObject {
     func perform(_ action: PetAction)
     /// Отправить питомца партнёру досрочно. Ничего не делает, если питомец не у меня.
     func sendPetToPartner()
+    /// Поменять расписание сна пары (D11). Неправильное расписание (`!isValid`) игнорируется.
+    func updateSleepSchedule(_ schedule: SleepSchedule)
     /// Отправить накопленные события (из приложения и кнопок острова).
     func flushOutbox() async
     /// Пересчитать время и подтянуть свежее состояние, например при возврате в приложение.
@@ -151,6 +153,8 @@ protocol PartnerSimulator: AnyObject {
     func partnerSendsPetBack()
     /// Закончить текущий визит прямо сейчас (автопереход).
     func endVisitNow()
+    /// Партнёр меняет время сна (по кругу: 22:30–7:30, 0:00–8:00, 23:00–7:00).
+    func partnerChangesSleepSchedule()
 }
 
 // MARK: - Live Activity

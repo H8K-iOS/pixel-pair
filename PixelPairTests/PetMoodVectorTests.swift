@@ -12,6 +12,20 @@ final class PetMoodVectorTests: XCTestCase {
             let nightEndHour: Int
             let happyLove: Double
             let visitHours: Double
+            let sleepStepMinutes: Int
+            let sleepMinHours: Int
+            let sleepMaxHours: Int
+        }
+        struct Sleep: Decodable {
+            let startMinutes: Int
+            let endMinutes: Int
+        }
+        struct ScheduleCase: Decodable {
+            let name: String
+            let startMinutes: Int
+            let endMinutes: Int
+            let valid: Bool
+            let duration: Int
         }
         struct Event: Decodable {
             let action: PetAction
@@ -26,6 +40,7 @@ final class PetMoodVectorTests: XCTestCase {
             let satiety: Double?
             let lastEvent: Event?
             let lastInteractionAt: Date?
+            let sleep: Sleep?
             let expected: PetMood
         }
         struct VisitCase: Decodable {
@@ -39,6 +54,7 @@ final class PetMoodVectorTests: XCTestCase {
         let constants: Constants
         let mood: [MoodCase]
         let visits: [VisitCase]
+        let schedules: [ScheduleCase]
     }
 
     private func loadVectors() throws -> Vectors {
@@ -70,6 +86,9 @@ final class PetMoodVectorTests: XCTestCase {
         XCTAssertEqual(c.nightEndHour, PetEngine.nightEndHour)
         XCTAssertEqual(c.happyLove, PetEngine.happyLove)
         XCTAssertEqual(c.visitHours * 3600, PetEngine.visitDuration)
+        XCTAssertEqual(c.sleepStepMinutes, SleepSchedule.step)
+        XCTAssertEqual(c.sleepMinHours * 60, SleepSchedule.minDurationMinutes)
+        XCTAssertEqual(c.sleepMaxHours * 60, SleepSchedule.maxDurationMinutes)
     }
 
     func testMoodVectors() throws {
@@ -81,7 +100,9 @@ final class PetMoodVectorTests: XCTestCase {
             pet.satiety = vector.satiety ?? 0.7
             pet.lastEvent = vector.lastEvent.map { PetEvent(action: $0.action, by: $0.by, at: $0.at) }
             pet.lastInteractionAt = vector.lastInteractionAt
-            XCTAssertEqual(PetEngine.resolvedMood(pet, now: vector.now, calendar: calendar), vector.expected, vector.name)
+            let sleep = vector.sleep.map { SleepSchedule(startMinutes: $0.startMinutes, endMinutes: $0.endMinutes) } ?? .default
+            XCTAssertEqual(PetEngine.resolvedMood(pet, now: vector.now, sleep: sleep, calendar: calendar),
+                           vector.expected, vector.name)
         }
     }
 
@@ -102,6 +123,14 @@ final class PetMoodVectorTests: XCTestCase {
             } else {
                 XCTAssertEqual(advanced.visit, visit, vector.name)
             }
+        }
+    }
+
+    func testScheduleVectors() throws {
+        for vector in try loadVectors().schedules {
+            let schedule = SleepSchedule(startMinutes: vector.startMinutes, endMinutes: vector.endMinutes)
+            XCTAssertEqual(schedule.isValid, vector.valid, vector.name)
+            XCTAssertEqual(schedule.durationMinutes, vector.duration, vector.name)
         }
     }
 }

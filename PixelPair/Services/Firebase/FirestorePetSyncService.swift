@@ -69,7 +69,7 @@ final class FirestorePetSyncService: PetSyncService {
     func perform(_ action: PetAction) {
         guard var state = currentLocal(), state.status == .active else { return }
         let now = Date()
-        state.pet = PetEngine.apply(action, by: .me, to: state.pet, now: now)
+        state = PetEngine.apply(action, by: .me, to: state, now: now)
         enqueue(SyncEvent(kind: .action(action), at: now), optimistic: state)
     }
 
@@ -77,6 +77,12 @@ final class FirestorePetSyncService: PetSyncService {
         guard let state = currentLocal(), let visit = state.visit,
               let handedOff = PetEngine.handOff(state, by: .me, expectedVisitId: visit.id) else { return }
         enqueue(SyncEvent(kind: .sendPet(visitId: visit.id)), optimistic: handedOff)
+    }
+
+    func updateSleepSchedule(_ schedule: SleepSchedule) {
+        guard let state = currentLocal(), state.status == .active, state.sleepSchedule != schedule,
+              let updated = PetEngine.setSleepSchedule(schedule, by: .me, to: state) else { return }
+        enqueue(SyncEvent(kind: .setSleepSchedule(schedule)), optimistic: updated)
     }
 
     func flushOutbox() async {
