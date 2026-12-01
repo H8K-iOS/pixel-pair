@@ -73,6 +73,25 @@ describe("события и визиты", () => {
     expect(await processEvent(db, pairId, "send-again", minutes(21))).toBe("rejected");
   });
 
+  it("расписание сна: по умолчанию 23:00–7:00, правильное применяется, неправильное отклоняется", async () => {
+    expect((await pair()).sleepSchedule).toEqual({ startMinutes: 1380, endMinutes: 420 });
+
+    await addEvent("sleep", { type: "setSleepSchedule", startMinutes: 1350, endMinutes: 450, byUid: "anya",
+      clientAt: Timestamp.fromDate(minutes(5)) });
+    expect(await processEvent(db, pairId, "sleep", minutes(5))).toBe("applied");
+    const p = await pair();
+    expect(p.sleepSchedule).toEqual({ startMinutes: 1350, endMinutes: 450 });
+    expect(p.lastSleepChange).toMatchObject({ startMinutes: 1350, endMinutes: 450, byUid: "anya" });
+
+    await addEvent("short", { type: "setSleepSchedule", startMinutes: 1380, endMinutes: 60, byUid: "max",
+      clientAt: Timestamp.fromDate(minutes(6)) });
+    expect(await processEvent(db, pairId, "short", minutes(6))).toBe("rejected");
+    await addEvent("odd", { type: "setSleepSchedule", startMinutes: 1385, endMinutes: 420, byUid: "max",
+      clientAt: Timestamp.fromDate(minutes(7)) });
+    expect(await processEvent(db, pairId, "odd", minutes(7))).toBe("rejected");
+    expect((await pair()).sleepSchedule).toEqual({ startMinutes: 1350, endMinutes: 450 });
+  });
+
   it("чужой uid и распущенная пара — rejected", async () => {
     await addEvent("stranger", { type: "action", action: "feed", byUid: "olya", clientAt: Timestamp.fromDate(minutes(1)) });
     expect(await processEvent(db, pairId, "stranger", minutes(1))).toBe("rejected");

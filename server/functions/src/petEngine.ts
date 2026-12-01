@@ -14,6 +14,52 @@ export const VISIT_MS = 4 * 3600 * 1000;
 export const SATIETY_LOSS_PER_HOUR = 0.04;
 export const LOVE_LOSS_PER_HOUR = 0.02;
 
+export const SLEEP_STEP_MINUTES = 15;
+export const SLEEP_MIN_MINUTES = 4 * 60;
+export const SLEEP_MAX_MINUTES = 14 * 60;
+const MINUTES_PER_DAY = 24 * 60;
+
+export interface SleepSchedule {
+  startMinutes: number;
+  endMinutes: number;
+}
+
+export const DEFAULT_SLEEP: SleepSchedule = { startMinutes: NIGHT_START_HOUR * 60, endMinutes: NIGHT_END_HOUR * 60 };
+
+export function sleepDuration(s: SleepSchedule): number {
+  return (((s.endMinutes - s.startMinutes) % MINUTES_PER_DAY) + MINUTES_PER_DAY) % MINUTES_PER_DAY;
+}
+
+/** Те же правила, что SleepSchedule.isValid в iOS. */
+export function isValidSchedule(s: unknown): s is SleepSchedule {
+  if (typeof s !== "object" || s === null) return false;
+  const { startMinutes, endMinutes } = s as Record<string, unknown>;
+  const ok = (m: unknown) => Number.isInteger(m) && (m as number) >= 0 && (m as number) < MINUTES_PER_DAY && (m as number) % SLEEP_STEP_MINUTES === 0;
+  if (!ok(startMinutes) || !ok(endMinutes)) return false;
+  const duration = sleepDuration(s as SleepSchedule);
+  return duration >= SLEEP_MIN_MINUTES && duration <= SLEEP_MAX_MINUTES;
+}
+
+/** Минута суток (0–1439) в часовом поясе получателя. Неизвестный пояс — UTC. */
+export function localMinuteOfDay(now: Date, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", { timeZone, hour: "numeric", minute: "numeric", hourCycle: "h23" })
+      .formatToParts(now);
+    const hour = Number(parts.find((p) => p.type === "hour")?.value ?? 0) % 24;
+    const minute = Number(parts.find((p) => p.type === "minute")?.value ?? 0);
+    return hour * 60 + minute;
+  } catch {
+    return now.getUTCHours() * 60 + now.getUTCMinutes();
+  }
+}
+
+/** Сон по расписанию пары и местному времени: начало включено, конец нет. */
+export function isAsleep(now: Date, timeZone: string, sleep: SleepSchedule = DEFAULT_SLEEP): boolean {
+  const m = localMinuteOfDay(now, timeZone);
+  if (sleep.startMinutes < sleep.endMinutes) return m >= sleep.startMinutes && m < sleep.endMinutes;
+  return m >= sleep.startMinutes || m < sleep.endMinutes;
+}
+
 export type PetMood = "idle" | "happy" | "eating" | "sleeping" | "sad" | "missing";
 
 export interface EngineEvent {
@@ -61,7 +107,7 @@ export function isReactionActive(event: EngineEvent, now: Date): boolean {
 }
 
 /** Мягкое настроение: реакция → ночь → тишина пары → любовь. Голод на грусть не влияет (D4). */
-export function resolvedMood(pet: EnginePet, now: Date, timeZone: string): PetMood {
+export function resolvedMood(pet: EnginePet, now: Date, timeZone: string, sleep: SleepSchedule = DEFAULT_SLEEP): PetMood {
   if (pet.lastEvent && isReactionActive(pet.lastEvent, now)) {
     switch (pet.lastEvent.action) {
       case "feed":
@@ -72,8 +118,7 @@ export function resolvedMood(pet: EnginePet, now: Date, timeZone: string): PetMo
         return "missing";
     }
   }
-  const hour = localHour(now, timeZone);
-  if (hour >= NIGHT_START_HOUR || hour < NIGHT_END_HOUR) return "sleeping";
+  if (isAsleep(now, timeZone, sleep)) return "sleeping";
   if (pet.lastInteractionAt && now.getTime() - pet.lastInteractionAt.getTime() >= SILENCE_MS) return "sad";
   return pet.love > HAPPY_LOVE ? "happy" : "idle";
 }

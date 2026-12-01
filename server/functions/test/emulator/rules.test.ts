@@ -67,6 +67,17 @@ describe("события", () => {
     );
   });
 
+  it("расписание сна: только целые минуты в пределах суток и без лишних полей", async () => {
+    const sleep = (fields: Record<string, unknown>) => ({ type: "setSleepSchedule", byUid: "anya", clientAt: now, ...fields });
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "s1"), sleep({ startMinutes: 1350, endMinutes: 450 })));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "s2"), sleep({ startMinutes: 1440, endMinutes: 450 })));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "s3"), sleep({ startMinutes: "23:00", endMinutes: 450 })));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "s4"),
+      sleep({ startMinutes: 1350, endMinutes: 450, action: "feed" })));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "s5"),
+      { type: "action", action: "feed", byUid: "anya", clientAt: now, startMinutes: 1 }));
+  });
+
   it("повтор того же id — update, он запрещён (идемпотентность outbox)", async () => {
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));

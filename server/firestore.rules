@@ -60,15 +60,22 @@ service cloud.firestore {
         allow create: if isMember(pairId)
           && pairData(pairId).status == 'active'
           && request.resource.data.byUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'byUid', 'clientAt'])
+          && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'startMinutes', 'endMinutes', 'byUid', 'clientAt'])
           && request.resource.data.clientAt is timestamp
           && (
             (request.resource.data.type == 'action'
               && request.resource.data.action in ['feed', 'pet', 'missYou']
-              && !('visitId' in request.resource.data))
+              && request.resource.data.keys().hasOnly(['type', 'action', 'byUid', 'clientAt']))
             || (request.resource.data.type == 'sendPet'
               && request.resource.data.visitId is string
-              && !('action' in request.resource.data))
+              && request.resource.data.keys().hasOnly(['type', 'visitId', 'byUid', 'clientAt']))
+            // Расписание сна (D11). Шаг и длительность проверяет функция onEventCreated.
+            || (request.resource.data.type == 'setSleepSchedule'
+              && request.resource.data.startMinutes is int
+              && request.resource.data.endMinutes is int
+              && request.resource.data.startMinutes >= 0 && request.resource.data.startMinutes < 1440
+              && request.resource.data.endMinutes >= 0 && request.resource.data.endMinutes < 1440
+              && !('action' in request.resource.data) && !('visitId' in request.resource.data))
           );
         allow update, delete: if false;
       }

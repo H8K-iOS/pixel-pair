@@ -5,7 +5,13 @@ import {
   advanceVisit,
   applyAction,
   autoVisitId,
+  DEFAULT_SLEEP,
   HAPPY_LOVE,
+  isValidSchedule,
+  sleepDuration,
+  SLEEP_MAX_MINUTES,
+  SLEEP_MIN_MINUTES,
+  SLEEP_STEP_MINUTES,
   NIGHT_END_HOUR,
   NIGHT_START_HOUR,
   REACTION_MS,
@@ -45,6 +51,9 @@ describe("константы совпадают с iOS", () => {
     expect(c.nightEndHour).toBe(NIGHT_END_HOUR);
     expect(c.happyLove).toBe(HAPPY_LOVE);
     expect(c.visitHours * 3_600_000).toBe(VISIT_MS);
+    expect(c.sleepStepMinutes).toBe(SLEEP_STEP_MINUTES);
+    expect(c.sleepMinHours * 60).toBe(SLEEP_MIN_MINUTES);
+    expect(c.sleepMaxHours * 60).toBe(SLEEP_MAX_MINUTES);
   });
 });
 
@@ -59,9 +68,24 @@ describe("настроение по общим векторам", () => {
           : null,
         lastInteractionAt: v.lastInteractionAt ? new Date(v.lastInteractionAt) : null,
       });
-      expect(resolvedMood(subject, new Date(v.now), v.timeZone)).toBe(v.expected);
+      expect(resolvedMood(subject, new Date(v.now), v.timeZone, v.sleep ?? DEFAULT_SLEEP)).toBe(v.expected);
     });
   }
+});
+
+describe("расписание сна по общим векторам", () => {
+  for (const v of vectors.schedules) {
+    it(v.name, () => {
+      const schedule = { startMinutes: v.startMinutes, endMinutes: v.endMinutes };
+      expect(isValidSchedule(schedule)).toBe(v.valid);
+      expect(sleepDuration(schedule)).toBe(v.duration);
+    });
+  }
+  it("мусор не проходит проверку", () => {
+    expect(isValidSchedule(null)).toBe(false);
+    expect(isValidSchedule({ startMinutes: "1380", endMinutes: 420 })).toBe(false);
+    expect(isValidSchedule({ startMinutes: 1380.5, endMinutes: 420 })).toBe(false);
+  });
 });
 
 describe("визиты по общим векторам", () => {
