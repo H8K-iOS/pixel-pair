@@ -6,6 +6,8 @@ final class SettingsViewModel: ObservableObject {
     @Published private(set) var state: PairState
     let hasDebugMenu: Bool
     @Published var isConfirmingReset = false
+    /// Черновик расписания, пока открыт лист «Когда <питомцу> спать». `nil` — лист закрыт.
+    @Published var sleepDraft: SleepSchedule?
 
     var onReset: (() -> Void)?
     var onOpenDebug: (() -> Void)?
@@ -58,6 +60,61 @@ final class SettingsViewModel: ObservableObject {
         setSleepSchedule(SleepSchedule(start: start, end: end))
     }
 
+    // MARK: Лист выбора времени сна (лукбук, раздел «Сон»)
+
+    /// Быстрые варианты в листе.
+    let sleepPresets: [SleepSchedule] = [
+        SleepSchedule(startMinutes: 22 * 60, endMinutes: 6 * 60),
+        .default,
+        SleepSchedule(startMinutes: 0, endMinutes: 8 * 60),
+    ]
+
+    /// Все минуты суток с шагом 15: колёса выбора не дают выбрать время вне шага.
+    var sleepMinuteOptions: [Int] { Array(stride(from: 0, to: SleepSchedule.minutesPerDay, by: SleepSchedule.step)) }
+
+    var sleepSheetTitle: String { "Когда \(pet.name) спать" }
+    var sleepFooter: String {
+        guard canEditSleepSchedule else { return "Время сна можно поменять, когда партнёр присоединится." }
+        return "Расписание общее: \(state.partnerName) увидит изменение. Ночью \(pet.name) спит, а «Скучаю» ждут утра."
+    }
+
+    func editSleepTapped() {
+        guard canEditSleepSchedule else { return }
+        sleepDraft = sleepSchedule
+    }
+
+    func setDraftStart(_ minutes: Int) { sleepDraft?.startMinutes = minutes }
+    func setDraftEnd(_ minutes: Int) { sleepDraft?.endMinutes = minutes }
+    func applyPreset(_ preset: SleepSchedule) { sleepDraft = preset }
+
+    /// «Мурка будет спать с 23:00 до 7:00».
+    var draftPreview: String {
+        guard let draft = sleepDraft else { return "" }
+        return "\(pet.name) будет спать с \(SleepSchedule.clock(draft.startMinutes)) до \(SleepSchedule.clock(draft.endMinutes))"
+    }
+
+    /// «8 ч» или «8 ч 30 мин», либо ошибка, если сервер такое не примет.
+    var draftDetail: String {
+        guard let draft = sleepDraft else { return "" }
+        let minutes = draft.durationMinutes
+        if minutes < SleepSchedule.minDurationMinutes { return "Слишком коротко: минимум 4 часа" }
+        if minutes > SleepSchedule.maxDurationMinutes { return "Слишком долго: максимум 14 часов" }
+        let hours = minutes / 60, rest = minutes % 60
+        let length = rest == 0 ? "\(hours) ч" : "\(hours) ч \(rest) мин"
+        return "\(length) · у вас обоих по своим часам"
+    }
+
+    var isDraftValid: Bool { sleepDraft?.isValid ?? false }
+    var isDraftChanged: Bool { sleepDraft != nil && sleepDraft != sleepSchedule }
+
+    func saveSleepDraft() {
+        guard let draft = sleepDraft, draft.isValid else { return }
+        if draft != sleepSchedule { setSleepSchedule(draft) }
+        sleepDraft = nil
+    }
+
+    func cancelSleepDraft() { sleepDraft = nil }
+
     var pet: Pet { state.pet }
     var myName: String { state.myName }
     var partnerName: String { state.partnerName.isEmpty ? "ждём" : state.partnerName }
@@ -86,6 +143,20 @@ struct SettingsView: View {
                 LabeledContent("Кто", value: viewModel.pet.species.title)
             } header: {
                 sectionHeader("Питомец")
+            }
+            Section {
+                sleepRow(title: "Засыпает", minutes: viewModel.sleepSchedule.startMinutes)
+                sleepRow(title: "Просыпается", minutes: viewModel.sleepSchedule.endMinutes)
+            } header: {
+                sectionHeader("Сон")
+            } footer: {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(viewModel.sleepFooter)
+                    if let note = viewModel.sleepChangeNote {
+                        Text(note)
+                    }
+                }
+                .font(Typo.caption)
             }
             Section {
                 LabeledContent("Ты", value: viewModel.myName)
@@ -117,6 +188,12 @@ struct SettingsView: View {
         .font(Typo.body)
         .scrollContentBackground(.hidden)
         .background(Palette.paper.ignoresSafeArea())
+        .sheet(isPresented: Binding(get: { viewModel.sleepDraft != nil },
+                                    set: { if !$0 { viewModel.cancelSleepDraft() } })) {
+            SleepScheduleSheet(viewModel: viewModel)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+        }
         .confirmationDialog("Удалить питомца?",
                             isPresented: $viewModel.isConfirmingReset,
                             titleVisibility: .visible) {
@@ -124,10 +201,117 @@ struct SettingsView: View {
         }
     }
 
+    private func sleepRow(title: String, minutes: Int) -> some View {
+        Button(action: viewModel.editSleepTapped) {
+            LabeledContent(title) {
+                Text(SleepSchedule.clock(minutes))
+                    .font(Typo.bodyBold)
+                    .monospacedDigit()
+                    .foregroundStyle(Palette.ink)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(RoundedRectangle(cornerRadius: 8).fill(Palette.ink.opacity(0.08)))
+            }
+        }
+        .foregroundStyle(Palette.ink)
+        .disabled(!viewModel.canEditSleepSchedule)
+        .accessibilityHint("Меняет время сна для вас обоих")
+    }
+
     private func sectionHeader(_ title: String) -> some View {
         Text(title)
             .font(Typo.captionBold)
             .foregroundStyle(Palette.muted)
             .textCase(nil)
+    }
+}
+
+/// Лист «Когда <питомцу> спать»: два колеса с шагом 15 минут, превью, быстрые варианты.
+/// Сохраняется только по кнопке, чтобы партнёр не получал изменение на каждый поворот колеса.
+private struct SleepScheduleSheet: View {
+    @ObservedObject var viewModel: SettingsViewModel
+
+    var body: some View {
+        let draft = viewModel.sleepDraft ?? viewModel.sleepSchedule
+        ScrollView {
+            VStack(alignment: .leading, spacing: Space.m) {
+                Text(viewModel.sleepSheetTitle)
+                    .font(Typo.display(24))
+                    .padding(.top, Space.l)
+
+                HStack(spacing: Space.s) {
+                    wheel(title: "Засыпает", selection: draft.startMinutes, set: viewModel.setDraftStart)
+                    wheel(title: "Просыпается", selection: draft.endMinutes, set: viewModel.setDraftEnd)
+                }
+
+                HStack(spacing: Space.s) {
+                    PetSpriteView(species: viewModel.pet.species, mood: .sleeping)
+                        .frame(width: 44, height: 44)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(viewModel.draftPreview).font(Typo.bodyBold)
+                        Text(viewModel.draftDetail)
+                            .font(Typo.caption)
+                            .foregroundStyle(viewModel.isDraftValid ? Color.white.opacity(0.7) : Palette.heart)
+                    }
+                }
+                .foregroundStyle(.white)
+                .padding(Space.s)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: Radius.m).fill(Palette.night))
+
+                HStack(spacing: Space.s) {
+                    ForEach(viewModel.sleepPresets, id: \.self) { preset in
+                        let isOn = preset == draft
+                        Button { viewModel.applyPreset(preset) } label: {
+                            Text(preset.text)
+                                .font(Typo.captionBold)
+                                .monospacedDigit()
+                                .foregroundStyle(isOn ? Palette.heart : Palette.ink)
+                                .padding(.horizontal, 10)
+                                .frame(minHeight: 44)
+                                .overlay(Capsule().stroke(isOn ? Palette.heart : Palette.line, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(isOn ? .isSelected : [])
+                    }
+                }
+
+                Button("Сохранить") { viewModel.saveSleepDraft() }
+                    .buttonStyle(PixelButtonStyle())
+                    .disabled(!viewModel.isDraftValid || !viewModel.isDraftChanged)
+                Text("\(viewModel.partnerName) увидит новое время")
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.muted)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, Space.l)
+            .padding(.bottom, Space.l)
+        }
+        .font(Typo.body)
+        .foregroundStyle(Palette.ink)
+        .background(Palette.paper.ignoresSafeArea())
+    }
+
+    private func wheel(title: String, selection: Int, set: @escaping (Int) -> Void) -> some View {
+        VStack(spacing: 2) {
+            Text(title)
+                .font(Typo.caption)
+                .foregroundStyle(Palette.muted)
+            Picker(title, selection: Binding(get: { selection }, set: set)) {
+                ForEach(viewModel.sleepMinuteOptions, id: \.self) { minutes in
+                    Text(SleepSchedule.clock(minutes))
+                        .font(Typo.bodyBold)
+                        .monospacedDigit()
+                        .tag(minutes)
+                }
+            }
+            .pickerStyle(.wheel)
+            .frame(height: 140)
+            .clipped()
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, Space.xs)
+        .background(RoundedRectangle(cornerRadius: Radius.m).fill(Palette.surface))
+        .overlay(RoundedRectangle(cornerRadius: Radius.m).stroke(Palette.ink, lineWidth: 2))
     }
 }

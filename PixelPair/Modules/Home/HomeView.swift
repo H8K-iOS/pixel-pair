@@ -21,30 +21,37 @@ struct HomeView: View {
         } message: {
             Text(viewModel.islandError ?? "")
         }
-        .confirmationDialog(viewModel.nightConfirmTitle,
-                            isPresented: $viewModel.isConfirmingNightSend,
-                            titleVisibility: .visible) {
-            Button("Отправить сейчас") { viewModel.confirmNightSend() }
-            Button("Утром", role: .cancel) {}
-        } message: {
-            Text(viewModel.nightConfirmMessage)
-        }
     }
 
     private func content(now: Date) -> some View {
         ScrollView {
             VStack(spacing: Space.m) {
                 header(now: now)
+                if let summary = viewModel.morningSummary(now: now) {
+                    NoticeCard(title: "Доброе утро!", text: summary, dismiss: viewModel.dismissMorningSummary) {
+                        AnimatedPetView(species: viewModel.pet.species, mood: .happy)
+                    }
+                } else if let change = viewModel.visibleSleepChange {
+                    NoticeCard(title: "Время сна", text: change, dismiss: viewModel.dismissSleepChange) {
+                        Image(systemName: "moon.fill")
+                            .font(.system(size: 18))
+                            .foregroundStyle(Palette.ink)
+                    }
+                }
                 PetRoomView(species: viewModel.pet.species,
                             mood: viewModel.pet.mood,
                             presence: presence,
-                            isNight: viewModel.isNight(now: now))
+                            isNight: viewModel.isNight(now: now),
+                            dusk: viewModel.dusk(now: now))
                     .frame(height: 210)
                     .ppCard(padding: 0)
                 if viewModel.isWaitingForPartner {
                     waitingCard
                 } else {
                     visitCard(now: now)
+                    if viewModel.showsSleepChip(now: now) {
+                        sleepChip
+                    }
                     actions
                     if let hint = viewModel.actionsHint {
                         Text(hint)
@@ -104,6 +111,11 @@ struct HomeView: View {
                 }
                 Spacer(minLength: 0)
             }
+            if let note = viewModel.fallingAsleepNote(now: now) {
+                Text(note)
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.muted)
+            }
             if let note = viewModel.awayNote {
                 Text(note)
                     .font(Typo.caption)
@@ -112,6 +124,27 @@ struct HomeView: View {
             }
         }
         .ppCard()
+    }
+
+    /// Быстрый доступ к расписанию сна: ведёт в Настройки, раздел «Сон».
+    private var sleepChip: some View {
+        Button(action: viewModel.openSettings) {
+            HStack(spacing: 6) {
+                Image(systemName: "moon.fill")
+                    .font(.system(size: 12, weight: .bold))
+                Text(viewModel.sleepChipText)
+                    .font(Typo.captionBold)
+                    .monospacedDigit()
+            }
+            .foregroundStyle(Palette.ink)
+            .padding(.horizontal, 12)
+            .frame(minHeight: 44)
+            .background(Capsule().fill(Palette.surface))
+            .overlay(Capsule().stroke(Palette.ink, lineWidth: 2))
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityHint("Открывает настройки сна")
     }
 
     private var actions: some View {
@@ -227,12 +260,14 @@ struct PetRoomView: View {
     let mood: PetMood
     var presence: Presence = .home
     var isNight: Bool = false
+    /// Перед сном комната постепенно темнеет (0...1), питомец перестаёт гулять.
+    var dusk: Double = 0
 
     private let spriteSize: CGFloat = 96
     private let speed: Double = 36 // pt/s
 
     private var walks: Bool {
-        presence == .home && (mood == .idle || mood == .happy || mood == .missing)
+        presence == .home && dusk == 0 && (mood == .idle || mood == .happy || mood == .missing)
     }
     private var isDark: Bool { isNight && presence == .home }
 
@@ -240,6 +275,11 @@ struct PetRoomView: View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
                 (isDark ? Palette.night : Palette.surface)
+                if !isDark && dusk > 0 && presence == .home {
+                    // Сумерки: сверху темнее, к полу светлее.
+                    LinearGradient(colors: [Palette.night.opacity(0.55 * dusk), .clear],
+                                   startPoint: .top, endPoint: .bottom)
+                }
                 Rectangle()
                     .fill(isDark ? Color.white.opacity(0.12) : Palette.line)
                     .frame(height: 10)
@@ -288,6 +328,8 @@ struct PetRoomView: View {
                               walkStep: walks ? Int(t * 4) : nil)
                     .frame(width: spriteSize, height: spriteSize)
                     .scaleEffect(x: walks && !goingRight ? -1 : 1, y: 1)
+                    // Во сне тихо дышит: раз в 2 секунды поднимается на «пиксель» спрайта.
+                    .offset(y: mood == .sleeping && Int(t) % 2 == 1 ? -spriteSize / 12 : 0)
                     .position(x: x + spriteSize / 2, y: size.height - 10 - spriteSize / 2)
 
                 if mood == .sleeping {
@@ -342,5 +384,38 @@ struct PetRoomView: View {
             }
             .frame(width: 40, height: 68)
             .position(x: size.width - Space.m - 20, y: size.height - 10 - 34)
+    }
+}
+
+/// Карточка над комнатой: утренняя сводка или изменение расписания сна. Закрывается крестиком.
+private struct NoticeCard<Icon: View>: View {
+    let title: String
+    let text: String
+    let dismiss: () -> Void
+    @ViewBuilder let icon: () -> Icon
+
+    var body: some View {
+        HStack(spacing: Space.s) {
+            icon()
+                .frame(width: 40, height: 40)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(Typo.bodyBold)
+                Text(text)
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.muted)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+            Button(action: dismiss) {
+                Image(systemName: "xmark")
+                    .font(.system(size: 13, weight: .bold))
+                    .foregroundStyle(Palette.muted)
+                    .frame(width: 44, height: 44)
+            }
+            .accessibilityLabel("Скрыть")
+        }
+        .padding(.vertical, Space.xs)
+        .ppCard(padding: Space.s)
     }
 }
