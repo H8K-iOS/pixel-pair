@@ -2,7 +2,7 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiny5:wght@400;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tiny5:wght@400;700&family=Handjet:wght@500&family=JetBrains+Mono:wght@500;700&display=swap">
 <style>
 /* Layout: одна колонка разделов, внутри — сетки макетов; ритм как у страницы альбома с наклейками */
 :root {
@@ -20,7 +20,9 @@
   --on-night-muted: #A39CB0;
 
   --f-display: "Tiny5", "Courier New", monospace;
-  --f-body: "Tiny5", "Courier New", monospace;
+  /* Текст — Handjet. Локальный файл из Shared/Fonts увеличен на 20% (size-adjust), как кегль 17→20pt в iOS;
+     без него подхватится Handjet из Google Fonts обычного размера. */
+  --f-body: "Handjet UI", "Handjet", "Courier New", monospace;
   --f-system: -apple-system, "SF Pro Display", "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
 }
@@ -37,7 +39,10 @@
   color-scheme: dark;
 }
 
+@font-face { font-family: "Handjet UI"; src: url("Shared/Fonts/Handjet-Medium.ttf") format("truetype"); font-weight: 400 900; size-adjust: 120%; }
 * { box-sizing: border-box; }
+/* Жирный текст, кнопки и чипы — пиксельные акценты Tiny5, как bodyBold / captionBold в iOS. */
+b, strong, .btn, .chip, .pill-btn, .sleep-chip, .presets span, .time-pill { font-family: var(--f-display); }
 body {
   background: var(--paper);
   color: var(--ink);
@@ -200,7 +205,7 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
 .device h3 { font-size: 26px; }
 .device .grow { flex: 1; }
 .btn {
-  font-family: var(--f-body); font-weight: 800; font-size: 15px; border: 2px solid var(--ink); border-radius: 10px;
+  font-family: var(--f-display); font-weight: 700; font-size: 15px; border: 2px solid var(--ink); border-radius: 10px;
   min-height: 46px; padding: 0 16px; background: var(--heart); color: #fff; box-shadow: 0 4px 0 var(--ink);
   cursor: pointer; transition: transform .08s, box-shadow .08s; width: 100%;
 }
@@ -1297,7 +1302,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   <section aria-labelledby="s-type">
     <div class="section-head">
       <h2 id="s-type">Шрифты</h2>
-      <p class="muted">Весь интерфейс набран пиксельным Tiny5: заголовки, текст, кнопки, подписи в острове и виджетах. Кириллица в нём полная и читается даже на 13pt. Исключение одно: код пары, его вводят руками, а в пиксельном шрифте путаются 0 и O, 8 и B.</p>
+      <p class="muted">Два пиксельных шрифта. Tiny5 — для заголовков, имён, кнопок, чипов и всего жирного. Handjet — для обычного текста, подписей и мелкого текста в острове: у него буквы выше и строже, поэтому он читается легче. Кириллица полная в обоих. Исключение одно: код пары, его вводят руками, а в пиксельном шрифте путаются 0 и O, 8 и B.</p>
     </div>
     <div class="type-grid">
       <div class="type-card">
@@ -1306,12 +1311,12 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <p class="muted" style="font-size:14px">Имя питомца, заголовки экранов. В iOS: <code>Typo.display(_:)</code></p>
       </div>
       <div class="type-card">
-        <p class="label">Text · Tiny5 Regular и Bold</p>
-        <p class="sample" style="font-weight:700;font-size:17px">Ласка от Ани</p>
-        <p style="font-size:17px">Отправь свой код партнёру и введи его код.</p>
-        <p style="font-size:14px">Подпись 14pt: Сытость 72% · Любовь 92</p>
-        <p style="font-size:13px">Остров и экран блокировки 13pt: Мрр! Спасибо за ласку</p>
-        <p class="muted" style="font-size:14px"><code>Typo.body</code> и <code>bodyBold</code> 17pt, <code>caption</code> и <code>captionBold</code> 14pt, <code>small</code> и <code>smallBold</code> 13pt. Мельче 13pt не набираем.</p>
+        <p class="label">Text · Handjet Medium + Tiny5 Bold</p>
+        <p class="sample" style="font-family:var(--f-display);font-weight:700;font-size:17px">Ласка от Ани</p>
+        <p style="font-size:17px">Текст 20pt: отправь свой код партнёру и введи его код.</p>
+        <p style="font-size:14px">Подпись 17pt: Сон 23:00–7:00 · «Скучаю» ждут утра</p>
+        <p style="font-size:13px">Остров 16pt: Мрр! Спасибо за ласку · 92</p>
+        <p class="muted" style="font-size:14px"><code>Typo.body</code> 20pt, <code>caption</code> 17pt, <code>small</code> 16pt — Handjet: он узкий, поэтому кегль крупнее, а ширина строки та же. <code>bodyBold</code> 17pt, <code>captionBold</code> 14pt, <code>smallBold</code> 13pt — Tiny5.</p>
       </div>
       <div class="type-card">
         <p class="label">Code · SF Mono / JetBrains Mono</p>

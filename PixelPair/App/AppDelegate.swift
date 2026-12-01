@@ -13,7 +13,7 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
     /// и цветом ink, что и экраны. Фон у края прозрачный, при прокрутке — размытие.
     private func applyNavigationBarFonts() {
         let titleFont = TextFonts.uiFont(TextFonts.bold, size: 17, relativeTo: .headline)
-        let buttonFont = TextFonts.uiFont(TextFonts.regular, size: 17, relativeTo: .body)
+        let buttonFont = TextFonts.uiFont(TextFonts.text, size: 20, relativeTo: .body)
         let buttons = UIBarButtonItemAppearance()
         let ink = UIColor(Palette.ink)
         buttons.normal.titleTextAttributes = [.font: buttonFont, .foregroundColor: ink]
