@@ -317,12 +317,54 @@ h3.sub:first-of-type { margin-top: 0; }
 .card.dismissible { display: flex; gap: 8px; align-items: center; font-size: 13px; border-color: var(--line); }
 .card.dismissible button { border: 0; background: none; font: inherit; font-size: 18px; color: var(--muted); min-width: 44px; min-height: 44px; margin: -12px -8px -12px 0; cursor: pointer; }
 
+
+/* ---------- Sleep ---------- */
+.device.settings { background: color-mix(in srgb, var(--paper) 70%, var(--line)); gap: 6px; }
+.nav-title { font-family: var(--f-display); font-weight: 700; font-size: 17px; text-align: center; margin-bottom: 6px; }
+.form-head { font-size: 13px; font-weight: 700; color: var(--muted); margin: 8px 0 2px 12px; }
+.form-foot { font-size: 12px; color: var(--muted); margin: 2px 12px 4px; }
+.form-group { background: var(--surface); border-radius: 12px; overflow: hidden; }
+.form-row { display: flex; justify-content: space-between; align-items: center; min-height: 44px; padding: 0 12px; font-size: 15px; border-bottom: 1px solid var(--line); }
+.form-row:last-child { border-bottom: 0; }
+.time-pill { font-variant-numeric: tabular-nums; background: color-mix(in srgb, var(--ink) 8%, transparent); border-radius: 8px; padding: 4px 10px; font-weight: 700; }
+.sheet-host { padding: 0; justify-content: flex-end; }
+.sheet-host .dim { position: absolute; inset: 0; background: rgba(21,18,27,.35); }
+.sheet { position: relative; background: var(--paper); border-radius: 24px 24px 0 0; padding: 10px 16px 20px; display: grid; gap: 12px; border-top: 2px solid var(--ink); }
+.sheet h3 { font-size: 20px; }
+.grabber { width: 40px; height: 5px; border-radius: 3px; background: var(--line); justify-self: center; }
+.wheels { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wheel { background: var(--surface); border: 2px solid var(--ink); border-radius: 12px; display: grid; justify-items: center; padding: 6px 0; font-variant-numeric: tabular-nums; }
+.wheel .wl { font-size: 12px; color: var(--muted); margin-bottom: 2px; }
+.wheel i { font-style: normal; font-size: 14px; color: var(--muted); opacity: .6; line-height: 1.6; }
+.wheel b { font-size: 20px; width: 100%; text-align: center; background: color-mix(in srgb, var(--heart) 14%, transparent); line-height: 1.5; }
+.sleep-preview { display: flex; gap: 10px; align-items: center; background: var(--night); color: #F3EEF8; border-radius: 12px; padding: 10px; }
+.sleep-preview canvas { width: 44px; height: 44px; flex: none; }
+.sleep-preview div { display: grid; gap: 2px; font-size: 13px; }
+.sleep-preview b { font-size: 14px; }
+.sleep-preview .muted { color: var(--on-night-muted); }
+.presets { display: flex; gap: 6px; flex-wrap: wrap; }
+.presets span { font-size: 13px; font-weight: 700; padding: 6px 10px; border-radius: 999px; border: 2px solid var(--line); font-variant-numeric: tabular-nums; }
+.presets span.on { border-color: var(--heart); color: var(--heart); }
+.sleep-chip { justify-self: start; align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font: inherit; font-size: 13px; font-weight: 700; min-height: 32px; padding: 0 12px; border-radius: 999px; border: 2px solid var(--ink); background: var(--surface); color: var(--ink); cursor: pointer; }
+.change-banner, .morning-card { width: 100%; display: flex; gap: 10px; align-items: center; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 10px 6px 10px 12px; box-shadow: 0 4px 0 var(--ink); }
+.change-banner div, .morning-card div { flex: 1; min-width: 0; display: grid; gap: 2px; font-size: 13px; }
+.change-banner b, .morning-card b { font-size: 15px; }
+.change-banner button, .morning-card button { border: 0; background: none; font: inherit; font-size: 18px; color: var(--muted); min-width: 44px; min-height: 44px; cursor: pointer; }
+.morning-card canvas { width: 40px; height: 40px; flex: none; }
+.room.dusk { background: linear-gradient(180deg, color-mix(in srgb, var(--night) 35%, var(--surface)), var(--surface)); }
+.room.night-room { background: var(--night); border-color: var(--night); }
+.room.night-room .floor { background: rgba(255,255,255,.12); }
+.room .zz { position: absolute; left: calc(50% + 30px); bottom: 70px; color: rgba(255,255,255,.6); font-family: var(--f-display); font-size: 18px; }
+.breathe { animation: breathe 2s steps(1) infinite; }
+@keyframes breathe { 0%, 49% { transform: translateY(0); } 50%, 100% { transform: translateY(-5px); } }
+
 footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(--muted); font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
   .room .walker { animation: none; }
   .island-expanded .playground canvas { transition: none; }
   .room .leaver, .room .comer { animation: none; }
+  .breathe { animation: none; }
 }
 </style>
 
@@ -878,7 +920,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
               <div class="name">Мурка спит</div>
               <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
             </div>
-            <span></span>
+            <button class="pill-btn" type="button" aria-label="Отправить в гости: Макс"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="sleeping" data-fps="1"></canvas></div>
             <div class="bottom-row">
               <span class="caption">Утром Мурка расскажет, кто скучал</span>
@@ -888,7 +930,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         </div>
         <ul>
           <li>Кот спит и не гуляет, у таймера луна, текст приглушён</li>
-          <li>Визит идёт, кнопка «В гости» ночью скрыта: передача будит партнёра</li>
+          <li>Визит идёт, передача ночью разрешена (D12)</li>
           <li>«Скучаю» работает тихо, без баннера (тихие часы)</li>
         </ul>
       </div>
@@ -1056,11 +1098,192 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <tr><td>2. Таймер без секунд</td><td>«2:14» вместо «2:14:07». Предлагаю шрифт-таймер PPTimer на основе Tiny5 с правилом calt, которое прячет «:SS», как уже сделано для прогулки. Запасной вариант — «2:14:07»</td><td><code>Text(timerInterval:)</code> всегда показывает секунды. Они дёргают глаз и съедают ~13pt рядом с прогулкой</td></tr>
           <tr><td>3. Кнопка отправки в expanded</td><td>Пилюля «В гости» в верхнем правом регионе вместо шкал</td><td>Внизу максимум два ряда, а четыре кнопки + подпись в один ряд не помещаются</td></tr>
           <tr><td>4. Остров у партнёра</td><td>Нет. У того, у кого нет Мурки, — виджеты, в том числе на экране блокировки</td><td>D1: Live Activity = визит. Вторая активность ради «Скучаю» сломает правило одного события</td></tr>
-          <tr><td>5. Передача ночью</td><td>Кнопка «В гости» в острове с 23:00 до 7:00 скрыта, в приложении — с подтверждением «Макс спит. Отправить утром?»</td><td>Push-to-start с alert будит партнёра, а тихие часы запрещают баннеры. В docs не описано, нужно решение creation-manager</td></tr>
+          <tr><td>5. Передача ночью</td><td>Разрешена без подтверждения (D12). Кнопка «В гости» видна и ночью</td><td>Решение пользователя. Тихие часы глушат баннер, так что партнёра это не будит</td></tr>
           <tr><td>6. Финальный кадр</td><td>«Мурка идёт в гости: Макс», кот у правого края, полупрозрачный</td><td>Движение в Live Activity невозможно, поэтому только поза и позиция</td></tr>
         </tbody>
       </table>
     </div>
+  </section>
+
+  <section aria-labelledby="s-sleep">
+    <div class="section-head">
+      <h2 id="s-sleep">Сон</h2>
+      <p class="muted">Одно расписание на пару, по умолчанию 23:00–7:00 (D11). Менять может любой из двоих, второй видит изменение. Время «по часам»: у каждого партнёра оно действует по его местным часам, поэтому часовых поясов в интерфейсе нет. Во сне питомец спит и тихо дышит, «Скучаю» копятся до утра, передача в гости разрешена (D12). Кнопок «уложить» и «разбудить» нет.</p>
+    </div>
+
+    <h3 class="sub">Где меняется</h3>
+    <div class="screens">
+      <div class="screen-wrap">
+        <div class="device settings">
+          <div class="nav-title">Настройки</div>
+          <p class="form-head">Питомец</p>
+          <div class="form-group">
+            <div class="form-row"><span>Имя</span><span class="muted">Мурка</span></div>
+            <div class="form-row"><span>Кто</span><span class="muted">Котик</span></div>
+          </div>
+          <p class="form-head">Сон</p>
+          <div class="form-group">
+            <div class="form-row"><span>Засыпает</span><span class="time-pill">23:00</span></div>
+            <div class="form-row"><span>Просыпается</span><span class="time-pill">7:00</span></div>
+          </div>
+          <p class="form-foot">Расписание общее: Макс увидит изменение. Ночью Мурка спит, а «Скучаю» ждут утра.</p>
+          <p class="form-head">Пара</p>
+          <div class="form-group">
+            <div class="form-row"><span>Ты</span><span class="muted">Аня</span></div>
+            <div class="form-row"><span>Партнёр</span><span class="muted">Макс</span></div>
+          </div>
+        </div>
+        <p class="label">Настройки → Сон</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device sheet-host">
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <h3>Когда Мурке спать</h3>
+            <div class="wheels">
+              <div class="wheel"><span class="wl">Засыпает</span><i>22:00</i><i>22:30</i><b>23:00</b><i>23:30</i><i>0:00</i></div>
+              <div class="wheel"><span class="wl">Просыпается</span><i>6:00</i><i>6:30</i><b>7:00</b><i>7:30</i><i>8:00</i></div>
+            </div>
+            <div class="sleep-preview">
+              <canvas class="px" width="12" height="12" data-sp="cat" data-mood="sleeping" data-fps="1"></canvas>
+              <div><b>Мурка будет спать с 23:00 до 7:00</b><span class="muted">8 часов · у вас обоих по своим часам</span></div>
+            </div>
+            <div class="presets"><span>22:00–6:00</span><span class="on">23:00–7:00</span><span>0:00–8:00</span></div>
+            <button class="btn" type="button">Сохранить</button>
+            <p class="muted" style="font-size:13px;text-align:center">Макс увидит новое время</p>
+          </div>
+        </div>
+        <p class="label">Выбор времени (лист)</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div>
+              <h3>Мурка</h3>
+              <p style="font-size:14px">у тебя ещё <b class="visit-left" data-left="8040">2:14</b></p>
+            </div>
+            <span class="gear" aria-hidden="true">⚙</span>
+          </div>
+          <div class="card room">
+            <div class="floor"></div>
+            <div class="walker"><canvas class="px" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="2" data-walk="1"></canvas></div>
+          </div>
+          <div class="visit-bar"><i style="width:44%"></i></div>
+          <button class="sleep-chip" type="button"><svg width="12" height="12"><use href="#i-moon"/></svg>Сон 23:00–7:00</button>
+          <div class="home-actions">
+            <button class="btn secondary" type="button"><svg><use href="#i-feed"/></svg>Покормить</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-pet"/></svg>Погладить</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-heart"/></svg>Скучаю</button>
+          </div>
+        </div>
+        <p class="label">Быстрый доступ с главного</p>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Главное место — Настройки → «Сон».</b> Две строки «Засыпает» и «Просыпается» открывают один лист с двумя колёсами (шаг 15 минут), превью и тремя быстрыми вариантами. Время меняется только по «Сохранить», чтобы партнёр не получал изменение на каждый поворот колеса.</li>
+      <li><b>Быстрый доступ.</b> На главном экране под полоской визита скромный чип «Сон 23:00–7:00» с луной, он открывает тот же лист. Предлагаю показывать чип только вечером (с 20:00 до сна) и утром (час после пробуждения), а днём не занимать место.</li>
+      <li><b>Превью.</b> «Мурка будет спать с 23:00 до 7:00 · 8 часов». Если время пересекает полночь, считаем через полночь, без «следующего дня».</li>
+      <li><b>Границы (предложение, нужно решение creation-manager).</b> Сон от 4 до 12 часов. При выборе за пределами превью становится красным: «Слишком коротко: минимум 4 часа», «Сохранить» неактивна.</li>
+    </ul>
+
+    <h3 class="sub">Как партнёр узнаёт об изменении</h3>
+    <div class="stage-grid wide">
+      <div class="stage">
+        <p class="label">Главный экран у Макса</p>
+        <div class="view" style="background:var(--paper)">
+          <div class="change-banner">
+            <svg width="16" height="16"><use href="#i-moon"/></svg>
+            <div><b>Аня меняет время сна</b><span>Теперь Мурка спит с 22:30 до 7:30</span></div>
+            <button type="button" aria-label="Скрыть">×</button>
+          </div>
+        </div>
+        <ul>
+          <li>Плашка над комнатой до первого закрытия или до наступления нового сна</li>
+          <li>Тексты в настоящем времени (D10): «Аня меняет», а не «Аня поменяла»</li>
+          <li>Отдельного пуша нет: изменение не срочное, его видно при следующем открытии и в острове</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Развёрнутый остров (если Мурка у Макса)</p>
+        <div class="view">
+          <div class="island island-expanded visit">
+            <div>
+              <div class="name">Мурка</div>
+              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+            </div>
+            <button class="pill-btn" type="button" aria-label="Отправить в гости: Аня"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
+            <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="idle" data-fps="1"></canvas></div>
+            <div class="bottom-row">
+              <span class="caption">Сон теперь 22:30–7:30</span>
+              <button class="round-btn sm" type="button" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
+              <button class="round-btn sm" type="button" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
+              <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Подпись в строке под питомцем, тихое обновление без alert, держится 10 минут, как реакция</li>
+          <li>Короче, чем в приложении: «Сон теперь 22:30–7:30» помещается рядом с тремя кнопками</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">Засыпает и просыпается</h3>
+    <div class="stage-grid wide">
+      <div class="stage">
+        <p class="label">За 30 минут до сна</p>
+        <div class="view" style="background:var(--paper);display:grid;gap:10px">
+          <div class="card room dusk" style="width:100%">
+            <div class="floor"></div>
+            <div style="position:absolute;bottom:8px;left:calc(50% - 32px)"><canvas class="px" width="12" height="12" style="width:64px;height:64px" data-sp="cat" data-mood="idle" data-fps="1"></canvas></div>
+          </div>
+          <p class="muted" style="font-size:14px;text-align:center">Мурка засыпает в 23:00</p>
+        </div>
+        <ul>
+          <li>Комната плавно темнеет, кот перестаёт гулять и садится в центр</li>
+          <li>Подпись вместо обычной строки о питомце, таймер визита не меняется</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Сон</p>
+        <div class="view" style="background:var(--paper);display:grid;gap:10px">
+          <div class="card room night-room" style="width:100%">
+            <div class="floor"></div>
+            <div style="position:absolute;bottom:8px;left:calc(50% - 32px)" class="breathe"><canvas class="px" width="12" height="12" style="width:64px;height:64px" data-sp="cat" data-mood="sleeping" data-fps="1"></canvas></div>
+            <span class="zz">z Z</span>
+          </div>
+          <p class="muted" style="font-size:14px;text-align:center">Мурка спит до 7:00 · «Скучаю» дождутся утра</p>
+        </div>
+        <ul>
+          <li>Тёмная комната, тихое дыхание: спрайт мягко поднимается на 1 пиксель раз в 2 секунды</li>
+          <li>Кнопки работают, «Скучаю» уходит тихо и копится у партнёра</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Утро</p>
+        <div class="view" style="background:var(--paper);display:grid;gap:10px">
+          <div class="morning-card">
+            <canvas class="px" width="12" height="12" data-sp="cat" data-mood="happy" data-fps="2"></canvas>
+            <div><b>Доброе утро!</b><span>За ночь: Макс скучает ×2</span></div>
+            <button type="button" aria-label="Скрыть">×</button>
+          </div>
+          <p class="muted" style="font-size:14px;text-align:center">В острове: «Утро! За ночь: Макс скучает ×2»</p>
+        </div>
+        <ul>
+          <li>Сводка за ночь — карточка над комнатой до закрытия или до полудня</li>
+          <li>Если за ночь ничего не было, карточки нет: просто проснувшийся счастливый кот</li>
+        </ul>
+      </div>
+    </div>
+
+    <h3 class="sub">Онбординг: не нужен</h3>
+    <ul class="notes">
+      <li><b>Решение: отдельного шага в онбординге нет.</b> Значение по умолчанию 23:00–7:00 подходит большинству, а онбординг должен укладываться в 60 секунд (onboarding.md). Лишний экран с часами отнимет время до первого питомца в острове.</li>
+      <li>Вместо шага — подсказка в первый вечер: в 20:00 на главном экране появляется чип «Сон 23:00–7:00» с подписью «Можно поменять». После первого открытия листа подпись исчезает.</li>
+    </ul>
   </section>
 
   <section aria-labelledby="s-color">
