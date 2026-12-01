@@ -205,16 +205,14 @@ struct PetWidgetView: View {
         case .withMe:
             HStack(spacing: 8) {
                 PetActionButtons(size: 32, tint: Palette.ink, actions: [.missYou])
-                if !(VisitUI.holdsNightHandoff && VisitUI.isNight(entry.date, sleep: entry.pair?.sleepSchedule ?? .default)) {
-                    Button(intent: SendPetIntent()) {
-                        Image(systemName: "arrow.right")
-                            .font(.system(size: 13, weight: .bold))
-                            .frame(width: 32, height: 32)
-                            .background(Circle().fill(Palette.ink.opacity(0.14)))
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Отправить в гости: \(entry.partnerName)")
+                Button(intent: SendPetIntent()) {
+                    Image(systemName: "arrow.right")
+                        .font(.system(size: 13, weight: .bold))
+                        .frame(width: 32, height: 32)
+                        .background(Circle().fill(Palette.ink.opacity(0.14)))
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Отправить в гости: \(entry.partnerName)")
             }
         case .away:
             HStack(spacing: 8) {

@@ -6,8 +6,9 @@ final class HomeViewModel: ObservableObject {
     @Published private(set) var state: PairState
     @Published private(set) var isIslandOn: Bool
     @Published var islandError: String?
-    /// Ночью передача просит подтверждения (`VisitUI.holdsNightHandoff`).
-    @Published var isConfirmingNightSend = false
+    /// Что пользователь уже закрыл: плашку об изменении сна и утреннюю сводку (время события).
+    @Published private var dismissedSleepChangeAt: Double
+    @Published private var dismissedMorningAt: Double
 
     var onOpenSettings: (() -> Void)?
     /// Партнёр вышел из пары.
@@ -22,6 +23,8 @@ final class HomeViewModel: ObservableObject {
         self.petSync = petSync
         self.liveActivity = liveActivity
         self.isIslandOn = liveActivity.isEnabled
+        self.dismissedSleepChangeAt = UserDefaults.standard.double(forKey: Self.dismissedSleepChangeKey)
+        self.dismissedMorningAt = UserDefaults.standard.double(forKey: Self.dismissedMorningKey)
         cancellable = petSync.statePublisher
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
@@ -128,7 +131,7 @@ final class HomeViewModel: ObservableObject {
             return "\(caption) · \(Self.relative.localizedString(for: at, relativeTo: now))"
         }
         switch pet.mood {
-        case .sleeping: return "\(pet.name) спит до утра"
+        case .sleeping: return "\(pet.name) спит до \(SleepSchedule.clock(sleepSchedule.endMinutes)) · «Скучаю» дождутся утра"
         case .sad: return "Давно тихо. Одно «Скучаю», и \(pet.name) сразу оживится"
         default: return lastEventText
         }
@@ -149,22 +152,93 @@ final class HomeViewModel: ObservableObject {
     var primaryAction: PetAction? { canPerformActions && !isPetWithMe ? .missYou : nil }
 
     var sendTitle: String { "Отправить в гости: \(partnerName)" }
-    var nightConfirmTitle: String { "\(partnerName) спит" }
-    var nightConfirmMessage: String { "\(pet.name) придёт с уведомлением и разбудит. Можно отправить утром." }
 
-    /// Кнопка «Отправить в гости». Ночью сначала спрашиваем.
-    func sendTapped(now: Date = .now) {
-        if VisitUI.holdsNightHandoff && isNight(now: now) {
-            isConfirmingNightSend = true
-        } else {
-            sendToPartner()
-        }
-    }
-
-    func confirmNightSend() {
-        isConfirmingNightSend = false
+    /// Кнопка «Отправить в гости». Ночью тоже без подтверждения (D12): тихие часы глушат баннер.
+    func sendTapped() {
         sendToPartner()
     }
+
+    // MARK: Сон: засыпание, утро, изменение расписания (лукбук, раздел «Сон»)
+
+    /// Сколько минут до начала сна по местным часам (0..<1440).
+    private func minutesUntilSleep(now: Date) -> Int {
+        (sleepSchedule.startMinutes - Self.minuteOfDay(now) + SleepSchedule.minutesPerDay) % SleepSchedule.minutesPerDay
+    }
+
+    /// Сколько минут прошло после пробуждения (0..<1440).
+    private func minutesSinceWake(now: Date) -> Int {
+        (Self.minuteOfDay(now) - sleepSchedule.endMinutes + SleepSchedule.minutesPerDay) % SleepSchedule.minutesPerDay
+    }
+
+    /// Насколько комната потемнела перед сном: 0 днём, 1 в момент засыпания (последние 30 минут).
+    func dusk(now: Date) -> Double {
+        guard !isNight(now: now) else { return 0 }
+        let left = minutesUntilSleep(now: now)
+        guard left <= Self.duskMinutes else { return 0 }
+        return 1 - Double(left) / Double(Self.duskMinutes)
+    }
+
+    /// «Мурка засыпает в 23:00» в последние 30 минут перед сном.
+    func fallingAsleepNote(now: Date) -> String? {
+        guard dusk(now: now) > 0 else { return nil }
+        return "\(pet.name) засыпает в \(SleepSchedule.clock(sleepSchedule.startMinutes))"
+    }
+
+    /// Чип «Сон 23:00–7:00» нужен вечером (3 часа до сна), ночью и в первый час после пробуждения.
+    func showsSleepChip(now: Date) -> Bool {
+        guard canPerformActions else { return false }
+        return isNight(now: now) || minutesUntilSleep(now: now) <= 3 * 60 || minutesSinceWake(now: now) < 60
+    }
+
+    var sleepChipText: String { "Сон \(sleepSchedule.text)" }
+
+    /// Плашка «Аня меняет время сна: 22:30–7:30», пока её не закрыли.
+    var visibleSleepChange: String? {
+        guard let change = partnerSleepChange,
+              change.at.timeIntervalSince1970 > dismissedSleepChangeAt else { return nil }
+        return sleepChangeNote
+    }
+
+    func dismissSleepChange() {
+        guard let change = partnerSleepChange else { return }
+        dismissedSleepChangeAt = change.at.timeIntervalSince1970
+        UserDefaults.standard.set(dismissedSleepChangeAt, forKey: Self.dismissedSleepChangeKey)
+    }
+
+    /// Утренняя сводка «За ночь: Макс скучает ×2» в первые 4 часа после пробуждения.
+    /// Показываем, только если партнёр скучал во время прошедшего сна (D12: «Скучаю» копятся до утра).
+    func morningSummary(now: Date) -> String? {
+        guard !isNight(now: now), minutesSinceWake(now: now) < Self.morningMinutes,
+              let night = lastNight(before: now),
+              let at = partnerMissYouAt, night.contains(at),
+              at.timeIntervalSince1970 > dismissedMorningAt else { return nil }
+        let count = pet.lastEvent.flatMap { $0.action == .missYou && $0.by == .partner ? $0.count : nil } ?? 1
+        return "За ночь: \(partnerName) скучает" + (count > 1 ? " ×\(count)" : "")
+    }
+
+    func dismissMorningSummary() {
+        guard let at = partnerMissYouAt else { return }
+        dismissedMorningAt = at.timeIntervalSince1970
+        UserDefaults.standard.set(dismissedMorningAt, forKey: Self.dismissedMorningKey)
+    }
+
+    /// Интервал последнего закончившегося сна.
+    private func lastNight(before now: Date) -> ClosedRange<Date>? {
+        var end = SleepSchedule.date(forMinutes: sleepSchedule.endMinutes, on: now)
+        if end > now { end = end.addingTimeInterval(-24 * 3600) }
+        let start = end.addingTimeInterval(-Double(sleepSchedule.durationMinutes) * 60)
+        return start...end
+    }
+
+    private static func minuteOfDay(_ date: Date, calendar: Calendar = .current) -> Int {
+        let parts = calendar.dateComponents([.hour, .minute], from: date)
+        return (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+    }
+
+    private static let duskMinutes = 30
+    private static let morningMinutes = 4 * 60
+    private static let dismissedSleepChangeKey = "home.dismissedSleepChangeAt"
+    private static let dismissedMorningKey = "home.dismissedMorningAt"
 
     private static let missYouNoteWindow: TimeInterval = 3 * 3600
     private static let sleepChangeNoteWindow: TimeInterval = 24 * 3600

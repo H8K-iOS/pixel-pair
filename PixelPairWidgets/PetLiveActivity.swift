@@ -104,8 +104,8 @@ private struct IslandLook {
 
     private var isNight: Bool { state.mood == .sleeping || state.isNight }
 
-    /// Кнопка «В гости»: не в финальном кадре и не ночью, пока действует `holdsNightHandoff`.
-    var showsSend: Bool { !isOver && !(VisitUI.holdsNightHandoff && isNight) }
+    /// Кнопка «В гости»: всегда, кроме финального кадра. Ночью передача разрешена (D12).
+    var showsSend: Bool { !isOver }
 
     /// Ночью из действий остаётся только тихое «Скучаю».
     var actions: [PetAction] { isNight ? [.missYou] : PetAction.allCases }

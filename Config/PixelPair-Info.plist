@@ -6,6 +6,7 @@
 	<array>
 		<string>Tiny5-Regular.ttf</string>
 		<string>Tiny5-Bold.ttf</string>
+		<string>Handjet-Medium.ttf</string>
 	</array>
 	<key>NSSupportsLiveActivities</key>
 	<true/>

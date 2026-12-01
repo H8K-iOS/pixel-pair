@@ -23,13 +23,15 @@ enum Typo {
     static func display(_ size: CGFloat, relativeTo style: Font.TextStyle = .title) -> Font {
         .custom(TextFonts.bold, size: size, relativeTo: style)
     }
-    static let body = Font.custom(TextFonts.regular, size: 17, relativeTo: .body)
+    /// Обычный текст — Handjet. Он узкий, поэтому кегль крупнее, чем у Tiny5, а ширина строки та же.
+    static let body = Font.custom(TextFonts.text, size: 20, relativeTo: .body)
     static let bodyBold = Font.custom(TextFonts.bold, size: 17, relativeTo: .body)
-    /// Подписи. 14pt, а не 13: у пиксельного шрифта мельче глаз и прописные.
-    static let caption = Font.custom(TextFonts.regular, size: 14, relativeTo: .footnote)
+    /// Подписи.
+    static let caption = Font.custom(TextFonts.text, size: 17, relativeTo: .footnote)
     static let captionBold = Font.custom(TextFonts.bold, size: 14, relativeTo: .footnote)
-    /// Мелкий текст в острове и на экране блокировки. Меньше 13pt Tiny5 уже не читается.
-    static let small = Font.custom(TextFonts.regular, size: 13, relativeTo: .caption2)
+    /// Мелкий текст в острове и на экране блокировки.
+    static let small = Font.custom(TextFonts.text, size: 16, relativeTo: .caption2)
+    /// Жирные варианты подписей остаются на Tiny5: это пиксельные акценты (чипы, кнопки, таймеры).
     static let smallBold = Font.custom(TextFonts.bold, size: 13, relativeTo: .caption2)
     /// Код пары: крупно на экране соединения.
     static let code = Font.system(.title, design: .monospaced).weight(.bold)

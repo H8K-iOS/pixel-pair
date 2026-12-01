@@ -8,7 +8,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 
 ## Источники истины
 - Токены: `Shared/DesignSystem/Tokens.swift` (`Palette`, `Typo`, `Space`, `Radius`, `PixelMeter`).
-- Текстовый шрифт: `Shared/Fonts/Tiny5-Regular.ttf` и `Tiny5-Bold.ttf` (OFL), регистрация в `Shared/DesignSystem/TextFonts.swift` и `UIAppFonts` обоих Info.plist. Пересборка начертаний: `Tools/make_text_fonts.py`.
+- Текстовые шрифты: `Shared/Fonts/Tiny5-Regular.ttf`, `Tiny5-Bold.ttf` и `Handjet-Medium.ttf` (OFL), регистрация в `Shared/DesignSystem/TextFonts.swift` и `UIAppFonts` обоих Info.plist. Пересборка начертаний: `Tools/make_text_fonts.py`.
 - Компоненты: `PixelPair/DesignSystem/Components.swift` (`PixelButtonStyle`, `ppCard()`, `MoodChip`, `AnimatedPetView`).
 - Спрайты: `Shared/Sprites/SpriteLibrary.swift`, сетки 12×12. Символы: `o` контур · `b` тело · `s` тень · `w` живот · `p` щёчки/рот · `e` глаз · `t` слеза · `.` прозрачно. Спрайт = голова вида (7 строк, верхняя обычно пустая) + общее туловище (5 строк) + оверлей вида поверх туловища (если есть) + оверлей лица (`_` значит «не менять»).
 - Лукбук: `lookbook.html`. Он повторяет токены и данные спрайтов. **Меняешь спрайт или токен — меняй в обоих местах.**
@@ -16,7 +16,7 @@ tools: Read, Grep, Glob, Edit, Write, Bash
 ## Правила
 - Цвет только через токены. Новый цвет сначала добавь в `Palette` со светлым и тёмным значением.
 - `heart` (коралловый) только для любви и главного действия на экране.
-- Весь текст — пиксельный Tiny5 через токены `Typo` (`display`, `body`, `bodyBold`, `caption`, `captionBold`, `small`, `smallBold`). Мельче 13pt не набирай: пиксельный шрифт перестаёт читаться. Исключение — код пары: `Typo.code` и `codeInline`, системный моноширинный (в пиксельном шрифте путаются 0/O и 8/B). Шрифт не задавай мимо `Typo`, кроме SF Symbols и шрифтов-спрайтов `PPSprite-*`.
+- Шрифты только через токены `Typo`. Tiny5 — заголовки, имена, кнопки и всё жирное (`display`, `bodyBold`, `captionBold`, `smallBold`). Handjet — обычный текст и подписи (`body` 20pt, `caption` 17pt, `small` 16pt): он узкий, поэтому кегль крупнее. Исключение — код пары: `Typo.code` и `codeInline`, системный моноширинный (в пиксельном шрифте путаются 0/O и 8/B). Шрифт не задавай мимо `Typo`, кроме SF Symbols и шрифтов-спрайтов `PPSprite-*`, `PPWalk-*`, `PPTimer`.
 - Пиксели должны оставаться чёткими: спрайт рисуется через `PetSpriteView` и Path, без растровых картинок с интерполяцией.
 - Dynamic Island: compact-зоны высотой около 36pt, справа и слева от камеры. Питомец там 22pt, в развёрнутом виде до ~40pt. Анимация в острове ~1 кадр/с или переход при обновлении, рисуй под это.
 - Доступность: контраст текста не ниже 4.5:1, тач-зоны от 44pt, `accessibilityLabel` у иконок-кнопок, поддержка Dynamic Type там, где есть текст.

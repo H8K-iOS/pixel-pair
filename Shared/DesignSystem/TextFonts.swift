@@ -1,7 +1,9 @@
 import CoreText
 import UIKit
 
-/// Текстовый пиксельный шрифт Tiny5 (Shared/Fonts, лицензия OFL, файл Tiny5-OFL.txt).
+/// Пиксельные шрифты интерфейса (Shared/Fonts, лицензия OFL, файлы *-OFL.txt):
+/// - Tiny5 — заголовки, имена, кнопки и жирные подписи;
+/// - Handjet — обычный текст, подписи и мелкий текст: буквы выше, читается легче.
 /// Статические начертания собирает Tools/make_text_fonts.py.
 ///
 /// Основной путь регистрации — `UIAppFonts` в Info.plist обоих таргетов.
@@ -9,6 +11,8 @@ import UIKit
 enum TextFonts {
     static let regular = "Tiny5-Regular"
     static let bold = "Tiny5-Bold"
+    /// Шрифт обычного текста.
+    static let text = "Handjet-Medium"
 
     /// Вызывать на старте приложения и виджетов. Повторные вызовы ничего не делают.
     static func registerIfNeeded() {
@@ -16,16 +20,17 @@ enum TextFonts {
     }
 
     static let isReady: Bool = {
-        if UIFont(name: regular, size: 12) != nil, UIFont(name: bold, size: 12) != nil { return true }
+        let names = [regular, bold, text]
+        if names.allSatisfy({ UIFont(name: $0, size: 12) != nil }) { return true }
         let bundle = Bundle.main
-        for name in [regular, bold] {
+        for name in names where UIFont(name: name, size: 12) == nil {
             let url = bundle.url(forResource: name, withExtension: "ttf")
                 ?? bundle.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
             if let url {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
             }
         }
-        return UIFont(name: regular, size: 12) != nil
+        return names.allSatisfy { UIFont(name: $0, size: 12) != nil }
     }()
 
     /// Шрифт для UIKit (навбар) с поддержкой Dynamic Type.
