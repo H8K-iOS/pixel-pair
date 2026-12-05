@@ -54,12 +54,14 @@ struct PairState: Codable, Hashable, Sendable {
     var wardrobe: Wardrobe = Wardrobe()
     /// Общий стрик пары (D15).
     var streak: StreakState = StreakState()
+    /// Последняя смена облика (вид или одежда) — для тихой подписи у партнёра.
+    var lastLookChange: LookChange?
 
     var isPetWithMe: Bool { visit?.host == .me }
 
     enum CodingKeys: String, CodingKey {
         case pairId, status, myName, partnerName, inviteCode, pet, visit, rev, sleepSchedule, lastSleepChange
-        case wardrobe, streak
+        case wardrobe, streak, lastLookChange
     }
 }
 
@@ -78,7 +80,8 @@ extension PairState {
                   sleepSchedule: try c.decodeIfPresent(SleepSchedule.self, forKey: .sleepSchedule) ?? .default,
                   lastSleepChange: try c.decodeIfPresent(SleepScheduleChange.self, forKey: .lastSleepChange),
                   wardrobe: try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe(),
-                  streak: try c.decodeIfPresent(StreakState.self, forKey: .streak) ?? StreakState())
+                  streak: try c.decodeIfPresent(StreakState.self, forKey: .streak) ?? StreakState(),
+                  lastLookChange: try? c.decodeIfPresent(LookChange.self, forKey: .lastLookChange))
     }
 }
 
@@ -94,8 +97,10 @@ struct SyncEvent: Codable, Hashable, Sendable, Identifiable {
         case setSleepSchedule(SleepSchedule)
         /// Передать эмоцию партнёру через питомца (D13).
         case sendEmotion(PetEmotion)
-        /// Надеть или снять вещи (D14).
+        /// Надеть или снять вещи (D14). Уходит итоговое состояние при выходе из гардероба (D18).
         case setOutfit(Outfit)
+        /// Сменить вид питомца (D18): имя, одежда и ниточка сохраняются.
+        case setSpecies(PetSpecies)
         /// Забрать подарок за веху стрика (D15).
         case claimReward(milestone: Int, accessory: AccessoryID)
     }

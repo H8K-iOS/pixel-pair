@@ -108,7 +108,7 @@ export async function createPair(
       createdAt: ts,
       sleepSchedule: { ...DEFAULT_SLEEP },
       wardrobe: { unlocked: [] },
-      streak: newStreak(timeZone),
+      streak: { ...newStreak(), timeZones: { [uid]: timeZone } },
     };
     const invite: InviteDoc = {
       pairId: pairRef.id,
@@ -128,7 +128,7 @@ export async function createPair(
 export async function joinPair(
   db: Firestore,
   callerUid: string | undefined,
-  data: { code?: unknown; myName?: unknown },
+  data: { code?: unknown; myName?: unknown; timeZone?: unknown },
   now: Date = new Date(),
   durationMs: number = VISIT_MS,
 ): Promise<{ pairId: string }> {
@@ -184,7 +184,9 @@ export async function joinPair(
     if (pair.members.length >= 2 || pair.status !== "waiting") fail("pair-full");
 
     const visit = newVisit(uid, "first", now, `first-${Math.trunc(now.getTime() / 1000)}`, durationMs);
+    const joinerZone = validTimeZone(data.timeZone);
     tx.update(pairRef, {
+      ...(joinerZone && pair.streak ? { [`streak.timeZones.${uid}`]: joinerZone } : {}),
       members: [pair.members[0], uid],
       [`names.${uid}`]: myName,
       status: "active",

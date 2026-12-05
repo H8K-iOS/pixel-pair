@@ -34,29 +34,58 @@ struct AccessoryID: RawRepresentable, Codable, Hashable, Sendable, Identifiable 
 }
 
 struct AccessoryInfo: Hashable, Sendable, Identifiable {
+    enum Access: Hashable, Sendable {
+        /// Открыта сразу у всех пар.
+        case starter
+        /// Выбирается подарком за вехи ниточки (3, 7, 14, 30, 50).
+        case milestone
+        /// Только за конкретную веху (корона — 100 дней).
+        case exactMilestone(Int)
+    }
+
     let id: AccessoryID
     let slot: AccessorySlot
     let title: String
+    /// «шарф» — для подписи «Аня надевает шарф».
+    let titleLower: String
+    let access: Access
     /// Для каких видов нарисован спрайт. Пустое множество — для всех.
     let species: Set<PetSpecies>
+    /// Кадры вещи есть в `SpriteLibrary` и шрифтах острова.
+    let hasArt: Bool
 
     func fits(_ species: PetSpecies) -> Bool { self.species.isEmpty || self.species.contains(species) }
 }
 
-/// Каталог вещей. Список предварительный: финальный задают creation-manager и ui-designer.
-/// Добавляя вещь, добавь её сетку в `SpriteLibrary`, `lookbook.html`, шрифты (`Tools/make_accessory_fonts.py`)
-/// и id в `ACCESSORIES` на сервере (server/functions/src/model.ts).
+/// Каталог вещей по `docs/wardrobe.md`. Добавляя вещь, добавь её сетку в `SpriteLibrary`, `lookbook.html`,
+/// шрифты (`Tools/make_accessory_fonts.py`) и id в `ACCESSORIES` на сервере (server/functions/src/model.ts).
 enum AccessoryCatalog {
     static let all: [AccessoryInfo] = [
-        AccessoryInfo(id: AccessoryID(rawValue: "bow"), slot: .head, title: "Бантик", species: []),
-        AccessoryInfo(id: AccessoryID(rawValue: "beanie"), slot: .head, title: "Шапочка", species: []),
-        AccessoryInfo(id: AccessoryID(rawValue: "glasses"), slot: .head, title: "Очки", species: []),
-        AccessoryInfo(id: AccessoryID(rawValue: "scarf"), slot: .neck, title: "Шарф", species: []),
-        AccessoryInfo(id: AccessoryID(rawValue: "bell"), slot: .neck, title: "Колокольчик", species: []),
+        item("bow", .head, "Бантик", "бантик", .starter),
+        item("flower", .head, "Цветочек", "цветочек", .starter),
+        item("scarf", .neck, "Шарф", "шарф", .starter),
+        item("beanie", .head, "Шапочка", "шапочку", .milestone),
+        item("glasses", .head, "Очки", "очки", .milestone),
+        item("partyHat", .head, "Колпак", "колпак", .milestone),
+        item("bowtie", .neck, "Бабочка", "бабочку", .milestone),
+        item("bandana", .neck, "Бандана", "бандану", .milestone),
+        item("crown", .head, "Корона", "корону", .exactMilestone(100)),
     ]
 
     static func info(for id: AccessoryID) -> AccessoryInfo? {
         all.first { $0.id == id }
+    }
+
+    /// Открыты сразу: в `Wardrobe` их хранить не нужно.
+    static var starterIDs: [AccessoryID] { all.filter { $0.access == .starter }.map(\.id) }
+
+    /// Вещи для подарков за обычные вехи, в порядке выдачи.
+    static var milestonePool: [AccessoryID] { all.filter { $0.access == .milestone }.map(\.id) }
+
+    private static func item(_ id: String, _ slot: AccessorySlot, _ title: String, _ lower: String,
+                             _ access: AccessoryInfo.Access) -> AccessoryInfo {
+        AccessoryInfo(id: AccessoryID(rawValue: id), slot: slot, title: title, titleLower: lower,
+                      access: access, species: [], hasArt: false)
     }
 }
 
@@ -91,10 +120,13 @@ struct Outfit: Codable, Hashable, Sendable {
 }
 
 /// Открытые вещи пары: общие для обоих, полученное остаётся навсегда (D15).
+/// Стартовые вещи (`AccessoryCatalog.starterIDs`) открыты всегда и здесь не хранятся.
 struct Wardrobe: Codable, Hashable, Sendable {
     var unlocked: [AccessoryID] = []
 
-    func contains(_ id: AccessoryID) -> Bool { unlocked.contains(id) }
+    func contains(_ id: AccessoryID) -> Bool {
+        unlocked.contains(id) || AccessoryCatalog.starterIDs.contains(id)
+    }
 
     mutating func unlock(_ id: AccessoryID) {
         if !unlocked.contains(id) { unlocked.append(id) }

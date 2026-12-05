@@ -33,7 +33,7 @@ describe("пара: создать и присоединиться", () => {
     expect(p.visit?.reason).toBe("first");
     expect(p.visit!.endsAt.toMillis() - p.visit!.startedAt.toMillis()).toBe(4 * 3600 * 1000);
     expect(p.inviteCode).toBeUndefined();
-    expect(p.streak).toMatchObject({ count: 0, freezes: 1, timeZone: "UTC" });
+    expect(p.streak).toMatchObject({ count: 0, freezes: 1, timeZones: { anya: "UTC" } });
     expect(p.wardrobe).toEqual({ unlocked: [] });
     expect((await db.collection("invites").doc(code).get()).exists).toBe(false);
     expect((await db.collection("users").doc("max").get()).data()).toMatchObject({ pairId, name: "Макс" });

@@ -123,8 +123,13 @@ struct Pet: Codable, Hashable, Identifiable, Sendable {
     /// Когда партнёр последний раз прислал «Скучаю» («Макс скучает · 12 мин назад»).
     /// Отдельно от `lastEvent`: следующая еда или ласка его не затирают.
     var partnerMissYouAt: Date?
-    /// Эмоция, которую сейчас показывает питомец (D13). `nil`, если нет.
+    /// Полученная от партнёра (или отправленная мной) эмоция (D13). `nil`, если нет.
     var activeEmotion: EmotionEvent?
+    /// Своя эмоция питомца: радость встречи, «Ого» (`docs/emotions.md`).
+    var ownEmotion: EmotionEvent?
+    /// Последние жесты каждого: от них считается «радость встречи» (≥ 12 ч без жестов от партнёра).
+    var myGestureAt: Date?
+    var partnerGestureAt: Date?
     /// Что надето (D14). `nil` — ничего; хранится необязательным, чтобы старые данные читались.
     var outfit: Outfit?
     var updatedAt: Date = .now

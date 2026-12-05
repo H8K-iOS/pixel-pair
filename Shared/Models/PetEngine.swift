@@ -85,10 +85,13 @@ enum PetEngine {
     /// Порядок: реакция на действие → ночь → тишина → любовь.
     static func resolvedMood(_ pet: Pet, now: Date, sleep: SleepSchedule = .default,
                              calendar: Calendar = .current) -> PetMood {
-        // Эмоция от партнёра (D13) показывается, пока действует, если после неё не было нового действия.
-        if let emotion = pet.activeEmotion, emotion.isActive(at: now), let info = emotion.emotion.info,
-           pet.lastEvent.map({ $0.at <= emotion.at || !isReactionActive($0, now: now) }) ?? true {
-            return info.mood
+        // Сон важнее всего (D12): ночью эмоции копятся.
+        if isNight(now, sleep: sleep, calendar: calendar) { return .sleeping }
+        // Полученная эмоция > своя эмоция > реакция на действие > базовое настроение (`emotions.md`).
+        // Пока у эмоции нет своих кадров, она рисуется настроением `fallbackMood`.
+        if let emotion = displayedEmotion(pet, now: now, sleep: sleep, calendar: calendar),
+           let info = emotion.emotion.info {
+            return info.fallbackMood
         }
         if let event = pet.lastEvent, isReactionActive(event, now: now) {
             switch event.action {
@@ -97,7 +100,6 @@ enum PetEngine {
             case .missYou: return .missing
             }
         }
-        if isNight(now, sleep: sleep, calendar: calendar) { return .sleeping }
         if let last = pet.lastInteractionAt, now.timeIntervalSince(last) >= silenceThreshold { return .sad }
         return pet.love > happyLove ? .happy : .idle
     }
@@ -118,7 +120,10 @@ enum PetEngine {
         if let emotion = result.pet.activeEmotion, now >= emotion.until {
             result.pet.activeEmotion = nil
         }
-        result.streak = settleStreak(result.streak, now: now)
+        if let emotion = result.pet.ownEmotion, now >= emotion.until {
+            result.pet.ownEmotion = nil
+        }
+        result.streak = settleStreak(result.streak, now: now, sleepEndMinutes: state.sleepSchedule.endMinutes)
         return result
     }
 
@@ -179,22 +184,25 @@ enum PetEngine {
         switch event.kind {
         case .action(let action):
             var result = apply(action, by: role, to: state, now: at, calendar: calendar)
-            result.streak = recordGesture(result.streak, by: role, at: at)
+            result = noteGesture(result, by: role, at: at)
+            result.pet.mood = resolvedMood(result.pet, now: at, sleep: state.sleepSchedule, calendar: calendar)
             result.rev += 1
             return result
         case .sendPet(let visitId):
             guard var result = handOff(state, by: role, expectedVisitId: visitId, now: at, duration: visitDuration)
             else { return nil }
-            result.streak = recordGesture(result.streak, by: role, at: at)
+            result = noteGesture(result, by: role, at: at, isManualHandoff: true)
             return result
         case .setSleepSchedule(let schedule):
             return setSleepSchedule(schedule, by: role, to: state, now: at, calendar: calendar)
         case .sendEmotion(let emotion):
             return sendEmotion(emotion, id: event.id, by: role, to: state, at: at, calendar: calendar)
         case .setOutfit(let outfit):
-            return setOutfit(outfit, to: state)
+            return setOutfit(outfit, by: role, to: state, at: at)
+        case .setSpecies(let species):
+            return setSpecies(species, by: role, to: state, at: at)
         case .claimReward(let milestone, let accessory):
-            return claimReward(state, milestone: milestone, accessory: accessory)
+            return claimReward(state, milestone: milestone, accessory: accessory, by: role, at: at)
         }
     }
 

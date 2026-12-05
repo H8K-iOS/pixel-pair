@@ -1,85 +1,221 @@
 import Combine
 import Foundation
 
-/// Гардероб и подарки за стрик (D14, D15). Экран рисует ui-designer, здесь только данные и действия.
+/// Гардероб (D14, D18, `docs/wardrobe.md`): вкладки «Вид», «Голова», «Шея» и подарки ниточки.
+///
+/// Всё, что выбирают на экране, сначала меняет только черновик (превью). На сервер уходит итоговое
+/// состояние при выходе с экрана (`commit()`), чтобы переодевание не слало событие на каждый тап.
 @MainActor
 final class WardrobeViewModel: ObservableObject {
+    enum Tab: String, CaseIterable, Identifiable {
+        case species, head, neck
+
+        var id: String { rawValue }
+
+        var title: String {
+            switch self {
+            case .species: return "Вид"
+            case .head: return "Голова"
+            case .neck: return "Шея"
+            }
+        }
+
+        var slot: AccessorySlot? {
+            switch self {
+            case .species: return nil
+            case .head: return .head
+            case .neck: return .neck
+            }
+        }
+    }
+
     struct Item: Identifiable, Hashable {
         let info: AccessoryInfo
         let isUnlocked: Bool
         let isWorn: Bool
-        /// Есть спрайт для вида этого питомца.
+        /// Есть спрайт для вида в превью.
         let fits: Bool
+        /// Подпись под замочком: «За 7 дней вместе».
+        let lockCaption: String?
 
         var id: AccessoryID { info.id }
     }
 
+    struct SpeciesItem: Identifiable, Hashable {
+        let info: SpeciesInfo
+        let isCurrent: Bool
+        let isPreviewed: Bool
+
+        var id: String { info.species.rawValue }
+    }
+
     @Published private(set) var state: PairState
+    @Published var tab: Tab = .species
+    /// Черновик: что видно в превью.
+    @Published private(set) var draftSpecies: PetSpecies
+    @Published private(set) var draftOutfit: Outfit
+    /// Вид, который примеряют, но ещё не подтвердили («Готово»).
+    @Published private(set) var previewSpecies: PetSpecies?
+    /// Показать подтверждение смены вида.
+    @Published var isConfirmingSpecies = false
+
+    /// Экран закрыт: координатор убирает себя из дочерних.
+    var onFinish: (() -> Void)?
 
     private let petSync: PetSyncService
     private var cancellable: AnyCancellable?
+    private var isCommitted = false
 
     init(state: PairState, petSync: PetSyncService) {
         self.state = state
         self.petSync = petSync
+        self.draftSpecies = state.pet.species
+        self.draftOutfit = state.pet.outfit ?? Outfit()
         cancellable = petSync.statePublisher
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.state = $0 }
     }
 
-    var petName: String { state.pet.name }
-    var species: PetSpecies { state.pet.species }
-    var outfit: Outfit { state.pet.outfit ?? Outfit() }
-    var canEdit: Bool { state.status == .active }
+    // MARK: Превью
 
-    /// Все вещи каталога по слотам, с отметками «открыта» и «надета».
-    func items(in slot: AccessorySlot) -> [Item] {
-        AccessoryCatalog.all.filter { $0.slot == slot }.map { info in
-            Item(info: info,
-                 isUnlocked: state.wardrobe.contains(info.id),
-                 isWorn: outfit[slot] == info.id,
-                 fits: info.fits(species))
+    var petName: String { state.pet.name }
+    var partnerName: String { state.partnerName }
+    /// Вид в превью: примеряемый или из черновика.
+    var shownSpecies: PetSpecies { previewSpecies ?? draftSpecies }
+    /// Одежда в превью (вещи, которые не подходят виду, не показываются).
+    var shownOutfit: Outfit {
+        var outfit = draftOutfit
+        for slot in AccessorySlot.allCases where outfit[slot].flatMap({ $0.info?.fits(shownSpecies) }) == false {
+            outfit[slot] = nil
+        }
+        return outfit
+    }
+    /// Текущая эмоция или настроение для превью.
+    var shownMood: PetMood { state.pet.mood }
+    var canEdit: Bool { state.status == .active }
+    var hasChanges: Bool {
+        draftSpecies != state.pet.species || shownOutfit != (state.pet.outfit ?? Outfit())
+    }
+
+    // MARK: Вид
+
+    var speciesItems: [SpeciesItem] {
+        SpeciesCatalog.all.filter(\.hasArt).map {
+            SpeciesItem(info: $0, isCurrent: $0.species == draftSpecies, isPreviewed: $0.species == previewSpecies)
         }
     }
 
-    var slots: [AccessorySlot] { AccessorySlot.allCases }
-
-    /// Надеть вещь (заменяет то, что было в её слоте).
-    func wear(_ id: AccessoryID) {
-        guard canEdit, let info = id.info else { return }
-        var next = outfit
-        next[info.slot] = id
-        petSync.setOutfit(next)
+    /// Тап по виду: примерка в превью.
+    func preview(_ species: PetSpecies) {
+        previewSpecies = species == draftSpecies ? nil : species
     }
 
-    func takeOff(_ slot: AccessorySlot) {
-        guard canEdit, outfit[slot] != nil else { return }
-        var next = outfit
-        next[slot] = nil
-        petSync.setOutfit(next)
+    /// Кнопка «Готово» под примеркой: спросить подтверждение.
+    func doneWithSpecies() {
+        guard previewSpecies != nil else { return }
+        isConfirmingSpecies = true
     }
 
-    /// Нажатие по вещи: надеть, а если уже надета — снять.
+    /// «Мурка станет пандой. Аня тоже это увидит».
+    var speciesConfirmText: String? {
+        guard let species = previewSpecies, let info = species.info else { return nil }
+        let partner = partnerName.isEmpty ? "Партнёр" : partnerName
+        return "\(petName) станет \(info.titleInstrumental). \(partner) тоже это увидит"
+    }
+
+    func confirmSpecies() {
+        guard let species = previewSpecies else { return }
+        draftSpecies = species
+        draftOutfit = shownOutfit
+        previewSpecies = nil
+        isConfirmingSpecies = false
+    }
+
+    func cancelSpecies() {
+        previewSpecies = nil
+        isConfirmingSpecies = false
+    }
+
+    // MARK: Вещи
+
+    func items(in slot: AccessorySlot) -> [Item] {
+        let streak = PetEngine.settledStreak(state)
+        let next = PetEngine.nextMilestone(streak)
+        return AccessoryCatalog.all.filter { $0.slot == slot }.map { info in
+            let unlocked = state.wardrobe.contains(info.id)
+            return Item(info: info,
+                        isUnlocked: unlocked,
+                        isWorn: draftOutfit[slot] == info.id,
+                        fits: info.fits(shownSpecies),
+                        lockCaption: unlocked ? nil : Self.lockCaption(for: info, nextMilestone: next))
+        }
+    }
+
+    /// Тап по вещи: надеть, повторный тап по надетой — снять. Меняет только превью.
     func toggle(_ item: Item) {
-        guard item.isUnlocked, item.fits else { return }
-        if item.isWorn { takeOff(item.info.slot) } else { wear(item.id) }
+        guard canEdit, item.isUnlocked, item.fits else { return }
+        draftOutfit[item.info.slot] = item.isWorn ? nil : item.id
     }
 
-    // MARK: Подарки за стрик
+    // MARK: Сохранение
 
-    var streak: StreakState { PetEngine.settleStreak(state.streak, now: .now) }
+    /// Выход с экрана: на сервер уходит итоговое состояние. Сначала вид, потом одежда:
+    /// вещи, которые не подходят новому виду, сервер снимет сам.
+    func commit() {
+        guard !isCommitted else { return }
+        isCommitted = true
+        if canEdit {
+            if draftSpecies != state.pet.species {
+                petSync.setSpecies(draftSpecies)
+            }
+            let outfit = shownOutfit
+            if outfit != (state.pet.outfit ?? Outfit()) {
+                petSync.setOutfit(outfit)
+            }
+        }
+        onFinish?()
+    }
+
+    // MARK: Подарки ниточки (D19)
+
+    var streak: StreakState { PetEngine.settledStreak(state) }
     /// Вехи, за которые можно выбрать подарок (по порядку).
-    var pendingMilestones: [Int] { PetEngine.pendingMilestones(streak) }
+    var pendingMilestones: [Int] { PetEngine.pendingMilestones(streak, wardrobe: state.wardrobe) }
     var nextMilestone: Int? { PetEngine.nextMilestone(streak) }
 
-    /// Из чего выбрать подарок: ещё не открытые вещи, подходящие этому питомцу.
-    var rewardChoices: [AccessoryInfo] {
-        AccessoryCatalog.all.filter { !state.wardrobe.contains($0.id) && $0.fits(species) }
+    /// Из чего выбрать подарок за веху (1 из 2, последняя вещь или корона).
+    func rewardChoices(for milestone: Int) -> [AccessoryInfo] {
+        PetEngine.rewardOptions(milestone: milestone, wardrobe: state.wardrobe).compactMap(\.info)
     }
 
+    /// Кто первым открыл, тот и выбирает. Если партнёр успел раньше, сервер отклонит, и придёт его выбор.
     func claim(milestone: Int, accessory: AccessoryID) {
         guard canEdit, pendingMilestones.contains(milestone) else { return }
         petSync.claimReward(milestone: milestone, accessory: accessory)
+    }
+
+    /// «Аня выбирает бабочку» — если подарок выбрал партнёр.
+    var partnerRewardNote: String? {
+        guard let reward = streak.lastReward, reward.by == .partner, let item = reward.accessory.info else { return nil }
+        return "\(partnerName) выбирает подарок: \(item.titleLower)"
+    }
+
+    static func lockCaption(for info: AccessoryInfo, nextMilestone: Int?) -> String {
+        switch info.access {
+        case .starter: return ""
+        case .exactMilestone(let days): return "За \(days) дней вместе"
+        case .milestone: return nextMilestone.map { "За \($0) \(days($0)) вместе" } ?? "Подарок ниточки"
+        }
+    }
+
+    private static func days(_ n: Int) -> String {
+        let mod100 = n % 100, mod10 = n % 10
+        if (11...14).contains(mod100) { return "дней" }
+        switch mod10 {
+        case 1: return "день"
+        case 2, 3, 4: return "дня"
+        default: return "дней"
+        }
     }
 }

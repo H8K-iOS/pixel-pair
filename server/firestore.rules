@@ -61,7 +61,7 @@ service cloud.firestore {
           && pairData(pairId).status == 'active'
           && request.resource.data.byUid == request.auth.uid
           && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'startMinutes', 'endMinutes',
-               'emotion', 'head', 'neck', 'milestone', 'accessory', 'byUid', 'clientAt'])
+               'emotion', 'head', 'neck', 'species', 'milestone', 'accessory', 'byUid', 'clientAt'])
           && request.resource.data.clientAt is timestamp
           && (
             (request.resource.data.type == 'action'
@@ -85,6 +85,9 @@ service cloud.firestore {
               && (!('head' in request.resource.data) || request.resource.data.head is string)
               && (!('neck' in request.resource.data) || request.resource.data.neck is string)
               && request.resource.data.keys().hasOnly(['type', 'head', 'neck', 'byUid', 'clientAt']))
+            || (request.resource.data.type == 'setSpecies'
+              && request.resource.data.species is string && request.resource.data.species.size() <= 32
+              && request.resource.data.keys().hasOnly(['type', 'species', 'byUid', 'clientAt']))
             || (request.resource.data.type == 'claimReward'
               && request.resource.data.milestone is int
               && request.resource.data.accessory is string

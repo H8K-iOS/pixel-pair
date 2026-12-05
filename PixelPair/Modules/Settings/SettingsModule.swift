@@ -13,16 +13,33 @@ final class SettingsViewModel: ObservableObject {
     var onOpenDebug: (() -> Void)?
 
     private let petSync: PetSyncService
+    private let repository: PetRepository
     private var cancellable: AnyCancellable?
 
-    init(state: PairState, petSync: PetSyncService, hasDebugMenu: Bool) {
+    init(state: PairState, petSync: PetSyncService, repository: PetRepository, hasDebugMenu: Bool) {
         self.state = state
         self.petSync = petSync
+        self.repository = repository
+        self.favoriteEmotions = repository.favoriteEmotions
         self.hasDebugMenu = hasDebugMenu
         cancellable = petSync.statePublisher
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.state = $0 }
+    }
+
+    // MARK: Любимые эмоции (docs/emotions.md)
+
+    /// Эмоции, которые можно выбрать любимыми.
+    var sendableEmotions: [EmotionInfo] { EmotionCatalog.sendable }
+    /// Первая — в острове и на экране блокировки, первые две — в среднем виджете.
+    @Published private(set) var favoriteEmotions: [PetEmotion]
+
+    func setFavoriteEmotions(_ emotions: [PetEmotion]) {
+        let valid = emotions.filter { $0.info?.source == .partner }
+        guard !valid.isEmpty else { return }
+        favoriteEmotions = valid
+        repository.favoriteEmotions = valid
     }
 
     // MARK: Расписание сна (D11)

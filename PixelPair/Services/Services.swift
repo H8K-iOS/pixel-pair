@@ -11,6 +11,8 @@ protocol PetRepository: AnyObject {
     func save(_ state: PairState)
     var outbox: [SyncEvent] { get set }
     var isIslandEnabled: Bool { get set }
+    /// Любимые эмоции этого телефона: остров, экран блокировки, средний виджет.
+    var favoriteEmotions: [PetEmotion] { get set }
     func reset()
 }
 
@@ -36,6 +38,14 @@ final class LocalPetRepository: PetRepository {
     var isIslandEnabled: Bool {
         get { store.isIslandEnabled }
         set { store.isIslandEnabled = newValue }
+    }
+
+    var favoriteEmotions: [PetEmotion] {
+        get { store.favoriteEmotions }
+        set {
+            store.favoriteEmotions = newValue
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 
     func reset() {
@@ -129,6 +139,8 @@ protocol PetSyncService: AnyObject {
     func sendEmotion(_ emotion: PetEmotion)
     /// Надеть или снять вещи (D14). Невозможный набор (вещь не открыта, не тот слот) игнорируется.
     func setOutfit(_ outfit: Outfit)
+    /// Сменить вид питомца (D18). Имя, одежда и ниточка сохраняются.
+    func setSpecies(_ species: PetSpecies)
     /// Забрать подарок за веху стрика: вещь открывается для пары (D15).
     func claimReward(milestone: Int, accessory: AccessoryID)
     /// Отправить накопленные события (из приложения и кнопок острова).

@@ -77,3 +77,33 @@ struct SendPetIntent: LiveActivityIntent {
         return .result()
     }
 }
+
+/// Кнопка любимой эмоции в острове, на экране блокировки и в виджете (`docs/emotions.md`).
+/// Эмоция передаётся строкой id: `PetEmotion` — каталог, а не `AppEnum`.
+struct SendEmotionIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Передать эмоцию"
+
+    @Parameter(title: "Эмоция")
+    var emotionId: String
+
+    init() {}
+
+    init(_ emotion: PetEmotion) {
+        self.emotionId = emotion.rawValue
+    }
+
+    func perform() async throws -> some IntentResult {
+        let store = SharedStore.shared
+        guard let pair = store.pairState, pair.status == .active else { return .result() }
+        let now = Date()
+        let event = SyncEvent(kind: .sendEmotion(PetEmotion(rawValue: emotionId)), at: now)
+        guard let updated = PetEngine.apply(event, by: .me, to: pair, now: now) else { return .result() }
+        store.pairState = updated
+        store.outbox.append(event)
+
+        await PetActivityController.update(with: updated, now: now)
+        WidgetCenter.shared.reloadAllTimelines()
+        await OutboxBridge.flushIfPossible()
+        return .result()
+    }
+}

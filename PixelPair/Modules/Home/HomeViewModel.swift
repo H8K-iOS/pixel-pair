@@ -120,23 +120,30 @@ final class HomeViewModel: ObservableObject {
         partnerSleepChange.map { "\(partnerName) меняет время сна: \($0.schedule.text)" }
     }
 
-    // MARK: Эмоции (D13)
+    // MARK: Эмоции (D13, docs/emotions.md)
 
-    /// Эмоции, которые можно передать (порядок кнопок).
-    var availableEmotions: [EmotionInfo] { EmotionCatalog.all }
+    /// Ряд эмоций для отправки, после «Скучаю»: Люблю, Обнимаю, Чмок, Ха-ха, Удачи.
+    var sendableEmotions: [EmotionInfo] { EmotionCatalog.sendable }
     /// Передавать эмоции можно, когда пара собрана (питомец может быть у любого из двоих).
     var canSendEmotion: Bool { canPerformActions }
 
-    /// Эмоция, которую питомец показывает сейчас.
-    func activeEmotion(now: Date = .now) -> EmotionEvent? {
-        guard let emotion = pet.activeEmotion, emotion.isActive(at: now) else { return nil }
-        return emotion
+    /// Что питомец показывает сейчас: полученная эмоция > своя (радость встречи, «Ого», «Зевает»).
+    /// Ночью `nil`: питомец спит, эмоции копятся (D12).
+    func displayedEmotion(now: Date = .now) -> EmotionEvent? {
+        PetEngine.displayedEmotion(pet, now: now, sleep: state.sleepSchedule)
     }
 
-    /// «Макс обнимает тебя» или «Мурка несёт объятие».
+    /// Подпись полученной эмоции: «Аня любит тебя», «Аня смеётся ×2». Для своих эмоций — `nil`.
     func emotionNote(now: Date = .now) -> String? {
-        guard let emotion = activeEmotion(now: now), let info = emotion.emotion.info else { return nil }
-        return info.caption(partnerName: partnerName, petName: pet.name, fromPartner: emotion.by == .partner)
+        guard let emotion = PetEngine.receivedEmotion(pet, now: now, sleep: state.sleepSchedule),
+              let info = emotion.emotion.info else { return nil }
+        return info.caption(partnerName: partnerName, count: emotion.count)
+    }
+
+    /// Последняя отправленная мной эмоция, пока она действует: кнопка показывает «Отправлено».
+    func recentSentEmotion(now: Date = .now) -> PetEmotion? {
+        guard let emotion = pet.activeEmotion, emotion.by == .me, emotion.isActive(at: now) else { return nil }
+        return emotion.emotion
     }
 
     func sendEmotion(_ emotion: PetEmotion) {
@@ -144,43 +151,61 @@ final class HomeViewModel: ObservableObject {
         petSync.sendEmotion(emotion)
     }
 
-    // MARK: Одежда (D14)
+    // MARK: Облик (D14, D18)
 
     /// Что надето на питомце.
     var outfit: Outfit { pet.outfit ?? Outfit() }
 
-    // MARK: Стрик (D15)
-
-    /// Стрик с учётом прошедших дней (пропуски уже посчитаны).
-    var streak: StreakState { PetEngine.settleStreak(state.streak, now: .now) }
-    var streakCount: Int { streak.count }
-    var streakFreezes: Int { streak.freezes }
-    /// Отметки сегодняшнего дня пары: кто уже сделал жест.
-    var streakToday: StreakDay {
-        let day = PetEngine.streakDay(.now, timeZone: streak.timeZone)
-        return streak.today?.day == day ? streak.today! : StreakDay(day: day)
+    /// Тихая подпись о смене облика партнёром за последние сутки:
+    /// «Аня надевает шарф», «Аня меняет облик: теперь панда».
+    var lookChangeNote: String? {
+        guard let change = state.lastLookChange, change.by == .partner,
+              Date.now.timeIntervalSince(change.at) < 24 * 3600 else { return nil }
+        if let species = change.species {
+            return "\(partnerName) меняет облик: теперь \(species.info?.titleLower ?? species.title)"
+        }
+        if let added = change.added?.info {
+            return "\(partnerName) надевает \(added.titleLower)"
+        }
+        return nil
     }
-    /// Сегодня уже засчитано (жест сделали оба).
-    var isStreakCountedToday: Bool { streakToday.isComplete }
-    /// Следующая веха и сколько до неё дней.
+
+    // MARK: Ниточка (D15, docs/streaks.md)
+
+    /// Ниточка с подведёнными итогами прошедших дней.
+    var streak: StreakState { PetEngine.settledStreak(state) }
+    /// «12 дней» на главном экране.
+    var streakCount: Int { streak.count }
+    var streakBest: Int { streak.best }
+    /// Выходные Мурки в запасе (0–2).
+    var streakFreezes: Int { streak.freezes }
+    /// Общая строка без указания, кто сделал жест (`streaks.md`).
+    var isStreakCountedToday: Bool {
+        PetEngine.isCountedToday(streak, now: .now, sleepEndMinutes: state.sleepSchedule.endMinutes)
+    }
+    var streakTodayText: String { isStreakCountedToday ? "Сегодня засчитано" : "Сегодня ждём жесты" }
+    /// Последние 14 дней для точек: засчитан / выходной / пусто. Кто пропустил, не показываем.
+    var streakRecentDays: [StreakRecord] {
+        PetEngine.recentDays(streak, now: .now, sleepEndMinutes: state.sleepSchedule.endMinutes)
+    }
     var nextStreakMilestone: Int? { PetEngine.nextMilestone(streak) }
+    /// «ещё 2 дня до подарка».
     var daysToNextMilestone: Int? { nextStreakMilestone.map { $0 - streak.best } }
     /// Есть вехи, за которые можно выбрать подарок.
-    var hasPendingRewards: Bool { !PetEngine.pendingMilestones(streak).isEmpty }
+    var hasPendingRewards: Bool { !PetEngine.pendingMilestones(streak, wardrobe: state.wardrobe).isEmpty }
 
-    /// Подпись о стрике без давления и рода (D3, D10, D15).
+    /// Подпись о ниточке. Без «потерял», «сгорел», отсчётов и без того, кто пропустил.
     var streakNote: String? {
         guard state.status == .active else { return nil }
-        let today = streakToday
-        if !today.isComplete {
-            if today.byMe { return "Ждём жест от: \(partnerName)" }
-            if today.byPartner { return "\(partnerName) уже заглядывает сегодня" }
+        if let reward = streak.lastReward, reward.by == .partner, Date.now.timeIntervalSince(reward.at) < 24 * 3600,
+           let item = reward.accessory.info {
+            return "\(partnerName) выбирает подарок: \(item.titleLower)"
         }
         guard let change = streak.lastChange else { return nil }
         switch change.kind {
-        case .freezeUsed: return "Заморозка сохранила стрик"
-        case .dropped: return "Стрик стал меньше, но не сгорел"
-        case .freezeEarned: return "Новая заморозка в запасе"
+        case .freezeUsed: return "\(pet.name) берёт выходной, ниточка цела"
+        case .dropped: return "Ниточка: \(streak.count) дн. Лучший результат — \(streak.best)"
+        case .freezeEarned: return "Ещё один выходной в запасе"
         case .counted: return nil
         }
     }

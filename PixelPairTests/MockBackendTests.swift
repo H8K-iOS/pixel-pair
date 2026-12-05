@@ -76,7 +76,7 @@ final class MockBackendTests: XCTestCase {
         XCTAssertEqual(backend.server?.streak.freezes, 0)
 
         backend.dayMissed()
-        XCTAssertEqual(backend.server?.streak.count, 1, "без заморозки — вдвое")
+        XCTAssertEqual(backend.server?.streak.count, 1, "без выходных — минус 25 %, но хотя бы на 1")
     }
 
     func testPartnerEmotionAndWardrobe() async throws {

@@ -26,9 +26,13 @@ struct PetSpecies: RawRepresentable, Codable, Hashable, Sendable, Identifiable {
     static let cat = PetSpecies(rawValue: "cat")
     static let bunny = PetSpecies(rawValue: "bunny")
     static let dog = PetSpecies(rawValue: "dog")
+    static let penguin = PetSpecies(rawValue: "penguin")
+    static let frog = PetSpecies(rawValue: "frog")
+    static let panda = PetSpecies(rawValue: "panda")
+    static let axolotl = PetSpecies(rawValue: "axolotl")
 
-    /// Виды, которые можно выбрать (порядок как на экране выбора).
-    static var allCases: [PetSpecies] { SpeciesCatalog.all.map(\.species) }
+    /// Виды, которые можно выбрать: только те, для которых уже нарисованы спрайты и шрифты.
+    static var allCases: [PetSpecies] { SpeciesCatalog.all.filter(\.hasArt).map(\.species) }
 
     var info: SpeciesInfo? { SpeciesCatalog.info(for: self) }
     /// Есть в каталоге этой версии приложения.
@@ -39,17 +43,35 @@ struct PetSpecies: RawRepresentable, Codable, Hashable, Sendable, Identifiable {
 
 struct SpeciesInfo: Hashable, Sendable {
     let species: PetSpecies
+    /// «Котик» — подпись в сетке выбора.
     let title: String
+    /// «котиком» — для «Мурка станет котиком» (творительный падеж названия вида, не имени).
+    let titleInstrumental: String
+    /// «котик» — для «теперь котик».
+    let titleLower: String
     let suggestedName: String
+    /// Спрайт и шрифты острова уже есть. Пока нет, вид не показывается в выборе.
+    let hasArt: Bool
 }
 
-/// Каталог видов. Добавляя вид, добавь его спрайт в `SpriteLibrary` и `lookbook.html`,
-/// шрифты в `Tools/make_sprite_fonts.py` и строку в `SPECIES` на сервере (server/functions/src/model.ts).
+/// Каталог видов (`docs/wardrobe.md`). Добавляя вид, добавь его спрайт в `SpriteLibrary` и `lookbook.html`,
+/// шрифты в `Tools/make_sprite_fonts.py`, поставь `hasArt: true` и добавь id в `SPECIES` на сервере.
 enum SpeciesCatalog {
     static let all: [SpeciesInfo] = [
-        SpeciesInfo(species: .cat, title: "Котик", suggestedName: "Мурка"),
-        SpeciesInfo(species: .bunny, title: "Зайка", suggestedName: "Пушок"),
-        SpeciesInfo(species: .dog, title: "Пёсик", suggestedName: "Бублик"),
+        SpeciesInfo(species: .cat, title: "Котик", titleInstrumental: "котиком", titleLower: "котик",
+                    suggestedName: "Мурка", hasArt: true),
+        SpeciesInfo(species: .bunny, title: "Зайка", titleInstrumental: "зайкой", titleLower: "зайка",
+                    suggestedName: "Пушок", hasArt: true),
+        SpeciesInfo(species: .dog, title: "Пёсик", titleInstrumental: "пёсиком", titleLower: "пёсик",
+                    suggestedName: "Бублик", hasArt: true),
+        SpeciesInfo(species: .penguin, title: "Пингвин", titleInstrumental: "пингвином", titleLower: "пингвин",
+                    suggestedName: "Пин", hasArt: false),
+        SpeciesInfo(species: .frog, title: "Лягушонок", titleInstrumental: "лягушонком", titleLower: "лягушонок",
+                    suggestedName: "Ква", hasArt: false),
+        SpeciesInfo(species: .panda, title: "Панда", titleInstrumental: "пандой", titleLower: "панда",
+                    suggestedName: "Бао", hasArt: false),
+        SpeciesInfo(species: .axolotl, title: "Аксолотль", titleInstrumental: "аксолотлем", titleLower: "аксолотль",
+                    suggestedName: "Аксель", hasArt: false),
     ]
 
     static func info(for species: PetSpecies) -> SpeciesInfo? {

@@ -107,7 +107,12 @@ export function isReactionActive(event: EngineEvent, now: Date): boolean {
 }
 
 /** Мягкое настроение: реакция → ночь → тишина пары → любовь. Голод на грусть не влияет (D4). */
+/**
+ * Базовое настроение для content-state острова: сон важнее всего (D12), затем реакция на действие,
+ * тишина, любовь. Эмоции (D13) идут отдельным полем `emotion` и рисуются поверх.
+ */
 export function resolvedMood(pet: EnginePet, now: Date, timeZone: string, sleep: SleepSchedule = DEFAULT_SLEEP): PetMood {
+  if (isAsleep(now, timeZone, sleep)) return "sleeping";
   if (pet.lastEvent && isReactionActive(pet.lastEvent, now)) {
     switch (pet.lastEvent.action) {
       case "feed":
@@ -118,7 +123,6 @@ export function resolvedMood(pet: EnginePet, now: Date, timeZone: string, sleep:
         return "missing";
     }
   }
-  if (isAsleep(now, timeZone, sleep)) return "sleeping";
   if (pet.lastInteractionAt && now.getTime() - pet.lastInteractionAt.getTime() >= SILENCE_MS) return "sad";
   return pet.love > HAPPY_LOVE ? "happy" : "idle";
 }
@@ -191,26 +195,29 @@ export function advanceVisit(visit: EngineVisit, other: (uid: string) => string,
   };
 }
 
-// MARK: Стрик пары (D15). Копия Shared/Models/StreakEngine.swift, сверка по `streak` в общих векторах.
+// MARK: Ниточка (D15, docs/streaks.md). Копия Shared/Models/StreakEngine.swift, сверка по `streak` в общих векторах.
 
 export interface StreakRules {
   milestones: number[];
   freezeEveryDays: number;
   maxFreezes: number;
   startFreezes: number;
-  missPolicy: "halve" | "reset" | { minus: number };
+  missPolicy: "quarter" | "halve" | "reset";
+  historyDays: number;
 }
 
 /** Числа правил меняются только здесь и в StreakRules.swift. */
 export const STREAK_RULES: StreakRules = {
-  milestones: [3, 7, 14, 30, 60, 100],
+  milestones: [3, 7, 14, 30, 50, 100, 200, 365],
   freezeEveryDays: 7,
   maxFreezes: 2,
   startFreezes: 1,
-  missPolicy: "halve",
+  missPolicy: "quarter",
+  historyDays: 14,
 };
 
 export type StreakChangeKind = "counted" | "freezeUsed" | "dropped" | "freezeEarned";
+export type StreakResult = "counted" | "dayOff" | "missed";
 
 export interface EngineStreak {
   count: number;
@@ -218,30 +225,33 @@ export interface EngineStreak {
   freezes: number;
   lastCountedDay: string | null;
   settledThrough: string | null;
-  /** Отметки дня: кто уже сделал жест (uid). */
-  today: { day: string; by: string[] } | null;
+  /** Дни, которые ещё идут хотя бы у одного, с отметками жестов (uid). */
+  openDays: { day: string; by: string[] }[];
+  history: { day: string; result: StreakResult }[];
   claimedMilestones: number[];
-  timeZone: string;
+  /** Пояс каждого участника: день у каждого по его местному времени. */
+  timeZones: Record<string, string>;
   lastChange: { kind: StreakChangeKind; day: string } | null;
 }
 
-export function newStreak(timeZone: string, rules: StreakRules = STREAK_RULES): EngineStreak {
+export function newStreak(rules: StreakRules = STREAK_RULES): EngineStreak {
   return {
     count: 0, best: 0, freezes: rules.startFreezes, lastCountedDay: null, settledThrough: null,
-    today: null, claimedMilestones: [], timeZone, lastChange: null,
+    openDays: [], history: [], claimedMilestones: [], timeZones: {}, lastChange: null,
   };
 }
 
-function afterMiss(count: number, rules: StreakRules): number {
+export function afterMiss(count: number, rules: StreakRules = STREAK_RULES): number {
+  if (rules.missPolicy === "quarter") return Math.max(0, Math.min(count - 1, Math.floor((count * 3) / 4)));
   if (rules.missPolicy === "halve") return Math.floor(count / 2);
-  if (rules.missPolicy === "reset") return 0;
-  return Math.max(0, count - rules.missPolicy.minus);
+  return 0;
 }
 
-/** «2026-12-05» в поясе пары (неизвестный пояс — UTC). */
-export function streakDay(date: Date, timeZone: string): string {
+/** День пары: местная дата момента `date − конец сна` (неизвестный пояс — UTC). */
+export function streakDay(date: Date, timeZone: string, sleepEndMinutes: number): string {
+  const shifted = new Date(date.getTime() - sleepEndMinutes * 60_000);
   const format = (tz: string) =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(shifted);
   try {
     return format(timeZone);
   } catch {
@@ -259,48 +269,86 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
 }
 
-export function settleStreak(streak: EngineStreak, now: Date, rules: StreakRules = STREAK_RULES): EngineStreak {
-  const result: EngineStreak = { ...streak, today: streak.today ? { ...streak.today, by: [...streak.today.by] } : null };
-  const today = streakDay(now, streak.timeZone);
-  const yesterday = addingDays(-1, today);
-  if (result.today && result.today.day !== today && daysBetween(result.today.day, today) > 0) result.today = null;
+/** Самый ранний «сегодня» среди участников: дни до него закончились у обоих. */
+export function pairToday(streak: EngineStreak, members: string[], now: Date, sleepEndMinutes: number): string {
+  const days = members.map((m) => streakDay(now, streak.timeZones[m] ?? "UTC", sleepEndMinutes));
+  return days.sort()[0] ?? streakDay(now, "UTC", sleepEndMinutes);
+}
+
+function cloneStreak(s: EngineStreak): EngineStreak {
+  return {
+    ...s,
+    openDays: s.openDays.map((d) => ({ day: d.day, by: [...d.by] })),
+    history: s.history.map((r) => ({ ...r })),
+    claimedMilestones: [...s.claimedMilestones],
+    timeZones: { ...s.timeZones },
+    lastChange: s.lastChange ? { ...s.lastChange } : null,
+  };
+}
+
+function appendHistory(s: EngineStreak, record: { day: string; result: StreakResult }, rules: StreakRules) {
+  s.history = s.history.filter((r) => r.day !== record.day);
+  s.history.push(record);
+  s.history.sort((a, b) => (a.day < b.day ? -1 : a.day > b.day ? 1 : 0));
+  if (s.history.length > rules.historyDays) s.history = s.history.slice(s.history.length - rules.historyDays);
+}
+
+export function settleStreak(
+  streak: EngineStreak, members: string[], now: Date, sleepEndMinutes: number, rules: StreakRules = STREAK_RULES,
+): EngineStreak {
+  const result = cloneStreak(streak);
+  const yesterday = addingDays(-1, pairToday(streak, members, now, sleepEndMinutes));
   if (!streak.settledThrough) {
     result.settledThrough = yesterday;
     return result;
   }
   const gap = daysBetween(streak.settledThrough, yesterday);
   if (gap <= 0) return result;
+  const counted = new Set(streak.history.filter((r) => r.result === "counted").map((r) => r.day));
+  if (streak.lastCountedDay) counted.add(streak.lastCountedDay);
   for (let offset = 1; offset <= Math.min(gap, 400); offset++) {
     const day = addingDays(offset, streak.settledThrough);
-    if (result.lastCountedDay === day) continue;
-    if (result.count === 0) continue;
-    if (result.freezes > 0) {
+    if (counted.has(day)) continue;
+    if (result.count === 0) {
+      appendHistory(result, { day, result: "missed" }, rules);
+    } else if (result.freezes > 0) {
       result.freezes -= 1;
       result.lastChange = { kind: "freezeUsed", day };
+      appendHistory(result, { day, result: "dayOff" }, rules);
     } else {
       result.count = afterMiss(result.count, rules);
       result.lastChange = { kind: "dropped", day };
+      appendHistory(result, { day, result: "missed" }, rules);
     }
   }
   result.settledThrough = yesterday;
+  result.openDays = result.openDays.filter((d) => d.day > yesterday);
   return result;
 }
 
-/** Жест участника `by`. `members` нужен, чтобы понять, что жест сделали оба. */
+/** Жест участника `by` (его пояс уже записан в `timeZones`). */
 export function recordGesture(
-  streak: EngineStreak, by: string, members: string[], at: Date, rules: StreakRules = STREAK_RULES,
+  streak: EngineStreak, by: string, members: string[], at: Date, sleepEndMinutes: number,
+  rules: StreakRules = STREAK_RULES,
 ): EngineStreak {
-  const result = settleStreak(streak, at, rules);
-  const day = streakDay(at, result.timeZone);
-  const marks = result.today && result.today.day === day ? result.today : { day, by: [] as string[] };
+  const result = settleStreak(streak, members, at, sleepEndMinutes, rules);
+  const day = streakDay(at, result.timeZones[by] ?? "UTC", sleepEndMinutes);
+  if (result.settledThrough && day <= result.settledThrough) return result;
+  let marks = result.openDays.find((d) => d.day === day);
+  if (!marks) {
+    marks = { day, by: [] };
+    result.openDays.push(marks);
+    result.openDays.sort((a, b) => (a.day < b.day ? -1 : 1));
+  }
   if (!marks.by.includes(by)) marks.by.push(by);
-  result.today = marks;
-  const complete = members.length === 2 && members.every((m) => marks.by.includes(m));
-  if (complete && result.lastCountedDay !== day) {
+  const complete = members.length === 2 && members.every((m) => marks!.by.includes(m));
+  const alreadyCounted = result.history.some((r) => r.day === day && r.result === "counted");
+  if (complete && !alreadyCounted) {
     result.count += 1;
     result.best = Math.max(result.best, result.count);
-    result.lastCountedDay = day;
+    result.lastCountedDay = result.lastCountedDay && result.lastCountedDay > day ? result.lastCountedDay : day;
     result.lastChange = { kind: "counted", day };
+    appendHistory(result, { day, result: "counted" }, rules);
     if (rules.freezeEveryDays > 0 && result.count % rules.freezeEveryDays === 0 && result.freezes < rules.maxFreezes) {
       result.freezes += 1;
       result.lastChange = { kind: "freezeEarned", day };
@@ -309,10 +357,34 @@ export function recordGesture(
   return result;
 }
 
-export function pendingMilestones(streak: EngineStreak, rules: StreakRules = STREAK_RULES): number[] {
-  return rules.milestones.filter((m) => m <= streak.best && !streak.claimedMilestones.includes(m));
+/** Из чего выбрать подарок за веху: 3, 7, 14, 30 — две закрытые вещи, 50 — последняя, 100 — корона. */
+export function rewardOptions(milestone: number, isUnlocked: (id: string) => boolean): string[] {
+  const exact = Object.entries(ACCESSORY_ACCESS).filter(([, a]) => a === milestone).map(([id]) => id);
+  if (exact.length > 0) return exact.filter((id) => !isUnlocked(id));
+  const remaining = MILESTONE_POOL.filter((id) => !isUnlocked(id));
+  if ([3, 7, 14, 30].includes(milestone)) return remaining.slice(0, 2);
+  if (milestone === 50) return remaining;
+  return [];
 }
 
-export function nextMilestone(streak: EngineStreak, rules: StreakRules = STREAK_RULES): number | null {
+export function pendingMilestones(
+  streak: Pick<EngineStreak, "best" | "claimedMilestones">, isUnlocked: (id: string) => boolean,
+  rules: StreakRules = STREAK_RULES,
+): number[] {
+  return rules.milestones.filter(
+    (m) => m <= streak.best && !streak.claimedMilestones.includes(m) && rewardOptions(m, isUnlocked).length > 0,
+  );
+}
+
+export function nextMilestone(streak: Pick<EngineStreak, "best">, rules: StreakRules = STREAK_RULES): number | null {
   return rules.milestones.find((m) => m > streak.best) ?? null;
 }
+
+/** Вещи для подарков за обычные вехи, в порядке выдачи (как AccessoryCatalog.milestonePool). */
+export const MILESTONE_POOL = ["beanie", "glasses", "partyHat", "bowtie", "bandana"];
+/** Доступ к вещи: "starter" — открыта сразу, "milestone" — из пула, число — только за эту веху. */
+export const ACCESSORY_ACCESS: Record<string, "starter" | "milestone" | number> = {
+  bow: "starter", flower: "starter", scarf: "starter",
+  beanie: "milestone", glasses: "milestone", partyHat: "milestone", bowtie: "milestone", bandana: "milestone",
+  crown: 100,
+};

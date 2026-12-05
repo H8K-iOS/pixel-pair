@@ -194,7 +194,7 @@ final class MockBackend: PartnerSimulator {
 
     func partnerSendsEmotion() {
         guard let state = server else { return }
-        let all = EmotionCatalog.all.map(\.emotion)
+        let all = EmotionCatalog.sendable.map(\.emotion)
         let current = state.pet.activeEmotion?.emotion
         let index = current.flatMap { all.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
         let event = SyncEvent(kind: .sendEmotion(all[index % all.count]), at: now())
@@ -206,9 +206,11 @@ final class MockBackend: PartnerSimulator {
     /// Оба делают жест сегодня, потом всё сдвигается на день назад: сегодняшний день стал вчерашним.
     func dayPassedBothGestured() {
         guard var state = server, state.status == .active else { return }
-        state.streak = PetEngine.recordGesture(state.streak, by: .me, at: now())
-        state.streak = PetEngine.recordGesture(state.streak, by: .partner, at: now())
-        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now())
+        let end = state.sleepSchedule.endMinutes
+        state.streak = PetEngine.recordGesture(state.streak, by: .me, at: now(), sleepEndMinutes: end)
+        state.streak = PetEngine.recordGesture(state.streak, by: .partner, at: now(), sleepEndMinutes: end)
+        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now(),
+                                              sleepEndMinutes: end)
         state.rev += 1
         server = state
     }
@@ -216,8 +218,10 @@ final class MockBackend: PartnerSimulator {
     /// Сегодняшний день уходит в прошлое без двух жестов: заморозка или мягкое снижение.
     func dayMissed() {
         guard var state = server, state.status == .active else { return }
-        state.streak = PetEngine.settleStreak(state.streak, now: now())
-        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now())
+        let end = state.sleepSchedule.endMinutes
+        state.streak = PetEngine.settleStreak(state.streak, now: now(), sleepEndMinutes: end)
+        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now(),
+                                              sleepEndMinutes: end)
         state.rev += 1
         server = state
     }
@@ -325,6 +329,10 @@ final class MockPetSyncService: PetSyncService {
 
     func setOutfit(_ outfit: Outfit) {
         submit(.setOutfit(outfit))
+    }
+
+    func setSpecies(_ species: PetSpecies) {
+        submit(.setSpecies(species))
     }
 
     func claimReward(milestone: Int, accessory: AccessoryID) {

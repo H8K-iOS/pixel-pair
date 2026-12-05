@@ -9,9 +9,9 @@ import {
   nextMilestone,
   pendingMilestones,
   recordGesture,
+  rewardOptions,
   settleStreak,
   STREAK_RULES,
-  streakDay,
   type EngineStreak,
   HAPPY_LOVE,
   isValidSchedule,
@@ -95,7 +95,7 @@ describe("расписание сна по общим векторам", () => {
   });
 });
 
-describe("стрик по общим векторам", () => {
+describe("ниточка по общим векторам", () => {
   it("правила совпадают с iOS", () => {
     expect(vectors.constants.streak).toEqual({ ...STREAK_RULES });
   });
@@ -103,39 +103,35 @@ describe("стрик по общим векторам", () => {
   for (const v of vectors.streak) {
     it(v.name, () => {
       const s = v.start;
-      const by: string[] = [];
-      if (s.today?.me) by.push("me");
-      if (s.today?.partner) by.push("partner");
       let streak: EngineStreak = {
         count: s.count, best: s.best, freezes: s.freezes, lastCountedDay: s.lastCountedDay,
-        settledThrough: s.settledThrough, today: s.today ? { day: s.today.day, by } : null,
-        claimedMilestones: s.claimedMilestones, timeZone: v.timeZone, lastChange: null,
+        settledThrough: s.settledThrough,
+        openDays: s.openDays.map((d: { day: string; me: boolean; partner: boolean }) => ({
+          day: d.day, by: [...(d.me ? ["me"] : []), ...(d.partner ? ["partner"] : [])],
+        })),
+        history: s.history, claimedMilestones: [], timeZones: v.timeZones, lastChange: null,
       };
-      let last = new Date(0);
       for (const step of v.steps) {
-        if (step.gesture) {
-          last = new Date(step.at);
-          streak = recordGesture(streak, step.gesture, members, last);
-        } else {
-          last = new Date(step.settle);
-          streak = settleStreak(streak, last);
-        }
+        streak = step.gesture
+          ? recordGesture(streak, step.gesture, members, new Date(step.at), v.sleepEndMinutes)
+          : settleStreak(streak, members, new Date(step.settle), v.sleepEndMinutes);
       }
       const e = v.expected;
-      const today = streakDay(last, v.timeZone);
-      const marks = streak.today?.day === today ? streak.today.by : [];
       expect({
         count: streak.count, best: streak.best, freezes: streak.freezes, lastCountedDay: streak.lastCountedDay,
-        settledThrough: streak.settledThrough, todayMe: marks.includes("me"), todayPartner: marks.includes("partner"),
-        lastChange: streak.lastChange,
-      }).toEqual(e);
+        settledThrough: streak.settledThrough, lastChange: streak.lastChange,
+        openDays: streak.openDays.map((d) => ({ day: d.day, me: d.by.includes("me"), partner: d.by.includes("partner") })),
+      }).toEqual({ ...e, history: undefined });
+      if (e.history) expect(streak.history).toEqual(e.history);
     });
   }
   for (const v of vectors.milestones) {
     it(v.name, () => {
-      const streak = { best: v.best, claimedMilestones: v.claimed } as EngineStreak;
-      expect(pendingMilestones(streak)).toEqual(v.pending);
+      const isUnlocked = (id: string) => v.unlocked.includes(id);
+      const streak = { best: v.best, claimedMilestones: v.claimed };
+      expect(pendingMilestones(streak, isUnlocked)).toEqual(v.pending);
       expect(nextMilestone(streak)).toBe(v.next);
+      for (const [m, options] of Object.entries(v.options)) expect(rewardOptions(Number(m), isUnlocked)).toEqual(options);
     });
   }
 });
