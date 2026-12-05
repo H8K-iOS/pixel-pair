@@ -92,6 +92,58 @@ describe("события и визиты", () => {
     expect((await pair()).sleepSchedule).toEqual({ startMinutes: 1350, endMinutes: 450 });
   });
 
+  it("эмоция показывается у пары и засчитывает жест; оба жеста — день стрика", async () => {
+    await addEvent("emo", { type: "sendEmotion", emotion: "hug", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "emo", minutes(1))).toBe("applied");
+    let p = await pair();
+    expect(p.pet.activeEmotion).toMatchObject({ id: "emo", emotion: "hug", byUid: "anya" });
+    expect(p.pet.activeEmotion!.until.toMillis() - p.pet.activeEmotion!.at.toMillis()).toBe(30 * 60_000);
+    expect(p.streak?.today?.by).toEqual(["anya"]);
+    expect(p.streak?.count).toBe(0);
+
+    await addEvent("miss", { type: "action", action: "missYou", byUid: "max", clientAt: Timestamp.fromDate(minutes(2)) });
+    await processEvent(db, pairId, "miss", minutes(2));
+    p = await pair();
+    expect(p.streak?.count).toBe(1);
+    expect(p.pet.activeEmotion?.emotion).toBe("hug"); // действие не стирает эмоцию из документа
+
+    await addEvent("bad", { type: "sendEmotion", emotion: "rage", byUid: "max", clientAt: Timestamp.fromDate(minutes(3)) });
+    expect(await processEvent(db, pairId, "bad", minutes(3))).toBe("rejected");
+  });
+
+  it("одежда: только открытые вещи в своём слоте; подарок за веху открывает вещь один раз", async () => {
+    await addEvent("wear", { type: "setOutfit", head: "bow", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "wear", minutes(1))).toBe("rejected"); // не открыта
+
+    await addEvent("early", { type: "claimReward", milestone: 3, accessory: "bow", byUid: "anya",
+      clientAt: Timestamp.fromDate(minutes(2)) });
+    expect(await processEvent(db, pairId, "early", minutes(2))).toBe("rejected"); // веха не достигнута
+
+    await db.collection("pairs").doc(pairId).update({ "streak.best": 3, "streak.count": 3 });
+    await addEvent("claim", { type: "claimReward", milestone: 3, accessory: "bow", byUid: "anya",
+      clientAt: Timestamp.fromDate(minutes(3)) });
+    expect(await processEvent(db, pairId, "claim", minutes(3))).toBe("applied");
+    let p = await pair();
+    expect(p.wardrobe?.unlocked).toEqual(["bow"]);
+    expect(p.streak?.claimedMilestones).toEqual([3]);
+
+    await addEvent("again", { type: "claimReward", milestone: 3, accessory: "scarf", byUid: "max",
+      clientAt: Timestamp.fromDate(minutes(4)) });
+    expect(await processEvent(db, pairId, "again", minutes(4))).toBe("rejected");
+
+    await addEvent("wrong-slot", { type: "setOutfit", neck: "bow", byUid: "max", clientAt: Timestamp.fromDate(minutes(5)) });
+    expect(await processEvent(db, pairId, "wrong-slot", minutes(5))).toBe("rejected");
+    await addEvent("wear2", { type: "setOutfit", head: "bow", byUid: "max", clientAt: Timestamp.fromDate(minutes(6)) });
+    expect(await processEvent(db, pairId, "wear2", minutes(6))).toBe("applied");
+    p = await pair();
+    expect(p.pet.outfit).toEqual({ head: "bow" });
+    expect(p.pet.name).toBe("Мурка");
+
+    await addEvent("undress", { type: "setOutfit", byUid: "max", clientAt: Timestamp.fromDate(minutes(7)) });
+    await processEvent(db, pairId, "undress", minutes(7));
+    expect((await pair()).pet.outfit).toBeNull();
+  });
+
   it("чужой uid и распущенная пара — rejected", async () => {
     await addEvent("stranger", { type: "action", action: "feed", byUid: "olya", clientAt: Timestamp.fromDate(minutes(1)) });
     expect(await processEvent(db, pairId, "stranger", minutes(1))).toBe("rejected");

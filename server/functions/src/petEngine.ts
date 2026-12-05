@@ -190,3 +190,129 @@ export function advanceVisit(visit: EngineVisit, other: (uid: string) => string,
     reason: "auto",
   };
 }
+
+// MARK: Стрик пары (D15). Копия Shared/Models/StreakEngine.swift, сверка по `streak` в общих векторах.
+
+export interface StreakRules {
+  milestones: number[];
+  freezeEveryDays: number;
+  maxFreezes: number;
+  startFreezes: number;
+  missPolicy: "halve" | "reset" | { minus: number };
+}
+
+/** Числа правил меняются только здесь и в StreakRules.swift. */
+export const STREAK_RULES: StreakRules = {
+  milestones: [3, 7, 14, 30, 60, 100],
+  freezeEveryDays: 7,
+  maxFreezes: 2,
+  startFreezes: 1,
+  missPolicy: "halve",
+};
+
+export type StreakChangeKind = "counted" | "freezeUsed" | "dropped" | "freezeEarned";
+
+export interface EngineStreak {
+  count: number;
+  best: number;
+  freezes: number;
+  lastCountedDay: string | null;
+  settledThrough: string | null;
+  /** Отметки дня: кто уже сделал жест (uid). */
+  today: { day: string; by: string[] } | null;
+  claimedMilestones: number[];
+  timeZone: string;
+  lastChange: { kind: StreakChangeKind; day: string } | null;
+}
+
+export function newStreak(timeZone: string, rules: StreakRules = STREAK_RULES): EngineStreak {
+  return {
+    count: 0, best: 0, freezes: rules.startFreezes, lastCountedDay: null, settledThrough: null,
+    today: null, claimedMilestones: [], timeZone, lastChange: null,
+  };
+}
+
+function afterMiss(count: number, rules: StreakRules): number {
+  if (rules.missPolicy === "halve") return Math.floor(count / 2);
+  if (rules.missPolicy === "reset") return 0;
+  return Math.max(0, count - rules.missPolicy.minus);
+}
+
+/** «2026-12-05» в поясе пары (неизвестный пояс — UTC). */
+export function streakDay(date: Date, timeZone: string): string {
+  const format = (tz: string) =>
+    new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
+  try {
+    return format(timeZone);
+  } catch {
+    return format("UTC");
+  }
+}
+
+export function addingDays(days: number, day: string): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+export function daysBetween(from: string, to: string): number {
+  return Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000);
+}
+
+export function settleStreak(streak: EngineStreak, now: Date, rules: StreakRules = STREAK_RULES): EngineStreak {
+  const result: EngineStreak = { ...streak, today: streak.today ? { ...streak.today, by: [...streak.today.by] } : null };
+  const today = streakDay(now, streak.timeZone);
+  const yesterday = addingDays(-1, today);
+  if (result.today && result.today.day !== today && daysBetween(result.today.day, today) > 0) result.today = null;
+  if (!streak.settledThrough) {
+    result.settledThrough = yesterday;
+    return result;
+  }
+  const gap = daysBetween(streak.settledThrough, yesterday);
+  if (gap <= 0) return result;
+  for (let offset = 1; offset <= Math.min(gap, 400); offset++) {
+    const day = addingDays(offset, streak.settledThrough);
+    if (result.lastCountedDay === day) continue;
+    if (result.count === 0) continue;
+    if (result.freezes > 0) {
+      result.freezes -= 1;
+      result.lastChange = { kind: "freezeUsed", day };
+    } else {
+      result.count = afterMiss(result.count, rules);
+      result.lastChange = { kind: "dropped", day };
+    }
+  }
+  result.settledThrough = yesterday;
+  return result;
+}
+
+/** Жест участника `by`. `members` нужен, чтобы понять, что жест сделали оба. */
+export function recordGesture(
+  streak: EngineStreak, by: string, members: string[], at: Date, rules: StreakRules = STREAK_RULES,
+): EngineStreak {
+  const result = settleStreak(streak, at, rules);
+  const day = streakDay(at, result.timeZone);
+  const marks = result.today && result.today.day === day ? result.today : { day, by: [] as string[] };
+  if (!marks.by.includes(by)) marks.by.push(by);
+  result.today = marks;
+  const complete = members.length === 2 && members.every((m) => marks.by.includes(m));
+  if (complete && result.lastCountedDay !== day) {
+    result.count += 1;
+    result.best = Math.max(result.best, result.count);
+    result.lastCountedDay = day;
+    result.lastChange = { kind: "counted", day };
+    if (rules.freezeEveryDays > 0 && result.count % rules.freezeEveryDays === 0 && result.freezes < rules.maxFreezes) {
+      result.freezes += 1;
+      result.lastChange = { kind: "freezeEarned", day };
+    }
+  }
+  return result;
+}
+
+export function pendingMilestones(streak: EngineStreak, rules: StreakRules = STREAK_RULES): number[] {
+  return rules.milestones.filter((m) => m <= streak.best && !streak.claimedMilestones.includes(m));
+}
+
+export function nextMilestone(streak: EngineStreak, rules: StreakRules = STREAK_RULES): number | null {
+  return rules.milestones.find((m) => m > streak.best) ?? null;
+}

@@ -78,6 +78,20 @@ describe("события", () => {
       { type: "action", action: "feed", byUid: "anya", clientAt: now, startMinutes: 1 }));
   });
 
+  it("эмоция, одежда и подарок: строгий набор полей", async () => {
+    const base = { byUid: "anya", clientAt: now };
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), { ...base, type: "sendEmotion", emotion: "hug" }));
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e2"), { ...base, type: "setOutfit", head: "bow" }));
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e3"), { ...base, type: "setOutfit" }));
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e4"),
+      { ...base, type: "claimReward", milestone: 3, accessory: "bow" }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e5"), { ...base, type: "sendEmotion", emotion: 5 }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e6"),
+      { ...base, type: "claimReward", milestone: "3", accessory: "bow" }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e7"),
+      { ...base, type: "setOutfit", head: "bow", emotion: "hug" }));
+  });
+
   it("повтор того же id — update, он запрещён (идемпотентность outbox)", async () => {
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), action("anya")));

@@ -12,7 +12,8 @@ final class FirebasePairingService: PairingService {
     }
 
     func createPair(petName: String, species: PetSpecies, myName: String) async throws -> PairState {
-        let result = try await call("createPair", ["petName": petName, "species": species.rawValue, "myName": myName])
+        let result = try await call("createPair", ["petName": petName, "species": species.rawValue, "myName": myName,
+                                                  "timeZone": TimeZone.current.identifier])
         return try await loadPair(from: result)
     }
 

@@ -1,7 +1,18 @@
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
-import { advanceVisit, applyAction, isValidSchedule, newVisit, VISIT_MS } from "./petEngine.js";
+import {
+  advanceVisit,
+  applyAction,
+  isValidSchedule,
+  newStreak,
+  newVisit,
+  pendingMilestones,
+  recordGesture,
+  settleStreak,
+  VISIT_MS,
+  type EngineStreak,
+} from "./petEngine.js";
 import { otherMember, petFromDoc, petToDoc, visitFromDoc, visitToDoc } from "./engineBridge.js";
-import { ACTIONS, type EventDoc, type PairDoc } from "./model.js";
+import { ACCESSORIES, ACTIONS, EMOTIONS, type EventDoc, type OutfitDoc, type PairDoc, type PetDoc, type UserDoc } from "./model.js";
 
 export const EVENT_TTL_MS = 30 * 24 * 3600 * 1000;
 
@@ -48,37 +59,91 @@ export async function processEvent(
     const originalVisit = pair.visit ? visitFromDoc(pair.visit) : null;
     let visit = originalVisit ? advanceVisit(originalVisit, other, now, durationMs) : null;
     let pet = petFromDoc(pair.pet);
+    // Поля питомца, которых нет в EnginePet (эмоция, одежда), переносим как есть.
+    const petExtras: Partial<PetDoc> = { activeEmotion: pair.pet.activeEmotion ?? null, outfit: pair.pet.outfit ?? null };
+    // Стрик старой пары (до D15) создаётся при первом жесте в поясе пригласившего.
+    let streak: EngineStreak = pair.streak
+      ? (pair.streak as EngineStreak)
+      : newStreak(((await tx.get(db.collection("users").doc(pair.inviterUid))).data() as UserDoc | undefined)?.timeZone ?? "UTC");
+    let wardrobe = pair.wardrobe?.unlocked ?? [];
+    const gesture = () => {
+      streak = recordGesture(streak, event.byUid, pair.members, at);
+    };
+
     // Отклонённое событие всё равно сохраняет догнанный таймер визита.
     const reject = () => {
       if (visit && visit !== originalVisit) tx.update(pairRef, { visit: visitToDoc(visit), rev: pair.rev + 1 });
       return finish("rejected");
     };
+    const extra: Record<string, unknown> = {};
 
-    if (event.type === "action") {
-      if (!event.action || !ACTIONS.includes(event.action)) return reject();
-      pet = applyAction(pet, event.action, event.byUid, at, eventId);
-    } else if (event.type === "setSleepSchedule") {
-      const schedule = { startMinutes: event.startMinutes, endMinutes: event.endMinutes };
-      if (!isValidSchedule(schedule)) return reject();
-      tx.update(pairRef, {
-        sleepSchedule: schedule,
-        lastSleepChange: { ...schedule, byUid: event.byUid, at: Timestamp.fromDate(at) },
-        visit: visit ? visitToDoc(visit) : null,
-        rev: pair.rev + 1,
-      });
-      return finish("applied");
-    } else if (event.type === "sendPet") {
-      // Compare-and-set: передать можно только свой текущий визит.
-      if (!visit || visit.id !== event.visitId || visit.host !== event.byUid) return reject();
-      visit = newVisit(other(event.byUid), "manual", at, `manual-${eventId}`, durationMs);
-      pet = { ...pet, lastInteractionAt: at };
-    } else {
-      return reject();
+    switch (event.type) {
+      case "action":
+        if (!event.action || !ACTIONS.includes(event.action)) return reject();
+        pet = applyAction(pet, event.action, event.byUid, at, eventId);
+        gesture();
+        break;
+      case "sendPet":
+        // Compare-and-set: передать можно только свой текущий визит.
+        if (!visit || visit.id !== event.visitId || visit.host !== event.byUid) return reject();
+        visit = newVisit(other(event.byUid), "manual", at, `manual-${eventId}`, durationMs);
+        pet = { ...pet, lastInteractionAt: at };
+        gesture();
+        break;
+      case "setSleepSchedule": {
+        const schedule = { startMinutes: event.startMinutes, endMinutes: event.endMinutes };
+        if (!isValidSchedule(schedule)) return reject();
+        extra.sleepSchedule = schedule;
+        extra.lastSleepChange = { ...schedule, byUid: event.byUid, at: Timestamp.fromDate(at) };
+        break;
+      }
+      case "sendEmotion": {
+        const info = event.emotion ? EMOTIONS[event.emotion] : undefined;
+        if (!info || !event.emotion) return reject();
+        petExtras.activeEmotion = {
+          id: eventId,
+          emotion: event.emotion,
+          byUid: event.byUid,
+          at: Timestamp.fromDate(at),
+          until: Timestamp.fromMillis(at.getTime() + info.durationMinutes * 60_000),
+        };
+        pet = { ...pet, lastInteractionAt: at };
+        gesture();
+        break;
+      }
+      case "setOutfit": {
+        const outfit: OutfitDoc = {};
+        for (const slot of ["head", "neck"] as const) {
+          const id = event[slot];
+          if (id === undefined) continue;
+          const info = ACCESSORIES[id];
+          const fits = info && (info.species.length === 0 || info.species.includes(pair.pet.species));
+          if (!info || info.slot !== slot || !fits || !wardrobe.includes(id)) return reject();
+          outfit[slot] = id;
+        }
+        petExtras.outfit = Object.keys(outfit).length > 0 ? outfit : null;
+        break;
+      }
+      case "claimReward": {
+        const milestone = event.milestone;
+        const accessory = event.accessory;
+        streak = settleStreak(streak, at);
+        if (typeof milestone !== "number" || !accessory || !ACCESSORIES[accessory]
+          || !pendingMilestones(streak).includes(milestone)) return reject();
+        streak = { ...streak, claimedMilestones: [...streak.claimedMilestones, milestone] };
+        if (!wardrobe.includes(accessory)) wardrobe = [...wardrobe, accessory];
+        break;
+      }
+      default:
+        return reject();
     }
 
     tx.update(pairRef, {
-      pet: petToDoc(pet),
+      ...extra,
+      pet: { ...pair.pet, ...petToDoc(pet), ...petExtras },
       visit: visit ? visitToDoc(visit) : null,
+      streak,
+      wardrobe: { unlocked: wardrobe },
       rev: pair.rev + 1,
     });
     return finish("applied");

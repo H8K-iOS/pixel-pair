@@ -7,6 +7,7 @@ import Foundation
 /// - день пары считается в часовом поясе пары (`StreakState.timeZone`);
 /// - день засчитан, когда жест сделали оба; счётчик растёт сразу на втором жесте;
 /// - пропущенный день тратит заморозку, а без неё мягко снижает счётчик (`missPolicy`);
+///   при нулевом счётчике пропуск ничего не тратит;
 /// - каждые `freezeEveryDays` засчитанных дней дают заморозку, не больше `maxFreezes`;
 /// - вехи открываются по лучшему результату (`best`) и остаются навсегда.
 extension PetEngine {
@@ -54,6 +55,8 @@ extension PetEngine {
         for offset in 1...min(gap, 400) {
             let day = addingDays(offset, to: settled)
             if result.lastCountedDay == day { continue }
+            // Защищать нечего: заморозку не тратим.
+            if result.count == 0 { continue }
             if result.freezes > 0 {
                 result.freezes -= 1
                 result.lastChange = StreakChange(kind: .freezeUsed, day: day)

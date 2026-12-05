@@ -9,6 +9,48 @@ export type Species = (typeof SPECIES)[number];
 export const ACTIONS = ["feed", "pet", "missYou"] as const;
 export type PetAction = (typeof ACTIONS)[number];
 
+/** Эмоции (D13), длительность — как в EmotionCatalog.swift. Список предварительный. */
+export const EMOTIONS: Record<string, { durationMinutes: number }> = {
+  hug: { durationMinutes: 30 },
+  joy: { durationMinutes: 30 },
+  support: { durationMinutes: 30 },
+  sleepy: { durationMinutes: 30 },
+};
+
+/** Вещи (D14): слот и виды (пустой список — все). Как AccessoryCatalog.swift. */
+export const ACCESSORIES: Record<string, { slot: "head" | "neck"; species: string[] }> = {
+  bow: { slot: "head", species: [] },
+  beanie: { slot: "head", species: [] },
+  glasses: { slot: "head", species: [] },
+  scarf: { slot: "neck", species: [] },
+  bell: { slot: "neck", species: [] },
+};
+
+export interface EmotionDoc {
+  id: string;
+  emotion: string;
+  byUid: string;
+  at: Timestamp;
+  until: Timestamp;
+}
+
+export interface OutfitDoc {
+  head?: string;
+  neck?: string;
+}
+
+export interface StreakDoc {
+  count: number;
+  best: number;
+  freezes: number;
+  lastCountedDay: string | null;
+  settledThrough: string | null;
+  today: { day: string; by: string[] } | null;
+  claimedMilestones: number[];
+  timeZone: string;
+  lastChange: { kind: string; day: string } | null;
+}
+
 export type PairStatus = "waiting" | "active" | "dissolved";
 export type VisitReason = "first" | "manual" | "auto";
 
@@ -29,6 +71,8 @@ export interface PetDoc {
   lastInteractionAt: Timestamp | null;
   /** Последнее «Скучаю» каждого участника: uid → время. Клиент показывает «Макс скучает · 12 мин назад». */
   missYouAt?: Record<string, Timestamp>;
+  activeEmotion?: EmotionDoc | null;
+  outfit?: OutfitDoc | null;
   updatedAt: Timestamp;
 }
 
@@ -64,6 +108,10 @@ export interface PairDoc {
   /** У пар, созданных до D11, поля нет: считаем 23:00–7:00. */
   sleepSchedule?: SleepScheduleDoc;
   lastSleepChange?: SleepChangeDoc;
+  /** Открытые вещи пары (D14). */
+  wardrobe?: { unlocked: string[] };
+  /** Стрик пары (D15). У старых пар поля нет: создаётся при первом жесте. */
+  streak?: StreakDoc;
 }
 
 export interface InviteDoc {
@@ -77,7 +125,12 @@ export interface InviteDoc {
 }
 
 export interface EventDoc {
-  type: "action" | "sendPet" | "setSleepSchedule";
+  type: "action" | "sendPet" | "setSleepSchedule" | "sendEmotion" | "setOutfit" | "claimReward";
+  emotion?: string;
+  head?: string;
+  neck?: string;
+  milestone?: number;
+  accessory?: string;
   action?: PetAction;
   visitId?: string;
   startMinutes?: number;
