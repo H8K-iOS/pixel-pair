@@ -161,6 +161,14 @@ protocol PartnerSimulator: AnyObject {
     func endVisitNow()
     /// Партнёр меняет время сна (по кругу: 22:30–7:30, 0:00–8:00, 23:00–7:00).
     func partnerChangesSleepSchedule()
+    /// Партнёр передаёт эмоцию (по кругу из каталога).
+    func partnerSendsEmotion()
+    /// Стрик: «прошёл день, оба сделали жест» — сегодня засчитывается и становится вчера.
+    func dayPassedBothGestured()
+    /// Стрик: «пропущен день» — сегодня проходит без двух жестов.
+    func dayMissed()
+    /// Открыть все вещи каталога, чтобы примерить их без стрика.
+    func unlockAllAccessories()
 }
 
 // MARK: - Live Activity

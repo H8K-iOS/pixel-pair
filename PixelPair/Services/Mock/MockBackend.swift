@@ -192,6 +192,43 @@ final class MockBackend: PartnerSimulator {
         }
     }
 
+    func partnerSendsEmotion() {
+        guard let state = server else { return }
+        let all = EmotionCatalog.all.map(\.emotion)
+        let current = state.pet.activeEmotion?.emotion
+        let index = current.flatMap { all.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+        let event = SyncEvent(kind: .sendEmotion(all[index % all.count]), at: now())
+        if let applied = PetEngine.apply(event, by: .partner, to: state, now: now(), visitDuration: visitDuration) {
+            server = applied
+        }
+    }
+
+    /// Оба делают жест сегодня, потом всё сдвигается на день назад: сегодняшний день стал вчерашним.
+    func dayPassedBothGestured() {
+        guard var state = server, state.status == .active else { return }
+        state.streak = PetEngine.recordGesture(state.streak, by: .me, at: now())
+        state.streak = PetEngine.recordGesture(state.streak, by: .partner, at: now())
+        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now())
+        state.rev += 1
+        server = state
+    }
+
+    /// Сегодняшний день уходит в прошлое без двух жестов: заморозка или мягкое снижение.
+    func dayMissed() {
+        guard var state = server, state.status == .active else { return }
+        state.streak = PetEngine.settleStreak(state.streak, now: now())
+        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now())
+        state.rev += 1
+        server = state
+    }
+
+    func unlockAllAccessories() {
+        guard var state = server else { return }
+        AccessoryCatalog.all.forEach { state.wardrobe.unlock($0.id) }
+        state.rev += 1
+        server = state
+    }
+
     // MARK: Таймер
 
     private func scheduleVisitTimer() {

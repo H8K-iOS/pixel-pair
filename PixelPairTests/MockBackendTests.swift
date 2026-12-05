@@ -63,4 +63,27 @@ final class MockBackendTests: XCTestCase {
         XCTAssertEqual(backend.server?.visit?.host, .partner)
         XCTAssertEqual(backend.server?.visit?.reason, .auto)
     }
+
+    func testStreakDebugDays() async throws {
+        _ = try await backend.joinPair(code: "K7M2QX", myName: "Макс")
+        backend.dayPassedBothGestured()
+        backend.dayPassedBothGestured()
+        XCTAssertEqual(backend.server?.streak.count, 2)
+        XCTAssertEqual(backend.server?.streak.freezes, 1)
+
+        backend.dayMissed()
+        XCTAssertEqual(backend.server?.streak.count, 2, "заморозка спасает")
+        XCTAssertEqual(backend.server?.streak.freezes, 0)
+
+        backend.dayMissed()
+        XCTAssertEqual(backend.server?.streak.count, 1, "без заморозки — вдвое")
+    }
+
+    func testPartnerEmotionAndWardrobe() async throws {
+        _ = try await backend.joinPair(code: "K7M2QX", myName: "Макс")
+        backend.partnerSendsEmotion()
+        XCTAssertEqual(backend.server?.pet.activeEmotion?.by, .partner)
+        backend.unlockAllAccessories()
+        XCTAssertEqual(backend.server?.wardrobe.unlocked.count, AccessoryCatalog.all.count)
+    }
 }
