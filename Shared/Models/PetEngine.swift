@@ -85,6 +85,11 @@ enum PetEngine {
     /// Порядок: реакция на действие → ночь → тишина → любовь.
     static func resolvedMood(_ pet: Pet, now: Date, sleep: SleepSchedule = .default,
                              calendar: Calendar = .current) -> PetMood {
+        // Эмоция от партнёра (D13) показывается, пока действует, если после неё не было нового действия.
+        if let emotion = pet.activeEmotion, emotion.isActive(at: now), let info = emotion.emotion.info,
+           pet.lastEvent.map({ $0.at <= emotion.at || !isReactionActive($0, now: now) }) ?? true {
+            return info.mood
+        }
         if let event = pet.lastEvent, isReactionActive(event, now: now) {
             switch event.action {
             case .feed: return .eating
@@ -110,6 +115,10 @@ enum PetEngine {
                           calendar: Calendar = .current) -> PairState {
         var result = advanceVisits(state, now: now, duration: visitDuration)
         result.pet = decayed(result.pet, now: now, sleep: state.sleepSchedule, calendar: calendar)
+        if let emotion = result.pet.activeEmotion, now >= emotion.until {
+            result.pet.activeEmotion = nil
+        }
+        result.streak = settleStreak(result.streak, now: now)
         return result
     }
 
@@ -170,12 +179,22 @@ enum PetEngine {
         switch event.kind {
         case .action(let action):
             var result = apply(action, by: role, to: state, now: at, calendar: calendar)
+            result.streak = recordGesture(result.streak, by: role, at: at)
             result.rev += 1
             return result
         case .sendPet(let visitId):
-            return handOff(state, by: role, expectedVisitId: visitId, now: at, duration: visitDuration)
+            guard var result = handOff(state, by: role, expectedVisitId: visitId, now: at, duration: visitDuration)
+            else { return nil }
+            result.streak = recordGesture(result.streak, by: role, at: at)
+            return result
         case .setSleepSchedule(let schedule):
             return setSleepSchedule(schedule, by: role, to: state, now: at, calendar: calendar)
+        case .sendEmotion(let emotion):
+            return sendEmotion(emotion, id: event.id, by: role, to: state, at: at, calendar: calendar)
+        case .setOutfit(let outfit):
+            return setOutfit(outfit, to: state)
+        case .claimReward(let milestone, let accessory):
+            return claimReward(state, milestone: milestone, accessory: accessory)
         }
     }
 

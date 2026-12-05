@@ -50,11 +50,16 @@ struct PairState: Codable, Hashable, Sendable {
     var sleepSchedule: SleepSchedule = .default
     /// Кто и когда последний раз менял расписание.
     var lastSleepChange: SleepScheduleChange?
+    /// Открытые вещи пары (D14, D15).
+    var wardrobe: Wardrobe = Wardrobe()
+    /// Общий стрик пары (D15).
+    var streak: StreakState = StreakState()
 
     var isPetWithMe: Bool { visit?.host == .me }
 
     enum CodingKeys: String, CodingKey {
         case pairId, status, myName, partnerName, inviteCode, pet, visit, rev, sleepSchedule, lastSleepChange
+        case wardrobe, streak
     }
 }
 
@@ -71,7 +76,9 @@ extension PairState {
                   visit: try c.decodeIfPresent(Visit.self, forKey: .visit),
                   rev: try c.decode(Int.self, forKey: .rev),
                   sleepSchedule: try c.decodeIfPresent(SleepSchedule.self, forKey: .sleepSchedule) ?? .default,
-                  lastSleepChange: try c.decodeIfPresent(SleepScheduleChange.self, forKey: .lastSleepChange))
+                  lastSleepChange: try c.decodeIfPresent(SleepScheduleChange.self, forKey: .lastSleepChange),
+                  wardrobe: try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe(),
+                  streak: try c.decodeIfPresent(StreakState.self, forKey: .streak) ?? StreakState())
     }
 }
 
@@ -85,6 +92,12 @@ struct SyncEvent: Codable, Hashable, Sendable, Identifiable {
         case sendPet(visitId: String)
         /// Новое расписание сна пары (D11). Сервер проверяет его теми же правилами.
         case setSleepSchedule(SleepSchedule)
+        /// Передать эмоцию партнёру через питомца (D13).
+        case sendEmotion(PetEmotion)
+        /// Надеть или снять вещи (D14).
+        case setOutfit(Outfit)
+        /// Забрать подарок за веху стрика (D15).
+        case claimReward(milestone: Int, accessory: AccessoryID)
     }
 
     var id: UUID

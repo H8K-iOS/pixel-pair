@@ -53,6 +53,9 @@ enum SpriteLibrary {
                 "osbbbbbbbbso",
                 "osbbbbbbbbso",
             ]
+        default:
+            // Вид из каталога, для которого спрайт ещё не нарисован (или данные от новой версии).
+            return head(.cat)
         }
     }
 
@@ -62,7 +65,7 @@ enum SpriteLibrary {
         case .dog:
             return [7: "os__wwww__so",
                     8: "oo________oo"]
-        case .cat, .bunny:
+        default:
             return [:]
         }
     }
@@ -130,6 +133,7 @@ enum SpriteLibrary {
         case .cat: (body, shade, belly) = (0xF5A65B, 0xC97A3A, 0xFFF6EC)
         case .bunny: (body, shade, belly) = (0xF7F3F8, 0xD8CCE0, 0xFFFFFF)
         case .dog: (body, shade, belly) = (0xC08D5D, 0x6B4529, 0xF6E3CC)
+        default: (body, shade, belly) = (0xF5A65B, 0xC97A3A, 0xFFF6EC)
         }
         return SpritePalette(colors: [
             .outline: Color(hex: 0x2B2238),

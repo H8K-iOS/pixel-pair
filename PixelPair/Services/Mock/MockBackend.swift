@@ -269,23 +269,38 @@ final class MockPetSyncService: PetSyncService {
     }
 
     func perform(_ action: PetAction) {
-        guard var state = currentLocal(), state.status == .active else { return }
-        let now = Date()
-        state = PetEngine.apply(action, by: .me, to: state, now: now)
-        enqueue(SyncEvent(kind: .action(action), at: now), optimistic: state)
+        submit(.action(action))
     }
 
     func sendPetToPartner() {
-        guard let state = currentLocal(), let visit = state.visit,
-              let handedOff = PetEngine.handOff(state, by: .me, expectedVisitId: visit.id,
-                                                duration: backend.visitDuration) else { return }
-        enqueue(SyncEvent(kind: .sendPet(visitId: visit.id)), optimistic: handedOff)
+        guard let visit = currentLocal()?.visit, visit.host == .me else { return }
+        submit(.sendPet(visitId: visit.id))
     }
 
     func updateSleepSchedule(_ schedule: SleepSchedule) {
-        guard let state = currentLocal(), state.status == .active, state.sleepSchedule != schedule,
-              let updated = PetEngine.setSleepSchedule(schedule, by: .me, to: state) else { return }
-        enqueue(SyncEvent(kind: .setSleepSchedule(schedule)), optimistic: updated)
+        guard currentLocal()?.sleepSchedule != schedule else { return }
+        submit(.setSleepSchedule(schedule))
+    }
+
+    func sendEmotion(_ emotion: PetEmotion) {
+        submit(.sendEmotion(emotion))
+    }
+
+    func setOutfit(_ outfit: Outfit) {
+        submit(.setOutfit(outfit))
+    }
+
+    func claimReward(milestone: Int, accessory: AccessoryID) {
+        submit(.claimReward(milestone: milestone, accessory: accessory))
+    }
+
+    /// Оптимистично применить событие так же, как сервер, и поставить его в outbox.
+    /// Если локальная проверка его отклоняет, событие не отправляется.
+    private func submit(_ kind: SyncEvent.Kind) {
+        guard let state = currentLocal(), state.status == .active else { return }
+        let event = SyncEvent(kind: kind)
+        guard let updated = PetEngine.apply(event, by: .me, to: state, visitDuration: backend.visitDuration) else { return }
+        enqueue(event, optimistic: updated)
     }
 
     func flushOutbox() async {

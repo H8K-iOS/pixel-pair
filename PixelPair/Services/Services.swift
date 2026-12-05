@@ -125,6 +125,12 @@ protocol PetSyncService: AnyObject {
     func sendPetToPartner()
     /// Поменять расписание сна пары (D11). Неправильное расписание (`!isValid`) игнорируется.
     func updateSleepSchedule(_ schedule: SleepSchedule)
+    /// Передать эмоцию партнёру через питомца (D13).
+    func sendEmotion(_ emotion: PetEmotion)
+    /// Надеть или снять вещи (D14). Невозможный набор (вещь не открыта, не тот слот) игнорируется.
+    func setOutfit(_ outfit: Outfit)
+    /// Забрать подарок за веху стрика: вещь открывается для пары (D15).
+    func claimReward(milestone: Int, accessory: AccessoryID)
     /// Отправить накопленные события (из приложения и кнопок острова).
     func flushOutbox() async
     /// Пересчитать время и подтянуть свежее состояние, например при возврате в приложение.

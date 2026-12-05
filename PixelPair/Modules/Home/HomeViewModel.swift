@@ -120,6 +120,78 @@ final class HomeViewModel: ObservableObject {
         partnerSleepChange.map { "\(partnerName) меняет время сна: \($0.schedule.text)" }
     }
 
+    // MARK: Эмоции (D13)
+
+    /// Эмоции, которые можно передать (порядок кнопок).
+    var availableEmotions: [EmotionInfo] { EmotionCatalog.all }
+    /// Передавать эмоции можно, когда пара собрана (питомец может быть у любого из двоих).
+    var canSendEmotion: Bool { canPerformActions }
+
+    /// Эмоция, которую питомец показывает сейчас.
+    func activeEmotion(now: Date = .now) -> EmotionEvent? {
+        guard let emotion = pet.activeEmotion, emotion.isActive(at: now) else { return nil }
+        return emotion
+    }
+
+    /// «Макс обнимает тебя» или «Мурка несёт объятие».
+    func emotionNote(now: Date = .now) -> String? {
+        guard let emotion = activeEmotion(now: now), let info = emotion.emotion.info else { return nil }
+        return info.caption(partnerName: partnerName, petName: pet.name, fromPartner: emotion.by == .partner)
+    }
+
+    func sendEmotion(_ emotion: PetEmotion) {
+        guard canSendEmotion else { return }
+        petSync.sendEmotion(emotion)
+    }
+
+    // MARK: Одежда (D14)
+
+    /// Что надето на питомце.
+    var outfit: Outfit { pet.outfit ?? Outfit() }
+
+    // MARK: Стрик (D15)
+
+    /// Стрик с учётом прошедших дней (пропуски уже посчитаны).
+    var streak: StreakState { PetEngine.settleStreak(state.streak, now: .now) }
+    var streakCount: Int { streak.count }
+    var streakFreezes: Int { streak.freezes }
+    /// Отметки сегодняшнего дня пары: кто уже сделал жест.
+    var streakToday: StreakDay {
+        let day = PetEngine.streakDay(.now, timeZone: streak.timeZone)
+        return streak.today?.day == day ? streak.today! : StreakDay(day: day)
+    }
+    /// Сегодня уже засчитано (жест сделали оба).
+    var isStreakCountedToday: Bool { streakToday.isComplete }
+    /// Следующая веха и сколько до неё дней.
+    var nextStreakMilestone: Int? { PetEngine.nextMilestone(streak) }
+    var daysToNextMilestone: Int? { nextStreakMilestone.map { $0 - streak.best } }
+    /// Есть вехи, за которые можно выбрать подарок.
+    var hasPendingRewards: Bool { !PetEngine.pendingMilestones(streak).isEmpty }
+
+    /// Подпись о стрике без давления и рода (D3, D10, D15).
+    var streakNote: String? {
+        guard state.status == .active else { return nil }
+        let today = streakToday
+        if !today.isComplete {
+            if today.byMe { return "Ждём жест от: \(partnerName)" }
+            if today.byPartner { return "\(partnerName) уже заглядывает сегодня" }
+        }
+        guard let change = streak.lastChange else { return nil }
+        switch change.kind {
+        case .freezeUsed: return "Заморозка сохранила стрик"
+        case .dropped: return "Стрик стал меньше, но не сгорел"
+        case .freezeEarned: return "Новая заморозка в запасе"
+        case .counted: return nil
+        }
+    }
+
+    /// Открыть гардероб и подарки (экран рисует ui-designer).
+    var onOpenWardrobe: (() -> Void)?
+
+    func openWardrobe() {
+        onOpenWardrobe?()
+    }
+
     /// Когда партнёр последний раз прислал «Скучаю».
     var partnerMissYouAt: Date? { pet.partnerMissYouAt }
 

@@ -1,27 +1,5 @@
 import Foundation
 
-enum PetSpecies: String, Codable, CaseIterable, Identifiable, Hashable, Sendable {
-    case cat, bunny, dog
-
-    var id: String { rawValue }
-
-    var title: String {
-        switch self {
-        case .cat: return "Котик"
-        case .bunny: return "Зайка"
-        case .dog: return "Пёсик"
-        }
-    }
-
-    var suggestedName: String {
-        switch self {
-        case .cat: return "Мурка"
-        case .bunny: return "Пушок"
-        case .dog: return "Бублик"
-        }
-    }
-}
-
 enum PetMood: String, Codable, CaseIterable, Hashable, Sendable {
     case idle, happy, eating, sleeping, sad, missing
 
@@ -145,6 +123,10 @@ struct Pet: Codable, Hashable, Identifiable, Sendable {
     /// Когда партнёр последний раз прислал «Скучаю» («Макс скучает · 12 мин назад»).
     /// Отдельно от `lastEvent`: следующая еда или ласка его не затирают.
     var partnerMissYouAt: Date?
+    /// Эмоция, которую сейчас показывает питомец (D13). `nil`, если нет.
+    var activeEmotion: EmotionEvent?
+    /// Что надето (D14). `nil` — ничего; хранится необязательным, чтобы старые данные читались.
+    var outfit: Outfit?
     var updatedAt: Date = .now
 }
 

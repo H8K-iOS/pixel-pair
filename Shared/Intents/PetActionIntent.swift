@@ -43,9 +43,11 @@ struct PetActionIntent: LiveActivityIntent {
 
         // Оптимистично: питомец реагирует сразу, сервер подтвердит позже.
         let now = Date()
-        pair = PetEngine.apply(action, by: .me, to: pair, now: now)
+        let event = SyncEvent(kind: .action(action), at: now)
+        guard let updated = PetEngine.apply(event, by: .me, to: pair, now: now) else { return .result() }
+        pair = updated
         store.pairState = pair
-        store.outbox.append(SyncEvent(kind: .action(action), at: now))
+        store.outbox.append(event)
 
         await PetActivityController.update(with: pair, now: now)
         WidgetCenter.shared.reloadAllTimelines()
@@ -62,11 +64,12 @@ struct SendPetIntent: LiveActivityIntent {
 
     func perform() async throws -> some IntentResult {
         let store = SharedStore.shared
-        guard let pair = store.pairState, let visit = pair.visit,
-              let handedOff = PetEngine.handOff(pair, by: .me, expectedVisitId: visit.id) else { return .result() }
+        guard let pair = store.pairState, let visit = pair.visit else { return .result() }
+        let event = SyncEvent(kind: .sendPet(visitId: visit.id))
+        guard let handedOff = PetEngine.apply(event, by: .me, to: pair) else { return .result() }
 
         store.pairState = handedOff
-        store.outbox.append(SyncEvent(kind: .sendPet(visitId: visit.id)))
+        store.outbox.append(event)
 
         try? await PetActivityController.reconcile(with: handedOff, enabled: store.isIslandEnabled)
         WidgetCenter.shared.reloadAllTimelines()
