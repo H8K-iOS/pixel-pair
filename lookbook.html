@@ -363,6 +363,62 @@ h3.sub:first-of-type { margin-top: 0; }
 .breathe { animation: breathe 2s steps(1) infinite; }
 @keyframes breathe { 0%, 49% { transform: translateY(0); } 50%, 100% { transform: translateY(-5px); } }
 
+
+/* ---------- Emotions, species, wardrobe ---------- */
+canvas.st-c, canvas.st-px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.cand-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.cand { background: var(--surface); border: 2px solid var(--ink); border-radius: 20px; padding: 16px; display: grid; gap: 8px; justify-items: center; text-align: center; box-shadow: 0 4px 0 var(--ink); min-width: 0; }
+.cand h4 { font-family: var(--f-display); font-size: 20px; margin: 0; }
+.cand-moods { display: flex; gap: 8px; }
+.cand p { font-size: 14px; margin: 0; }
+.night-strip { margin-top: 14px; background: var(--night); border-radius: 16px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 14px; }
+.night-strip .lu { display: grid; justify-items: center; gap: 4px; color: var(--on-night-muted); font-size: 12px; }
+.acc-table-wrap { overflow-x: auto; background: var(--surface); border: 2px solid var(--ink); border-radius: 20px; }
+.acc-table { border-collapse: collapse; min-width: 560px; width: 100%; }
+.acc-table th, .acc-table td { padding: 8px 10px; border-bottom: 2px solid var(--line); text-align: center; }
+.acc-table tr:last-child th, .acc-table tr:last-child td { border-bottom: 0; }
+.acc-table th { font-family: var(--f-display); font-weight: 700; font-size: 14px; }
+.acc-table tbody th, .acc-table tr th:first-child { text-align: left; }
+.acc-table th small { display: block; font-family: var(--f-body); font-weight: 400; color: var(--muted); font-size: 13px; }
+.acc-table td canvas { margin: 0 auto; }
+.frames-wrap { display: grid; gap: 12px; }
+.frames-row { background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.frames-row > b { width: 100%; font-size: 15px; }
+.fr { display: grid; justify-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+.fr-box { width: 64px; height: 64px; display: grid; place-items: center; background: var(--paper); border-radius: 10px; overflow: hidden; }
+.fr.bad .fr-box { outline: 2px solid var(--heart); }
+.fr.good .fr-box { outline: 2px solid var(--mint); }
+.emo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.emo { background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 12px; display: grid; justify-items: center; gap: 6px; }
+.emo-sm { display: flex; gap: 6px; }
+.ward-stage { display: grid; place-items: center; height: 150px; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.seg span { text-align: center; font-family: var(--f-display); font-weight: 700; font-size: 13px; padding: 6px 0; }
+.seg span.on { background: var(--ink); color: var(--paper); }
+.ward-grid, .gift-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ward-item, .gift, .emo-pick button { font: inherit; display: grid; justify-items: center; gap: 2px; padding: 8px 2px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; cursor: pointer; color: var(--ink); min-height: 44px; }
+.ward-item canvas, .gift canvas { width: 40px; height: 40px; }
+.ward-item i, .gift i, .emo-pick i { font-style: normal; font-size: 12px; }
+.ward-item.sel, .gift.sel, .emo-pick button.sel { border-color: var(--heart); border-width: 3px; padding: 7px 1px; }
+.ward-item.locked canvas { filter: grayscale(1) opacity(.45); }
+.ward-item.locked i { color: var(--muted); }
+.ward-item .none { font-size: 22px; line-height: 40px; color: var(--muted); }
+.streak-card { background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; }
+.streak-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.streak-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.streak-days i { height: 16px; border-radius: 4px; background: var(--line); font-style: normal; font-size: 11px; line-height: 16px; text-align: center; color: #6EC6FF; }
+.streak-days i.on { background: var(--heart); }
+.streak-days i.frozen { background: color-mix(in srgb, #6EC6FF 25%, var(--surface)); }
+.streak-days i.today { background: transparent; border: 2px dashed var(--heart); }
+.home-actions.four { grid-template-columns: repeat(4, 1fr); }
+.home-actions.four .btn { font-size: 12px; }
+.emo-ic { font-size: 16px; line-height: 16px; }
+.emo-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.emo-pick button { min-width: 0; padding: 6px 0; }
+.emo-pick button.sel { padding: 5px 0; }
+.emo-pick canvas { width: 32px; height: 32px; }
+.emo-pick i { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(--muted); font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1291,6 +1347,171 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     </ul>
   </section>
 
+  <section aria-labelledby="s-style">
+    <div class="section-head">
+      <h2 id="s-style">Эмоции, виды и гардероб</h2>
+      <p class="muted">Кандидаты для D13–D15: новые животные, мелкие вещи, восемь эмоций и экраны гардероба, стрика, подарка и передачи эмоции. Все спрайты в том же формате 12×12: голова вида, общее туловище, оверлей лица, сверху вещи. Финальный выбор — за creation-manager.</p>
+    </div>
+
+    <h3 class="sub">Новые животные</h3>
+    <div class="cand-grid" id="st-species"></div>
+    <div class="night-strip" id="st-lineup" aria-label="Все виды на тёмном фоне, размер острова"></div>
+    <ul class="notes">
+      <li><b>Лучшие по силуэту:</b> панда, пингвин и лягушка. Их не спутать с котом, кроликом и псом даже в 22pt.</li>
+      <li><b>Лиса</b> ближе всех к коту: острые уши в тех же углах. Отличается тёмными кончиками ушей, белыми щеками и цветом. Если брать, то вместо кого-то, а не вместе с котом.</li>
+      <li><b>Хомяк</b> узнаётся по щекам-мешочкам, которые шире головы, но в 22pt похож на пса. Лучше для крупных размеров.</li>
+    </ul>
+
+    <h3 class="sub">Вещи</h3>
+    <div class="acc-table-wrap"><table class="acc-table" id="st-acc"></table></div>
+    <ul class="notes">
+      <li><b>Три слоя.</b> Голова (шапочка, корона, кепка, бантик, цветок), лицо (очки), шея (шарф, медалька, бабочка, значок). На питомце одновременно по одной вещи с каждого слоя.</li>
+      <li><b>Точка привязки головы — одна строка на вид</b> (<code>hatBase</code>): низ шапки ложится на неё. У кота, кролика, лисы, панды, хомяка и лягушки это строка 2, у пса и пингвина строка 1. Шапка 4 пикселя шириной встаёт между ушами у всех, у кролика накрывает внутренние края ушей.</li>
+      <li><b>Лицо и шея привязки не требуют.</b> Зона лица (строки 4–6) и туловище общие для всех видов, поэтому очки и шарф одинаковы на любом питомце.</li>
+      <li><b>Вещи головы — не выше 2 пикселей:</b> у пса и пингвина над головой ровно две свободные строки.</li>
+      <li><b>Новые цвета:</b> <code>r</code> коралловый (<code>Palette.heart</code>), <code>y</code> жёлтый, <code>g</code> мятный (<code>Palette.mint</code>), <code>n</code> тёмно-синий, <code>c</code> кремовый. В <code>PixelColor</code> добавятся 5 символов и 5 слоёв шрифтов-спрайтов для острова.</li>
+    </ul>
+
+    <h3 class="sub">Вещи на всех кадрах</h3>
+    <div class="frames-wrap" id="st-frames"></div>
+    <ul class="notes">
+      <li><b>Вещь — часть сетки, поэтому она повторяет кадр сама:</b> моргание, шаг, дыхание и разворот (зеркало) двигают её вместе с питомцем. Асимметричные вещи (кепка, цветок, шарф) при развороте переходят на другую сторону, это ожидаемо.</li>
+      <li><b>Найдено: прыжок обрезает шапку.</b> Сейчас прыжок сдвигает саму сетку на строку вверх, и верхняя строка теряется. У пса и пингвина там шапка, у кролика кончики ушей. Предлагаю ios-architect: прыжок и дыхание делать смещением всей вьюшки на один пиксель спрайта, а не сдвигом сетки. Ничего не обрезается, а для острова это та же смена кадра.</li>
+    </ul>
+
+    <h3 class="sub">Эмоции</h3>
+    <div class="emo-grid" id="st-emo"></div>
+    <ul class="notes">
+      <li>Каждая эмоция — оверлей лица на строки 4–7 и два кадра, как у нынешних настроений. «Восторг» и «Смех» ещё подпрыгивают.</li>
+      <li>Самые читаемые в 22pt: удивление, влюблённость, смех и сонливость. Смущение и обиду лучше показывать в приложении и развёрнутом острове, в свёрнутом их легко спутать со спокойствием.</li>
+    </ul>
+
+    <h3 class="sub">Экраны</h3>
+    <div class="screens mini">
+      <div class="screen-wrap">
+        <div class="device">
+          <div style="display:flex;justify-content:space-between;align-items:center"><h3>Гардероб</h3><span class="muted" style="font-size:13px">Готово</span></div>
+          <div class="ward-stage"><canvas class="st-px" width="12" height="12" data-st="cat|idle|beanie,scarf" style="width:120px;height:120px"></canvas></div>
+          <div class="seg"><span class="on">Голова</span><span>Лицо</span><span>Шея</span></div>
+          <div class="ward-grid">
+            <button class="ward-item" type="button"><span class="none">—</span><i>Без шапки</i></button>
+            <button class="ward-item sel" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|beanie"></canvas><i>Шапочка</i></button>
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|cap"></canvas><i>Кепка</i></button>
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|flower"></canvas><i>Цветок</i></button>
+            <button class="ward-item locked" type="button" aria-label="Корона, откроется на 7-й день"><canvas class="st-px" width="12" height="12" data-st="cat|idle|crown"></canvas><i>7-й день</i></button>
+            <button class="ward-item locked" type="button" aria-label="Бантик, откроется на 14-й день"><canvas class="st-px" width="12" height="12" data-st="cat|idle|bow"></canvas><i>14-й день</i></button>
+          </div>
+          <p class="muted" style="font-size:13px;text-align:center">Корона откроется на 7-й день вместе</p>
+        </div>
+        <p class="label">Гардероб</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div><h3>Мурка</h3><p style="font-size:14px">у тебя ещё <b class="visit-left" data-left="8040">2:14</b></p></div>
+            <span class="gear" aria-hidden="true">⚙</span>
+          </div>
+          <div class="card room"><div class="floor"></div><div style="position:absolute;bottom:8px;left:calc(50% - 36px)"><canvas class="st-px" width="12" height="12" data-st="cat|idle|beanie,scarf" style="width:72px;height:72px"></canvas></div></div>
+          <div class="streak-card">
+            <div class="streak-top"><b>12 дней вместе</b><span class="muted">до подарка 2 дня</span></div>
+            <div class="streak-days" aria-label="Неделя: 6 дней вместе, один день пропущен и заморожен">
+              <i class="on"></i><i class="on"></i><i class="frozen" title="заморозка">❄</i><i class="on"></i><i class="on"></i><i class="on"></i><i class="today"></i>
+            </div>
+            <span class="muted" style="font-size:13px">В четверг тихо: Мурка подождала. Пропуск не сбрасывает дни</span>
+          </div>
+          <div class="home-actions four">
+            <button class="btn secondary" type="button"><svg><use href="#i-feed"/></svg>Еда</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-pet"/></svg>Ласка</button>
+            <button class="btn secondary" type="button"><span class="emo-ic">☺</span>Эмоция</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-heart"/></svg>Скучаю</button>
+          </div>
+        </div>
+        <p class="label">Стрик на главном</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device sheet-host">
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <h3>7 дней вместе!</h3>
+            <p class="muted" style="font-size:14px">Мурка получает подарок. Выберите одну вещь, она останется навсегда.</p>
+            <div class="gift-grid">
+              <button class="gift sel" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|happy|crown"></canvas><i>Корона</i></button>
+              <button class="gift" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|happy|shades"></canvas><i>Очки</i></button>
+              <button class="gift" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|happy|bowtie"></canvas><i>Бабочка</i></button>
+            </div>
+            <button class="btn" type="button">Подарить корону</button>
+            <p class="muted" style="font-size:13px;text-align:center">Выбирает тот, кто откроет первым. Макс увидит подарок на Мурке</p>
+          </div>
+        </div>
+        <p class="label">Выбери подарок</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device sheet-host">
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <h3>Передать эмоцию</h3>
+            <p class="muted" style="font-size:14px">Мурка покажет её у Макса в острове, виджете и приложении.</p>
+            <div class="emo-pick">
+              <button type="button" class="sel"><canvas class="st-px" width="12" height="12" data-st="cat|love|"></canvas><i>Люблю</i></button>
+              <button type="button"><canvas class="st-px" width="12" height="12" data-st="cat|laugh|"></canvas><i>Смех</i></button>
+              <button type="button"><canvas class="st-px" width="12" height="12" data-st="cat|surprised|"></canvas><i>Ого</i></button>
+              <button type="button"><canvas class="st-px" width="12" height="12" data-st="cat|delight|"></canvas><i>Ура</i></button>
+              <button type="button"><canvas class="st-px" width="12" height="12" data-st="cat|shy|"></canvas><i>Смущаюсь</i></button>
+              <button type="button"><canvas class="st-px" width="12" height="12" data-st="cat|sulky|"></canvas><i>Обида</i></button>
+              <button type="button"><canvas class="st-px" width="12" height="12" data-st="cat|bored|"></canvas><i>Скучно</i></button>
+              <button type="button"><canvas class="st-px" width="12" height="12" data-st="cat|drowsy|"></canvas><i>Сплю</i></button>
+            </div>
+            <button class="btn" type="button">Передать «Люблю»</button>
+          </div>
+        </div>
+        <p class="label">Передать эмоцию</p>
+      </div>
+    </div>
+
+    <div class="stage-grid wide" style="margin-top:20px">
+      <div class="stage">
+        <p class="label">У Макса: развёрнутый остров</p>
+        <div class="view">
+          <div class="island island-expanded visit">
+            <div><div class="name">Мурка</div><div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div></div>
+            <button class="pill-btn" type="button" aria-label="Отправить в гости: Аня"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
+            <div class="playground"><canvas class="st-px" width="12" height="12" data-st="cat|love|beanie" style="position:absolute;bottom:0;left:40%;width:34px;height:34px"></canvas></div>
+            <div class="bottom-row">
+              <span class="caption">Аня шлёт: люблю</span>
+              <button class="round-btn sm" type="button" aria-label="Покормить"><svg><use href="#i-feed"/></svg></button>
+              <button class="round-btn sm" type="button" aria-label="Погладить"><svg><use href="#i-pet"/></svg></button>
+              <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Питомец показывает эмоцию 10 минут, как реакцию, подпись «Аня шлёт: люблю» (без склонений, D10)</li>
+          <li>В острове кнопки эмоций нет: внизу помещаются только три кнопки. Отправлять — из приложения</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">У Макса: виджет и смена вещи</p>
+        <div class="view" style="background:var(--paper);display:grid;gap:12px;justify-items:center">
+          <div class="widget small"><canvas class="st-px" width="12" height="12" data-st="cat|laugh|beanie" style="width:80px;height:80px;margin:0 auto"></canvas><b>Мурка</b><span class="w-sub">Аня шлёт: смех</span></div>
+          <div class="change-banner"><canvas class="st-px" width="12" height="12" data-st="cat|happy|crown" style="width:36px;height:36px;flex:none"></canvas><div><b>Аня надевает корону</b><span>Подарок за 7 дней вместе</span></div><button type="button" aria-label="Скрыть">×</button></div>
+        </div>
+        <ul>
+          <li>Вещи общие: что надел один, видит второй. Плашка «Аня надевает корону» на главном</li>
+        </ul>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Стрик мягкий (D15).</b> «12 дней вместе» вместо огня и «не потеряй серию». Неделя квадратиками: день вместе, заморозка ❄ и сегодня. Пропуск не обнуляет счёт, о нём пишем спокойно. Ближайшая веха — «до подарка 2 дня».</li>
+      <li><b>Эмоция — четвёртая кнопка на главном</b> («Еда», «Ласка», «Эмоция», «Скучаю», подписи укорочены, чтобы влезли 4). Открывает лист с восемью мордочками.</li>
+      <li><b>Вид питомца в гардеробе не меняется.</b> Новые виды появляются при выборе питомца в онбординге. Смена вида у общего питомца — вопрос для creation-manager.</li>
+    </ul>
+  </section>
+
   <section aria-labelledby="s-color">
     <div class="section-head">
       <h2 id="s-color">Цвет</h2>
@@ -1519,5 +1740,106 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     draw(walker, 0);
     caption.textContent = text;
   }));
+})();
+</script>
+<script>
+(() => {
+  const ST = {"torso": [".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "species": {"cat": {"title": "Котик", "head": ["............", "o..........o", "oo........oo", "opoooooooopo", "obbbsbbsbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"], "pal": ["#F5A65B", "#C97A3A", "#FFF6EC"], "hat": 2, "existing": true}, "bunny": {"title": "Зайка", "head": ["...o....o...", "..opo..opo..", "..opo..opo..", ".oopoooopoo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"], "pal": ["#F7F3F8", "#D8CCE0", "#FFFFFF"], "hat": 2, "existing": true}, "dog": {"title": "Пёсик", "head": ["............", "............", ".oooooooooo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"], "pal": ["#C08D5D", "#6B4529", "#F6E3CC"], "hat": 1, "existing": true, "body": {"7": "os__wwww__so", "8": "oo________oo"}}, "fox": {"title": "Лиса", "head": ["............", "o..........o", "oso......oso", "obboooooobbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "owwbbbbbbwwo"], "pal": ["#E8743B", "#5A2A1A", "#FFF3E6"], "hat": 2, "note": "Тёмные кончики высоких ушей и белые щёки. Силуэтом ближе всех к коту: различаем цветом и щеками"}, "panda": {"title": "Панда", "head": ["............", ".oo......oo.", "osso....osso", "ossoooooosso", "obssbbbbssbo", "obssbbbbssbo", "obbbbbbbbbbo"], "pal": ["#F4F2EC", "#6A5F78", "#FFFFFF"], "hat": 2, "note": "Тёмные круглые уши и пятна у глаз. Самый контрастный силуэт на тёмном острове"}, "hamster": {"title": "Хомяк", "head": ["............", "............", "..oo....oo..", ".obpoooopbo.", ".obbbbbbbbo.", "owbbbbbbbbwo", "owwbbbbbbwwo"], "pal": ["#E9B26A", "#B97E3C", "#FFF4E2"], "hat": 2, "note": "Маленькие ушки и щёки-мешочки шире головы: голова книзу расширяется"}, "penguin": {"title": "Пингвин", "head": ["............", "............", "...oooooo...", "..obbbbbbo..", ".obbwwwwbbo.", ".owwwwwwwwo.", ".owwwwwwwwo."], "pal": ["#33405F", "#1E2639", "#FFFFFF"], "hat": 1, "note": "Без ушей, тёмный, с белой мордочкой и белым животом. Единственный тёмный вид"}, "frog": {"title": "Лягушка", "head": ["............", ".ooo....ooo.", "obbbo..obbbo", "obbboooobbbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"], "pal": ["#7CC46A", "#4E8E44", "#EAF7C9"], "hat": 2, "note": "Два купола сверху и широкая голова. Шапка встаёт между куполами"}}, "acc": {"beanie": {"title": "Шапочка", "kind": "head", "rows": [".rr.", "cccc"]}, "crown": {"title": "Корона", "kind": "head", "rows": ["y..y", "yrry"]}, "cap": {"title": "Кепка", "kind": "head", "rows": [".gg..", "ggggg"]}, "bow": {"title": "Бантик", "kind": "head", "rows": ["r...r", "rrprr"]}, "flower": {"title": "Цветок", "kind": "head", "rows": [".r.", "ryr"], "align": "right"}, "shades": {"title": "Очки", "kind": "face", "rows": {"5": "__nnnnnnnn__"}}, "scarf": {"title": "Шарф", "kind": "neck", "rows": {"7": "..rrrrrrrr..", "8": "________r___"}}, "medal": {"title": "Медалька", "kind": "neck", "rows": {"8": "_____yy_____"}}, "bowtie": {"title": "Бабочка", "kind": "neck", "rows": {"7": "____n__n____", "8": "____nnnn____"}}, "heartpin": {"title": "Значок", "kind": "neck", "rows": {"8": "___r_r______", "9": "____r_______"}}}, "faces": {"surprised": {"title": "Удивление", "f": [{"4": "___e____e___", "5": "___e____e___", "6": "_____oo_____", "7": "_____oo_____"}, {"4": "___e____e___", "5": "___e____e___", "6": "_____oo_____"}]}, "shy": {"title": "Смущение", "f": [{"5": "___s____s___", "6": "_pp__oo__pp_"}, {"5": "__s____s____", "6": "_pp__oo__pp_"}]}, "love": {"title": "Влюблённость", "f": [{"4": "__p_p__p_p__", "5": "___p____p___", "6": "_____pp_____"}, {"4": "__ppp__ppp__", "5": "___p____p___", "6": "_____pp_____"}]}, "sulky": {"title": "Обида", "f": [{"4": "___oo__oo___", "5": "___e____e___", "6": "__p__oo_____"}, {"4": "___oo__oo___", "5": "___e____e___", "6": "_____oo__p__"}]}, "bored": {"title": "Скука", "f": [{"4": "__ooo__ooo__", "5": "___e____e___", "6": "____oooo____"}, {"4": "__ooo__ooo__", "5": "__e____e____", "6": "____oooo____"}]}, "delight": {"title": "Восторг", "f": [{"4": "___o____o___", "5": "__o_o__o_o__", "6": "__p__pp__p__", "7": "_____pp_____"}, {"4": "___o____o___", "5": "__o_o__o_o__", "6": "__p__pp__p__", "7": "_____pp_____"}], "jump": true}, "drowsy": {"title": "Сонливость", "f": [{"4": "__sss__sss__", "5": "___e____e___", "6": "_____o______"}, {"4": "__sss__sss__", "5": "___s____s___", "6": "_____oo_____", "7": "_____oo_____"}]}, "laugh": {"title": "Смех", "f": [{"4": "__o______o__", "5": "___o____o___", "6": "__o__pp__o__", "7": "_____pp_____"}, {"4": "__o______o__", "5": "___o____o___", "6": "__o__pp__o__", "7": "_____pp_____"}], "jump": true}}};
+  const BASE = { idle: [{5:"___e____e___",6:"__p__oo__p__"},{5:"___s____s___",6:"__p__oo__p__"}],
+                 happy: [{4:"___o____o___",5:"__o_o__o_o__",6:"__p__pp__p__"},{4:"___o____o___",5:"__o_o__o_o__",6:"__p__pp__p__"}],
+                 sleeping: [{5:"__ss____ss__",6:"__p______p__"},{5:"__ss____ss__",6:"__p______p__"}] };
+  const STEP = {10:"..obo..obo..",11:"..oo....oo.."};
+  const ACCOLOR = { r:"#FF4F6D", y:"#FFD34D", g:"#22B68C", n:"#3B4A6B", c:"#FFF6EC" };
+  const ov = (g, o) => { for (const [r, line] of Object.entries(o)) [...line].forEach((c, i) => { if (c !== "_" && g[r]) g[r][i] = c; }); };
+  function compose(sp, face, frame, accs, pose) {
+    const s = ST.species[sp];
+    let g = [...s.head, ...ST.torso].map(r => [...r]);
+    if (s.body) ov(g, s.body);
+    const fs = (ST.faces[face] && ST.faces[face].f) || BASE[face] || BASE.idle;
+    ov(g, fs[frame % fs.length]);
+    for (const a of accs) {
+      const A = ST.acc[a]; if (!A) continue;
+      if (A.kind === "head") {
+        const w = A.rows[0].length, x0 = A.align === "right" ? 7 : 6 - Math.floor(w / 2);
+        A.rows.forEach((row, i) => { const y = s.hat - (A.rows.length - 1 - i); [...row].forEach((c, j) => { if (c !== "." && g[y]) g[y][x0 + j] = c; }); });
+      } else ov(g, A.rows);
+    }
+    if (pose === "step") ov(g, STEP);
+    if (pose === "jumpGrid") g = [...g.slice(1), [..."............"]];
+    if (pose === "mirror") g = g.map(r => r.slice().reverse());
+    return g;
+  }
+  function paint(cv, sp, face, frame, accs, pose) {
+    const s = ST.species[sp], [b, sh, w] = s.pal;
+    const P = Object.assign({ o:"#2B2238", e:"#2B2238", b, s:sh, w, p:"#F28CA8", t:"#6EC6FF" }, ACCOLOR);
+    const x = cv.getContext("2d"); x.clearRect(0, 0, 12, 12);
+    compose(sp, face, frame, accs, pose).forEach((row, y) => row.forEach((c, i) => { if (P[c]) { x.fillStyle = P[c]; x.fillRect(i, y, 1, 1); } }));
+  }
+  const live = [];
+  const mk = (sp, face, accs = [], pose = "", px = 48, label = "") => {
+    const c = document.createElement("canvas"); c.width = c.height = 12; c.className = "st-c";
+    c.style.width = c.style.height = px + "px"; c.setAttribute("role", "img");
+    c.setAttribute("aria-label", label || `${ST.species[sp].title}${accs.length ? ", " + accs.map(a => ST.acc[a].title.toLowerCase()).join(", ") : ""}`);
+    live.push([c, sp, face, accs, pose]); return c;
+  };
+  // Виды
+  const spWrap = document.getElementById("st-species");
+  for (const [k, s] of Object.entries(ST.species)) {
+    if (s.existing) continue;
+    const card = document.createElement("div"); card.className = "cand";
+    card.append(mk(k, "idle", [], "", 120));
+    const h = document.createElement("h4"); h.textContent = s.title; card.append(h);
+    const moods = document.createElement("div"); moods.className = "cand-moods";
+    for (const m of ["happy", "love", "sleeping"]) moods.append(mk(k, m, [], "", 40));
+    card.append(moods);
+    const p = document.createElement("p"); p.className = "muted"; p.textContent = s.note; card.append(p);
+    spWrap.append(card);
+  }
+  const lineup = document.getElementById("st-lineup");
+  for (const k of Object.keys(ST.species)) { const d = document.createElement("div"); d.className = "lu"; d.append(mk(k, "idle", [], "", 22)); const t = document.createElement("span"); t.textContent = ST.species[k].title; d.append(t); lineup.append(d); }
+  // Вещи
+  const tbl = document.getElementById("st-acc");
+  const sps = ["cat", "bunny", "dog", "panda", "penguin", "frog"];
+  const thead = document.createElement("tr"); thead.innerHTML = "<th></th>" + sps.map(k => `<th>${ST.species[k].title}</th>`).join(""); tbl.append(thead);
+  for (const [a, A] of Object.entries(ST.acc)) {
+    const tr = document.createElement("tr"); const th = document.createElement("th"); th.innerHTML = `${A.title}<small>${{head:"голова",face:"лицо",neck:"шея"}[A.kind]}</small>`; tr.append(th);
+    for (const k of sps) { const td = document.createElement("td"); td.append(mk(k, "idle", [a], "", 44)); tr.append(td); }
+    tbl.append(tr);
+  }
+  // Кадры
+  const fw = document.getElementById("st-frames");
+  const poses = [["", "обычный"], ["blink", "моргание"], ["step", "шаг"], ["mirror", "разворот"], ["jumpGrid", "прыжок сейчас"], ["jumpView", "прыжок: предложение"]];
+  for (const [sp, accs] of [["dog", ["beanie", "scarf"]], ["bunny", ["crown", "shades"]], ["penguin", ["cap", "medal"]]]) {
+    const row = document.createElement("div"); row.className = "frames-row";
+    const t = document.createElement("b"); t.textContent = `${ST.species[sp].title}: ${accs.map(a => ST.acc[a].title.toLowerCase()).join(" + ")}`; row.append(t);
+    for (const [pose, name] of poses) {
+      const cell = document.createElement("div"); cell.className = "fr" + (pose === "jumpGrid" ? " bad" : pose === "jumpView" ? " good" : "");
+      const box = document.createElement("div"); box.className = "fr-box";
+      const c = mk(sp, pose === "blink" ? "idle" : "idle", accs, pose === "jumpView" || pose === "blink" ? "" : pose, 56);
+      if (pose === "blink") live[live.length - 1].push(1);
+      if (pose === "jumpView") c.style.transform = "translateY(-4.67px)";
+      box.append(c); cell.append(box); const s = document.createElement("span"); s.textContent = name; cell.append(s); row.append(cell);
+    }
+    fw.append(row);
+  }
+  // Эмоции
+  const eg = document.getElementById("st-emo");
+  for (const [k, E] of Object.entries(ST.faces)) {
+    const card = document.createElement("div"); card.className = "emo";
+    const big = mk("cat", k, [], "", 72); big.dataset.anim = "1"; if (E.jump) big.dataset.jump = "1"; card.append(big);
+    const h = document.createElement("b"); h.textContent = E.title; card.append(h);
+    const sm = document.createElement("div"); sm.className = "emo-sm"; for (const s of ["bunny", "dog", "penguin"]) { const c = mk(s, k, [], "", 32); c.dataset.anim = "1"; sm.append(c); } card.append(sm);
+    eg.append(card);
+  }
+  // Канвасы в разметке экранов: data-st="вид|лицо|вещи"
+  document.querySelectorAll("canvas.st-px").forEach(c => { const [sp, face, accs] = c.dataset.st.split("|"); live.push([c, sp, face, accs ? accs.split(",") : [], ""]); c.dataset.anim = "1"; });
+  let tick = 0;
+  const draw = () => live.forEach(([c, sp, face, accs, pose, fixedFrame]) => {
+    const f = fixedFrame != null ? fixedFrame : (c.dataset.anim ? tick % 2 : 0);
+    paint(c, sp, face, f, accs, pose);
+    if (c.dataset.jump) c.style.transform = f === 1 ? "translateY(-12%)" : "";
+  });
+  draw();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { tick++; draw(); }, 600);
 })();
 </script>
