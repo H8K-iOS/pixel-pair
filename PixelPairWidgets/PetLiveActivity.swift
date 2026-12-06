@@ -13,6 +13,7 @@ struct PetLiveActivity: Widget {
             let state = context.state
             let species = state.species(context.attributes)
             let look = IslandLook(context: context)
+            let scene = SceneLibrary.current(nil)
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -41,6 +42,7 @@ struct PetLiveActivity: Widget {
                         // Финальный кадр: питомец шагает к правому краю, к партнёру.
                         IslandPlayground(species: species, mood: state.mood,
                                          emotion: state.emotion, outfit: state.outfit,
+                                         scene: scene, isNight: state.isNight || state.mood == .sleeping,
                                          spot: look.isOver ? PetActivityAttributes.ContentState.spots.upperBound : state.spot,
                                          previousSpot: look.isOver ? state.spot : state.previousSpot,
                                          facingLeft: look.isOver ? false : state.facingLeft)
@@ -76,6 +78,10 @@ struct PetLiveActivity: Widget {
                     if look.walks && !look.isOver {
                         IslandWalkSprite(species: species, mood: state.mood, zone: .trailing, height: 22)
                     }
+                    // Ночью, когда питомец спит и не гуляет, у таймера маленькая луна (лукбук, «Сцены»).
+                    if state.mood == .sleeping && !look.isOver {
+                        SceneMoon().frame(width: 9, height: 9)
+                    }
                     if look.isOver {
                         Image(systemName: "arrow.right")
                             .font(.system(size: 11, weight: .bold))
@@ -94,7 +100,7 @@ struct PetLiveActivity: Widget {
                 IslandAnimatedSprite(species: species, mood: state.mood, emotion: state.emotion,
                                      outfit: state.outfit, size: 20)
             }
-            .keylineTint(Palette.heart)
+            .keylineTint(scene.keylineColor)
         }
     }
 }
@@ -175,6 +181,8 @@ private struct IslandPlayground: View {
     let mood: PetMood
     var emotion: PetEmotion?
     var outfit: Outfit
+    let scene: SceneArt
+    let isNight: Bool
     let spot: Int
     let previousSpot: Int
     let facingLeft: Bool
@@ -207,6 +215,12 @@ private struct IslandPlayground: View {
             Spacer(minLength: 0)
         }
         .frame(width: step * 4 + size, height: 36)
+        // Сцена — окошко под дорожкой: края острова и кнопки остаются на чёрном.
+        .background {
+            SceneView(scene: scene, isNight: isNight, pixel: 3, detail: 0)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .allowsHitTesting(false)
+        }
         .frame(maxWidth: .infinity)
         .animation(.easeInOut(duration: 1.6), value: spot)
     }
@@ -269,5 +283,17 @@ private struct LockScreenPetView: View {
         .font(Typo.caption)
         .foregroundStyle(.white)
         .padding(16)
+        // Сцена на весь фон, справа под текстом затемнение: белый текст читается и днём.
+        .background {
+            ZStack {
+                SceneView(scene: SceneLibrary.current(nil), isNight: state.isNight || state.mood == .sleeping, pixel: 4)
+                LinearGradient(stops: [.init(color: Palette.night.opacity(0), location: 0),
+                                       .init(color: Palette.night.opacity(0.15), location: 0.22),
+                                       .init(color: Palette.night.opacity(0.82), location: 0.42),
+                                       .init(color: Palette.night.opacity(0.88), location: 1)],
+                               startPoint: .leading, endPoint: .trailing)
+            }
+            .allowsHitTesting(false)
+        }
     }
 }

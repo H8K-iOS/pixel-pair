@@ -85,6 +85,7 @@ struct HomeView: View {
                             mood: viewModel.pet.mood,
                             emotion: viewModel.displayedEmotion(now: now)?.emotion,
                             outfit: viewModel.outfit,
+                            scene: viewModel.scene,
                             presence: presence,
                             isNight: viewModel.isNight(now: now),
                             dusk: viewModel.dusk(now: now))
@@ -98,7 +99,7 @@ struct HomeView: View {
                     }
                     .overlay(alignment: .topTrailing) {
                         HangerButton(hasGift: viewModel.hasPendingRewards,
-                                     onDark: viewModel.isNight(now: now) && viewModel.isPetWithMe,
+                                     onDark: viewModel.isNight(now: now),
                                      action: viewModel.openWardrobe)
                             .padding(Space.xs)
                     }
@@ -387,6 +388,8 @@ struct PetRoomView: View {
     /// Эмоция (D13): питомец останавливается и показывает её позу.
     var emotion: PetEmotion? = nil
     var outfit: Outfit = Outfit()
+    /// Сцена-фон (лукбук, «Сцены»). nil — простая комната.
+    var scene: SceneArt? = nil
     var presence: Presence = .home
     var isNight: Bool = false
     /// Перед сном комната постепенно темнеет (0...1), питомец перестаёт гулять.
@@ -403,16 +406,23 @@ struct PetRoomView: View {
     var body: some View {
         GeometryReader { geo in
             ZStack(alignment: .topLeading) {
-                (isDark ? Palette.night : Palette.surface)
+                if let scene {
+                    // Ночной вариант сцены — по расписанию сна, как и тёмная комната.
+                    SceneView(scene: scene, isNight: isNight, pixel: 5)
+                } else {
+                    (isDark ? Palette.night : Palette.surface)
+                }
                 if !isDark && dusk > 0 && presence == .home {
                     // Сумерки: сверху темнее, к полу светлее.
                     LinearGradient(colors: [Palette.night.opacity(0.55 * dusk), .clear],
                                    startPoint: .top, endPoint: .bottom)
                 }
-                Rectangle()
-                    .fill(isDark ? Color.white.opacity(0.12) : Palette.line)
-                    .frame(height: 10)
-                    .frame(maxHeight: .infinity, alignment: .bottom)
+                if scene == nil {
+                    Rectangle()
+                        .fill(isDark ? Color.white.opacity(0.12) : Palette.line)
+                        .frame(height: 10)
+                        .frame(maxHeight: .infinity, alignment: .bottom)
+                }
 
                 switch presence {
                 case .home:

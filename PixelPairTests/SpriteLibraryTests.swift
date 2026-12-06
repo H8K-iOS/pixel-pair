@@ -52,3 +52,28 @@ final class SpriteLibraryTests: XCTestCase {
         XCTAssertTrue(breath.pixels[7].contains("r"))
     }
 }
+
+/// Сцены (лукбук «Сцены»): сетка любого размера заполнена, реквизит не вылезает за края.
+final class SceneLibraryTests: XCTestCase {
+    func testScenesFillAnySize() {
+        for scene in SceneLibrary.all {
+            for night in [false, true] {
+                for (w, h) in [(98, 12), (85, 24), (34, 22), (60, 35), (5, 3)] {
+                    let grid = SceneLibrary.render(scene, night: night, width: w, height: h, detail: 1)
+                    XCTAssertEqual(grid.count, h)
+                    XCTAssertTrue(grid.allSatisfy { $0.count == w && $0.allSatisfy { $0 != nil } },
+                                  "\(scene.id) \(night ? "ночь" : "день") \(w)×\(h)")
+                }
+            }
+        }
+    }
+
+    func testStarterSceneIsFirstAndPropsExist() {
+        XCTAssertEqual(SceneLibrary.defaultScene.access, .starter)
+        for scene in SceneLibrary.all {
+            for prop in scene.day.props + scene.night.props {
+                XCTAssertNotNil(SceneLibrary.props[prop.grid], prop.grid)
+            }
+        }
+    }
+}

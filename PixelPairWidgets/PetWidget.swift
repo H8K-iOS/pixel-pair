@@ -17,6 +17,10 @@ struct PetEntry: TimelineEntry {
         return PetEngine.displayedEmotion(pet, now: date, sleep: pair?.sleepSchedule ?? .default)
     }
 
+    /// Сцена пары и ночь по расписанию сна (лукбук, «Сцены»).
+    var scene: SceneArt { SceneLibrary.current(pair) }
+    var isNight: Bool { PetEngine.isNight(date, sleep: pair?.sleepSchedule ?? .default) }
+
     /// Длина ниточки для среднего виджета. 0 — не показываем.
     var streakCount: Int {
         guard let pair, pair.status == .active else { return 0 }
@@ -121,7 +125,9 @@ struct PetWidgetView: View {
                                          outfit: pet.outfit ?? Outfit(), size: 80)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .background { sceneWindow }
+            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.ink, lineWidth: 2) }
 
             switch place {
             case .withMe(let endsAt):
@@ -157,10 +163,12 @@ struct PetWidgetView: View {
                 } else {
                     IslandAnimatedSprite(species: pet.species, mood: place.isWaiting ? .missing : pet.mood,
                                          emotion: place.isWaiting ? nil : entry.emotion?.emotion,
-                                         outfit: pet.outfit ?? Outfit(), size: 104)
+                                         outfit: pet.outfit ?? Outfit(), size: 96)
                 }
             }
-            .frame(width: 104, height: 104)
+            .frame(width: 120, height: 120, alignment: .bottom)
+            .background { sceneWindow }
+            .overlay { RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.ink, lineWidth: 2) }
 
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
@@ -190,6 +198,12 @@ struct PetWidgetView: View {
             }
         }
         .foregroundStyle(Palette.ink)
+    }
+
+    /// Окошко со сценой вокруг питомца; текст остаётся на бумаге.
+    private var sceneWindow: some View {
+        SceneView(scene: entry.scene, isNight: entry.isNight, pixel: 4)
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var placeTitle: String {

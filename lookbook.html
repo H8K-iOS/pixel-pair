@@ -473,6 +473,55 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   .room .leaver, .room .comer { animation: none; }
   .breathe { animation: none; }
 }
+
+/* ===== Сцены ===== */
+.sc-block { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
+.sc-row { background: var(--surface); border: 2px solid var(--line); border-radius: 18px; padding: 14px; display: grid; gap: 10px; }
+.sc-row h4 { margin: 0; font-family: var(--f-display); font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.sc-row h4 small { font-family: var(--f-body); font-weight: 400; color: var(--muted); font-size: 14px; }
+.sc-key { display: inline-block; width: 14px; height: 14px; border-radius: 4px; border: 2px solid var(--ink); }
+.sc-surfaces { display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-start; }
+.sc-surf { display: grid; gap: 6px; justify-items: center; max-width: 100%; min-width: 0; }
+.sc-surf > span { font-size: 13px; color: var(--muted); text-align: center; }
+.sc-cv { image-rendering: pixelated; display: block; }
+.sc-island { width: 330px; max-width: 100%; background: #000; border-radius: 40px; padding: 14px 18px 12px; color: #fff; display: grid; gap: 6px; box-shadow: 0 0 0 2px var(--kl, transparent); }
+.sc-island .top { display: flex; justify-content: space-between; align-items: center; }
+.sc-island .top b { font-family: var(--f-display); font-size: 17px; }
+.sc-island .top small { display: block; font-size: 13px; color: rgba(255,255,255,.7); }
+.sc-island .pill { background: var(--heart); color: #fff; border-radius: 999px; padding: 4px 12px; font-family: var(--f-display); font-size: 12px; }
+.sc-island .win { position: relative; height: 36px; border-radius: 10px; overflow: hidden; }
+.sc-island .win .sc-cv { width: 100%; height: 100%; }
+.sc-island .bottom { display: flex; align-items: center; gap: 8px; font-size: 13px; color: rgba(255,255,255,.75); }
+.sc-island .bottom span { flex: 1; }
+.sc-island .rb { width: 30px; height: 30px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; color: var(--heart); font-size: 14px; font-style: normal; }
+.sc-pet { position: absolute; bottom: 0; image-rendering: pixelated; }
+.sc-lock { position: relative; width: 340px; max-width: 100%; height: 96px; border-radius: 22px; overflow: hidden; color: #fff; }
+.sc-lock .sc-cv { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sc-lock .scrim { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(21,18,27,0) 0%, rgba(21,18,27,.15) 22%, rgba(21,18,27,.82) 42%, rgba(21,18,27,.88) 100%); }
+.sc-lock .txt { position: absolute; left: 112px; right: 14px; top: 16px; display: grid; gap: 4px; }
+.sc-lock .txt b { font-family: var(--f-display); font-size: 17px; }
+.sc-lock .txt span { font-size: 13px; }
+.sc-lock .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.25); }
+.sc-lock .bar i { display: block; height: 100%; width: 40%; background: var(--heart); border-radius: 2px; }
+.sc-wsmall { width: 158px; height: 158px; background: var(--paper); border: 2px solid var(--ink); border-radius: 24px; padding: 10px; display: grid; grid-template-rows: 1fr auto auto; gap: 4px; }
+.sc-wsmall .win, .sc-wmed .win { position: relative; border-radius: 14px; overflow: hidden; border: 2px solid var(--ink); }
+.sc-wsmall .win .sc-cv, .sc-wmed .win .sc-cv { width: 100%; height: 100%; }
+.sc-wsmall b, .sc-wmed b { font-family: var(--f-display); font-size: 15px; }
+.sc-wsmall small, .sc-wmed small { font-size: 13px; color: var(--muted); }
+.sc-wmed { width: 330px; max-width: 100%; height: 158px; background: var(--paper); border: 2px solid var(--ink); border-radius: 24px; padding: 10px; display: flex; gap: 12px; }
+.sc-wmed .win { width: 134px; flex: none; }
+.sc-wmed .col { display: grid; align-content: center; gap: 6px; min-width: 0; }
+.sc-room { position: relative; width: 300px; max-width: 100%; height: 176px; border: 2px solid var(--ink); border-radius: 16px; overflow: hidden; }
+.sc-room .sc-cv { width: 100%; height: 100%; }
+.sc-compact { display: flex; align-items: center; justify-content: space-between; width: 250px; height: 37px; background: #000; border-radius: 999px; padding: 0 12px; color: rgba(255,255,255,.6); font-size: 13px; font-family: var(--f-display); }
+.sc-compact .cam { width: 110px; }
+.sc-compact .r { display: flex; align-items: center; gap: 4px; }
+.sc-ward { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 260px; }
+.sc-ward button { font: inherit; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; padding: 6px; display: grid; gap: 4px; color: var(--ink); text-align: center; font-size: 13px; }
+.sc-ward button.sel { border: 3px solid var(--heart); padding: 5px; }
+.sc-ward button.locked .sc-cv { filter: grayscale(1) opacity(.5); }
+.sc-ward button.locked { color: var(--muted); }
+.sc-ward .sc-cv { width: 100%; height: 56px; border-radius: 8px; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1605,6 +1654,31 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     </ul>
   </section>
 
+  <section aria-labelledby="s-scenes">
+    <div class="section-head">
+      <h2 id="s-scenes">Сцены</h2>
+      <p class="muted">Фон для питомца: четыре пиксельные сцены, у каждой дневной и ночной вариант (ночь по расписанию сна пары). Сцена статичная, без таймеров: остров рисует её только при обновлении. Сам остров не перекрашиваем, он всегда чёрный: сцена в нём — окошко под дорожкой кота, края и кнопки остаются на чёрном. Обводка острова (keyline) подбирается под сцену.</p>
+    </div>
+    <div class="sc-block" id="sc-day"></div>
+    <h3 class="sub">Ночью</h3>
+    <div class="sc-block" id="sc-night"></div>
+    <h3 class="sub">Свёрнутый остров и гардероб</h3>
+    <div class="sc-surfaces">
+      <div class="sc-surf"><div class="sc-compact" id="sc-compact"></div><span>Свёрнутый остров ночью: только луна у таймера, прогулку не трогаем</span></div>
+      <div class="sc-surf"><div class="sc-ward" id="sc-ward"></div><span>Гардероб, вкладка «Место»</span></div>
+    </div>
+    <ul class="notes">
+      <li><b>Набор:</b> Комната (сразу), Сад (10 дней ниточки), Пляж (21 день), Крыша (40 дней). Вехи сцен отдельные от вех вещей (3, 7, 14, 30, 50, 100), поэтому за одну веху они не конкурируют. Вехи 10, 21 и 40 нужно согласовать с creation-manager и дописать в <code>streaks.md</code>.</li>
+      <li><b>Остров:</b> сцена — окошко со скруглением 10pt под дорожкой (полоса 36pt). Подпись и кнопки «Скучаю» и любимой эмоции — на чёрном, ниже окошка: два ряда помещаются. Под кнопками сцены нет. На всём окошке <code>.allowsHitTesting(false)</code>.</li>
+      <li><b>Экран блокировки:</b> сцена на весь фон, справа под текстом затемнение до 85 %: белый текст читается и днём.</li>
+      <li><b>Виджеты:</b> сцена — окошко с рамкой вокруг питомца, текст на бумаге. В малом окошко сверху, в среднем — слева.</li>
+      <li><b>Комната в приложении:</b> сцена вместо стены и пола. Чип ниточки и вешалка остаются в углах, у них свой фон.</li>
+      <li><b>Свёрнутый остров:</b> фона нет. Ночью, когда питомец спит и не гуляет, у таймера маленькая луна.</li>
+      <li><b>Одна сцена на пару:</b> менять может любой, у партнёра тихая плашка «Аня меняет место: сад», как с одеждой.</li>
+      <li>Ночной вариант включается по расписанию сна пары: звёзды, луна, приглушённые тона, лампа в комнате, светлячки в саду.</li>
+    </ul>
+  </section>
+
   <section aria-labelledby="s-color">
     <div class="section-head">
       <h2 id="s-color">Цвет</h2>
@@ -1953,5 +2027,106 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   });
   draw();
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { tick++; draw(); }, 600);
+})();
+</script>
+<script>
+(() => {
+  /* SCENES-DATA: сгенерировано Tools/make_scenes.py */ const SC = {"colors": {"f": "#8A6A4E", "k": "#BFE6FF", "y": "#FFD34D", "w": "#FFFFFF", "m": "#FFF3C4", "g": "#5DAE5B", "G": "#3E8A4A", "r": "#FF4F6D", "p": "#C9673E", "t": "#8A5A3C", "c": "#A9BCD0", "l": "#DDEBF7", "a": "#7E8FA6"}, "props": {"sun": [".yyy.", "yyyyy", "yyyyy", "yyyyy", ".yyy."], "moon": [".mmm.", "mm...", "mm...", "mm...", ".mmm."], "cloud": ["..www...", ".wwwwww.", "wwwwwwww"], "window": ["fffffffff", "fkkkfkkkf", "fkkkfkkkf", "fffffffff", "fkkkfkkkf", "fkkkfkkkf", "fffffffff"], "windowNight": ["fffffffff", "fkkkfkkmf", "fkkkfkkkf", "fffffffff", "fkkkfkkkf", "fkkkfkkkf", "fffffffff"], "picture": ["fffff", "frgrf", "fgggf", "fffff"], "plant": [".g.g.", "ggGgg", ".ggg.", ".ppp.", ".ppp."], "lamp": [".yyy.", "yyyyy", "..f..", "..f..", ".fff."], "flower": [".r.", "ryr", ".r.", ".G.", ".G."], "flowerY": [".y.", "yry", ".y.", ".G.", ".G."], "bush": [".gggg.", "ggGggg", "gggGgg"], "palm": ["gg.gg", ".ggg.", "g.t.g", "..t..", "..t..", "..t..", ".ttt."], "firefly": ["y"], "house1": ["ccccc", "clclc", "ccccc", "clclc", "ccccc", "clclc", "ccccc", "ccccc"], "house2": ["..a...", "..a...", "cccccc", "clcclc", "cccccc", "clcclc", "cccccc"], "house3": ["cccc", "clcc", "cccc", "cclc", "cccc", "clcc", "cccc", "cccc", "cccc"]}, "scenes": [{"id": "room", "title": "Комната", "access": "starter", "keyline": "#FF4F6D", "day": {"sky": ["#F6EBDD", "#F1E2CD"], "horizon": ["#E2CBAE", "#D5BB9A"], "ground": ["#C9A27A", "#B58C66", "#A57D59"], "stars": 0, "props": [{"g": "window", "x": 0.2, "at": "sky", "y": 1, "detail": 0}, {"g": "picture", "x": 0.55, "at": "sky", "y": 2, "detail": 1}, {"g": "plant", "x": 0.88, "at": "ground", "detail": 0}]}, "night": {"sky": ["#2D2843", "#332D4C"], "horizon": ["#3A3352", "#41395B"], "ground": ["#4A3F5E", "#43395A", "#3B3250"], "stars": 0, "pal": {"k": "#24305A", "f": "#5B4A6E", "p": "#7A4A3A", "g": "#3C6E4A", "G": "#2C5538"}, "props": [{"g": "windowNight", "x": 0.2, "at": "sky", "y": 1, "detail": 0}, {"g": "picture", "x": 0.55, "at": "sky", "y": 2, "detail": 1}, {"g": "lamp", "x": 0.88, "at": "ground", "detail": 0}]}}, {"id": "garden", "title": "Сад", "access": 10, "keyline": "#22B68C", "day": {"sky": ["#CFEFFF", "#E6F7FF"], "horizon": ["#A8DC94"], "ground": ["#8ED07A", "#79BD66", "#6AA85A"], "stars": 0, "props": [{"g": "sun", "x": 0.85, "at": "sky", "y": 1, "detail": 0}, {"g": "cloud", "x": 0.35, "at": "sky", "y": 1, "detail": 1}, {"g": "bush", "x": 0.1, "at": "ground", "detail": 0}, {"g": "flower", "x": 0.7, "at": "ground", "detail": 1}, {"g": "flowerY", "x": 0.78, "at": "ground", "detail": 1}]}, "night": {"sky": ["#1B2140", "#26305A"], "horizon": ["#2F5A43"], "ground": ["#3C6B48", "#335E3F", "#2B5136"], "stars": 0.012, "pal": {"g": "#2F5A43", "G": "#244634", "r": "#9A4A64", "y": "#FFE680"}, "props": [{"g": "moon", "x": 0.85, "at": "sky", "y": 1, "detail": 0}, {"g": "bush", "x": 0.1, "at": "ground", "detail": 0}, {"g": "firefly", "x": 0.3, "at": "ground", "dy": -3, "detail": 0}, {"g": "firefly", "x": 0.62, "at": "ground", "dy": -5, "detail": 1}, {"g": "firefly", "x": 0.74, "at": "ground", "dy": -2, "detail": 1}]}}, {"id": "beach", "title": "Пляж", "access": 21, "keyline": "#3FA7D6", "day": {"sky": ["#9ED8FF", "#C4E8FF"], "horizon": ["#3FA7D6", "#5BB8E0", "#8FD3F4"], "ground": ["#F4D9A0", "#EBCB8C", "#E0BE7E"], "stars": 0, "props": [{"g": "sun", "x": 0.82, "at": "sky", "y": 1, "detail": 0}, {"g": "cloud", "x": 0.45, "at": "sky", "y": 2, "detail": 1}, {"g": "palm", "x": 0.1, "at": "ground", "detail": 0}]}, "night": {"sky": ["#121833", "#1B2447"], "horizon": ["#1E3A5F", "#24476F", "#3D5E86"], "ground": ["#6B5E4A", "#615440", "#574B39"], "stars": 0.01, "pal": {"g": "#2C4A3C", "t": "#4A3A2E"}, "props": [{"g": "moon", "x": 0.82, "at": "sky", "y": 1, "detail": 0}, {"g": "palm", "x": 0.1, "at": "ground", "detail": 0}]}}, {"id": "roof", "title": "Крыша", "access": 40, "keyline": "#FFD34D", "day": {"sky": ["#BFE3FF", "#E3F3FF"], "horizon": [], "ground": ["#C46B52", "#B35F4A", "#9E5240"], "stars": 0, "props": [{"g": "cloud", "x": 0.55, "at": "sky", "y": 1, "detail": 1}, {"g": "house1", "x": 0.12, "at": "ground", "detail": 0}, {"g": "house3", "x": 0.26, "at": "ground", "detail": 1}, {"g": "house2", "x": 0.74, "at": "ground", "detail": 1}, {"g": "house1", "x": 0.9, "at": "ground", "detail": 0}]}, "night": {"sky": ["#0F1330", "#1A2048"], "horizon": [], "ground": ["#5A3B3F", "#4E3338", "#432B31"], "stars": 0.015, "pal": {"c": "#2A3157", "l": "#FFD34D", "a": "#3A4270"}, "props": [{"g": "moon", "x": 0.5, "at": "sky", "y": 1, "detail": 0}, {"g": "house1", "x": 0.12, "at": "ground", "detail": 0}, {"g": "house3", "x": 0.26, "at": "ground", "detail": 1}, {"g": "house2", "x": 0.74, "at": "ground", "detail": 1}, {"g": "house1", "x": 0.9, "at": "ground", "detail": 0}]}}]}; /* /SCENES-DATA */
+  const PETS = {"cat": {"idle": ["............", "o..........o", "oo........oo", "opoooooooopo", "obbbsbbsbbbo", "obbebbbbebbo", "obpbboobbpbo", ".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "sleep": ["............", "o..........o", "oo........oo", "opoooooooopo", "obbbsbbsbbbo", "obssbbbbssbo", "obpbbbbbbpbo", ".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "pal": ["#F5A65B", "#C97A3A", "#FFF6EC"]}, "penguin": {"idle": ["............", "............", "...oooooo...", "..obbbbbbo..", ".obbwwwwbbo.", ".owewsswewo.", ".opwwoowwpo.", ".obbbbbbbbo.", "bobwwwwwwbob", "bobwwwwwwbob", ".obbo..obbo.", ".oss....sso."], "sleep": ["............", "............", "...oooooo...", "..obbbbbbo..", ".obbwwwwbbo.", ".osswsswsso.", ".opwwwwwwpo.", ".obbbbbbbbo.", "bobwwwwwwbob", "bobwwwwwwbob", ".obbo..obbo.", ".oss....sso."], "pal": ["#33405F", "#F29A3A", "#FFFFFF"]}, "frog": {"idle": ["............", ".ooo....ooo.", "obbbo..obbbo", "obbboooobbbo", "obbbbbbbbbbo", "obbebbbbebbo", "obpbboobbpbo", ".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "sleep": ["............", ".ooo....ooo.", "obbbo..obbbo", "obbboooobbbo", "obbbbbbbbbbo", "obssbbbbssbo", "obpbbbbbbpbo", ".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "pal": ["#7CC46A", "#4E8E44", "#EAF7C9"]}, "axolotl": {"idle": ["............", "ss........ss", "s.oooooooo.s", "sobbbbbbbbos", ".obbbbbbbbo.", "sobebbbbebos", ".opbboobbpo.", ".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "sleep": ["............", "ss........ss", "s.oooooooo.s", "sobbbbbbbbos", ".obbbbbbbbo.", "sossbbbbssos", ".opbbbbbbpo.", ".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "pal": ["#F7C3D4", "#E9709A", "#FFF1F6"]}};
+  // Тот же алгоритм, что SceneLibrary.render в Swift.
+  function sceneGrid(scene, night, W, H, detail) {
+    const v = scene[night ? "night" : "day"];
+    const colors = Object.assign({}, SC.colors, v.pal || {});
+    const g = [...Array(H)].map(() => Array(W).fill(null));
+    const gr = v.ground.length, hr = v.horizon.length, skyH = Math.max(1, H - gr - hr);
+    const n = v.sky.length;
+    for (let i = 0; i < n; i++) for (let y = Math.floor(i * skyH / n); y < Math.floor((i + 1) * skyH / n); y++) if (g[y]) g[y].fill(v.sky[i]);
+    v.horizon.forEach((c, i) => { const y = skyH + i; if (g[y]) g[y].fill(c); });
+    v.ground.forEach((c, i) => { const y = H - gr + i; if (g[y]) g[y].fill(c); });
+    if (v.stars > 0) {
+      let seed = 12345 + 977 * Math.max(0, SC.scenes.indexOf(scene));
+      const next = () => { seed = (seed * 48271) % 2147483647; return seed / 2147483647; };
+      const count = Math.round(W * skyH * v.stars);
+      for (let k = 0; k < count; k++) { const x = Math.floor(next() * W), y = Math.floor(next() * skyH * 0.85); g[y][x] = "#FFF7D6"; }
+    }
+    for (const p of v.props) {
+      if (p.detail > detail) continue;
+      const rows = SC.props[p.g], w = rows[0].length, h = rows.length;
+      const x0 = Math.min(Math.max(Math.round(p.x * W - w / 2), 0), Math.max(W - w, 0));
+      const y0 = p.at === "ground" ? H - gr - h + (p.dy || 0) : p.y;
+      if (y0 < 0 || y0 + h > H || w > W) continue;
+      rows.forEach((row, j) => [...row].forEach((c, i) => { if (c !== "." && colors[c]) g[y0 + j][x0 + i] = colors[c]; }));
+    }
+    return g;
+  }
+  function sceneCanvas(scene, night, W, H, detail) {
+    const c = document.createElement("canvas"); c.width = W; c.height = H; c.className = "sc-cv";
+    c.setAttribute("aria-hidden", "true");
+    const x = c.getContext("2d");
+    sceneGrid(scene, night, W, H, detail).forEach((row, y) => row.forEach((col, i) => { if (col) { x.fillStyle = col; x.fillRect(i, y, 1, 1); } }));
+    return c;
+  }
+  function pet(sp, night, px, left) {
+    const P = PETS[sp], c = document.createElement("canvas"); c.width = c.height = 12; c.className = "sc-pet";
+    c.style.width = c.style.height = px + "px"; c.style.left = left;
+    c.setAttribute("role", "img"); c.setAttribute("aria-label", night ? "питомец спит" : "питомец");
+    const [b, s, w] = P.pal, col = { o: "#2B2238", e: "#2B2238", b, s, w, p: "#F28CA8" };
+    const x = c.getContext("2d");
+    P[night ? "sleep" : "idle"].forEach((row, y) => [...row].forEach((ch, i) => { if (col[ch]) { x.fillStyle = col[ch]; x.fillRect(i, y, 1, 1); } }));
+    return c;
+  }
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
+  const species = ["cat", "penguin", "frog", "axolotl"];
+  function surfaces(scene, night, sp) {
+    const wrap = el("div", "sc-surfaces");
+    const add = (node, label) => { const s = el("div", "sc-surf"); s.append(node, el("span", "", label)); wrap.append(s); };
+    // Развёрнутый остров: окошко ~294×36pt, пиксель сцены 3pt.
+    const isl = el("div", "sc-island"); isl.style.setProperty("--kl", scene.keyline);
+    isl.append(el("div", "top", `<div><b>Мурка</b><small>${night ? "спит · у тебя ещё 6:40" : "у тебя ещё 2:14"}</small></div><span class="pill">В гости</span>`));
+    const win = el("div", "win"); win.append(sceneCanvas(scene, night, 98, 12, 0), pet(sp, night, 34, "42%")); isl.append(win);
+    isl.append(el("div", "bottom", `<span>${night ? "Утром Мурка расскажет, кто скучал" : "Аня любит тебя"}</span><i class="rb">♥</i>${night ? "" : '<i class="rb" style="color:#fff">☺</i>'}`));
+    add(isl, "Развёрнутый остров, обводка под сцену");
+    // Экран блокировки: на весь фон, пиксель 4pt.
+    const lock = el("div", "sc-lock"); lock.append(sceneCanvas(scene, night, 85, 24, 1), el("div", "scrim"));
+    const lp = pet(sp, night, 56, "26px"); lp.style.bottom = "12px"; lock.append(lp);
+    lock.append(el("div", "txt", `<b>Мурка</b><span>${night ? "Мурка спит до 7:00" : "Аня любит тебя"}</span><div class="bar"><i></i></div>`));
+    add(lock, "Экран блокировки");
+    // Малый виджет.
+    const ws = el("div", "sc-wsmall"); const w1 = el("div", "win"); w1.append(sceneCanvas(scene, night, 34, 22, 0), pet(sp, night, 52, "calc(50% - 26px)"));
+    ws.append(w1, el("b", "", "Мурка"), el("small", "", night ? "спит до 7:00" : "у тебя ещё 2:14")); add(ws, "Малый виджет");
+    // Средний виджет.
+    const wm = el("div", "sc-wmed"); const w2 = el("div", "win"); w2.append(sceneCanvas(scene, night, 32, 33, 1), pet(sp, night, 72, "calc(50% - 36px)"));
+    wm.append(w2, el("div", "col", `<b>Мурка</b><small>${night ? "Мурка спит до утра" : "Аня обнимает тебя"}</small><small>♥ ☺ ☺ · ниточка 12</small>`)); add(wm, "Средний виджет");
+    // Комната в приложении: пиксель 5pt.
+    const room = el("div", "sc-room"); room.append(sceneCanvas(scene, night, 60, 35, 1));
+    const rp = pet(sp, night, 84, "calc(50% - 42px)"); rp.style.bottom = "6px"; room.append(rp);
+    add(room, "Комната в приложении");
+    return wrap;
+  }
+  for (const [id, night] of [["sc-day", false], ["sc-night", true]]) {
+    const host = document.getElementById(id);
+    SC.scenes.forEach((scene, i) => {
+      const row = el("div", "sc-row");
+      const access = scene.access === "starter" ? "сразу" : `ниточка ${scene.access} дней`;
+      row.append(el("h4", "", `${scene.title} <small>${access}</small><i class="sc-key" style="background:${scene.keyline}"></i><small>обводка ${scene.keyline}</small>`));
+      row.append(surfaces(scene, night, species[i % species.length]));
+      host.append(row);
+    });
+  }
+  const compact = document.getElementById("sc-compact");
+  const left = el("div", ""); left.style.position = "relative"; left.style.width = "22px"; left.style.height = "22px";
+  left.append(pet("cat", true, 22, "0")); compact.append(left, el("div", "cam"));
+  const moonRows = SC.props.moon, moon = document.createElement("canvas");
+  moon.width = moon.height = 5; moon.className = "sc-cv"; moon.style.width = moon.style.height = "10px"; moon.setAttribute("aria-hidden", "true");
+  const mx = moon.getContext("2d"); mx.fillStyle = SC.colors.m;
+  moonRows.forEach((row, y) => [...row].forEach((c, i) => { if (c === "m") mx.fillRect(i, y, 1, 1); }));
+  const r = el("div", "r"); r.append(moon, el("span", "", "6:40")); compact.append(r);
+  const ward = document.getElementById("sc-ward");
+  SC.scenes.forEach((scene, i) => {
+    const b = el("button", i === 1 ? "sel" : (i > 1 ? "locked" : ""));
+    b.type = "button"; b.append(sceneCanvas(scene, false, 40, 14, 0));
+    b.append(el("span", "", i > 1 ? `🔒 ${scene.access} дней` : scene.title));
+    ward.append(b);
+  });
 })();
 </script>

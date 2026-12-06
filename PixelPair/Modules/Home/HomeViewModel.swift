@@ -158,6 +158,9 @@ final class HomeViewModel: ObservableObject {
     /// Что надето на питомце.
     var outfit: Outfit { pet.outfit ?? Outfit() }
 
+    /// Сцена пары: фон комнаты (лукбук, «Сцены»).
+    var scene: SceneArt { SceneLibrary.current(state) }
+
     /// Тихая подпись о смене облика партнёром за последние сутки:
     /// «Аня надевает шарф», «Аня меняет облик: теперь панда».
     var lookChangeNote: String? {
