@@ -6,7 +6,7 @@ final class SettingsViewModel: ObservableObject {
     @Published private(set) var state: PairState
     let hasDebugMenu: Bool
     @Published var isConfirmingReset = false
-    /// Черновик расписания, пока открыт лист «Когда <питомцу> спать». `nil` — лист закрыт.
+    /// Черновик расписания, пока открыт лист «Когда <питомец> спит». `nil` — лист закрыт.
     @Published var sleepDraft: SleepSchedule?
 
     var onReset: (() -> Void)?
@@ -89,7 +89,7 @@ final class SettingsViewModel: ObservableObject {
     /// Все минуты суток с шагом 15: колёса выбора не дают выбрать время вне шага.
     var sleepMinuteOptions: [Int] { Array(stride(from: 0, to: SleepSchedule.minutesPerDay, by: SleepSchedule.step)) }
 
-    var sleepSheetTitle: String { "Когда \(pet.name) спать" }
+    var sleepSheetTitle: String { "Когда \(pet.name) спит" }
     var sleepFooter: String {
         guard canEditSleepSchedule else { return "Время сна можно поменять, когда партнёр присоединится." }
         return "Расписание общее: \(state.partnerName) увидит изменение. Ночью \(pet.name) спит, а «Скучаю» ждут утра."
@@ -208,7 +208,7 @@ struct SettingsView: View {
         .sheet(isPresented: Binding(get: { viewModel.sleepDraft != nil },
                                     set: { if !$0 { viewModel.cancelSleepDraft() } })) {
             SleepScheduleSheet(viewModel: viewModel)
-                .presentationDetents([.medium, .large])
+                .presentationDetents([.fraction(0.85), .large])
                 .presentationDragIndicator(.visible)
         }
         .confirmationDialog("Удалить питомца?",
@@ -243,7 +243,7 @@ struct SettingsView: View {
     }
 }
 
-/// Лист «Когда <питомцу> спать»: два колеса с шагом 15 минут, превью, быстрые варианты.
+/// Лист «Когда <питомец> спит»: два колеса с шагом 15 минут, превью, быстрые варианты.
 /// Сохраняется только по кнопке, чтобы партнёр не получал изменение на каждый поворот колеса.
 private struct SleepScheduleSheet: View {
     @ObservedObject var viewModel: SettingsViewModel
@@ -292,7 +292,13 @@ private struct SleepScheduleSheet: View {
                         .accessibilityAddTraits(isOn ? .isSelected : [])
                     }
                 }
-
+            }
+            .padding(.horizontal, Space.l)
+            .padding(.bottom, Space.l)
+        }
+        // Кнопка и подпись всегда видны внизу листа, при любой высоте и размере шрифта.
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: Space.s) {
                 Button("Сохранить") { viewModel.saveSleepDraft() }
                     .buttonStyle(PixelButtonStyle())
                     .disabled(!viewModel.isDraftValid || !viewModel.isDraftChanged)
@@ -302,7 +308,9 @@ private struct SleepScheduleSheet: View {
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, Space.l)
-            .padding(.bottom, Space.l)
+            .padding(.top, Space.s)
+            .padding(.bottom, Space.s)
+            .background(Palette.paper)
         }
         .font(Typo.body)
         .foregroundStyle(Palette.ink)
