@@ -92,6 +92,8 @@ struct AnimatedPetView: View {
 
     let species: PetSpecies
     let mood: PetMood
+    var emotion: PetEmotion? = nil
+    var outfit: Outfit = Outfit()
     var fps: Double = 2
 
     var body: some View {
@@ -99,7 +101,9 @@ struct AnimatedPetView: View {
         TimelineView(.periodic(from: Self.epoch, by: 1 / fps)) { context in
             PetSpriteView(species: species,
                           mood: mood,
-                          frame: Int(context.date.timeIntervalSinceReferenceDate * fps))
+                          frame: Int(context.date.timeIntervalSinceReferenceDate * fps),
+                          emotion: emotion,
+                          outfit: outfit)
         }
     }
 }

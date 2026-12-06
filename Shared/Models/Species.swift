@@ -65,13 +65,13 @@ enum SpeciesCatalog {
         SpeciesInfo(species: .dog, title: "Пёсик", titleInstrumental: "пёсиком", titleLower: "пёсик",
                     suggestedName: "Бублик", hasArt: true),
         SpeciesInfo(species: .penguin, title: "Пингвин", titleInstrumental: "пингвином", titleLower: "пингвин",
-                    suggestedName: "Пин", hasArt: false),
+                    suggestedName: "Пин", hasArt: true),
         SpeciesInfo(species: .frog, title: "Лягушонок", titleInstrumental: "лягушонком", titleLower: "лягушонок",
-                    suggestedName: "Ква", hasArt: false),
+                    suggestedName: "Ква", hasArt: true),
         SpeciesInfo(species: .panda, title: "Панда", titleInstrumental: "пандой", titleLower: "панда",
-                    suggestedName: "Бао", hasArt: false),
+                    suggestedName: "Бао", hasArt: true),
         SpeciesInfo(species: .axolotl, title: "Аксолотль", titleInstrumental: "аксолотлем", titleLower: "аксолотль",
-                    suggestedName: "Аксель", hasArt: false),
+                    suggestedName: "Аксель", hasArt: true),
     ]
 
     static func info(for species: PetSpecies) -> SpeciesInfo? {

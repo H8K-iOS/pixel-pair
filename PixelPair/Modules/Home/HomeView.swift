@@ -4,6 +4,12 @@ struct HomeView: View {
     private static let epoch = Date(timeIntervalSinceReferenceDate: 0)
 
     @ObservedObject var viewModel: HomeViewModel
+    /// Ряд эмоций над кнопками открыт.
+    @State private var showsEmotions = false
+    @State private var showsThread = false
+    @State private var rewardMilestone: Int?
+    /// Долгое нажатие на «Скучаю» открыло эмоции: отпускание не должно отправить «Скучаю».
+    @State private var didLongPressMissYou = false
 
     var body: some View {
         // Таймер визита без секунд: перерисовываем экран раз в 30 секунд.
@@ -21,6 +27,38 @@ struct HomeView: View {
         } message: {
             Text(viewModel.islandError ?? "")
         }
+        .sheet(isPresented: $showsThread) {
+            ThreadSheet(daysText: viewModel.streakDaysText,
+                        best: viewModel.streakBest,
+                        recent: viewModel.streakRecentDays,
+                        freezes: viewModel.streakFreezes,
+                        daysToGift: viewModel.daysToNextMilestone,
+                        todayText: viewModel.streakTodayText,
+                        isCountedToday: viewModel.isStreakCountedToday,
+                        hasGift: viewModel.pendingRewardMilestone != nil) {
+                showsThread = false
+                rewardMilestone = viewModel.pendingRewardMilestone
+            }
+        }
+        .sheet(item: Binding(get: { rewardMilestone.map(MilestoneID.init) },
+                             set: { rewardMilestone = $0?.value })) { item in
+            RewardSheet(milestone: item.value,
+                        species: viewModel.pet.species,
+                        outfit: viewModel.outfit,
+                        choices: viewModel.rewardChoices(for: item.value)) { accessory in
+                viewModel.claimReward(milestone: item.value, accessory: accessory)
+                rewardMilestone = nil
+            }
+        }
+        // Подарок успел выбрать партнёр: лист закрывается, его выбор придёт подписью.
+        .onChange(of: viewModel.pendingRewardMilestone) { _, pending in
+            if rewardMilestone != nil, pending != rewardMilestone { rewardMilestone = nil }
+        }
+    }
+
+    private struct MilestoneID: Identifiable {
+        let value: Int
+        var id: Int { value }
     }
 
     private func content(now: Date) -> some View {
@@ -37,20 +75,57 @@ struct HomeView: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Palette.ink)
                     }
+                } else if let change = viewModel.visibleLookChange {
+                    // Переодевание и смена вида у партнёра — тихо, плашкой (лукбук).
+                    NoticeCard(title: change, text: "Обновка видна в гардеробе", dismiss: viewModel.dismissLookChange) {
+                        PetSpriteView(species: viewModel.pet.species, mood: .idle, outfit: viewModel.outfit)
+                    }
                 }
                 PetRoomView(species: viewModel.pet.species,
                             mood: viewModel.pet.mood,
+                            emotion: viewModel.displayedEmotion(now: now)?.emotion,
+                            outfit: viewModel.outfit,
                             presence: presence,
                             isNight: viewModel.isNight(now: now),
                             dusk: viewModel.dusk(now: now))
                     .frame(height: 210)
                     .ppCard(padding: 0)
+                    .overlay(alignment: .topLeading) {
+                        if viewModel.showsStreak {
+                            ThreadChip(text: viewModel.streakDaysText) { showsThread = true }
+                                .padding(.leading, Space.s)
+                        }
+                    }
+                    .overlay(alignment: .topTrailing) {
+                        HangerButton(action: viewModel.openWardrobe)
+                            .padding(Space.xs)
+                    }
                 if viewModel.isWaitingForPartner {
                     waitingCard
                 } else {
                     visitCard(now: now)
                     if viewModel.showsSleepChip(now: now) {
                         sleepChip
+                    }
+                    if let milestone = viewModel.pendingRewardMilestone {
+                        RewardCard(title: "Ниточка: \(StreakUI.days(milestone))",
+                                   species: viewModel.pet.species,
+                                   outfit: viewModel.outfit) { rewardMilestone = milestone }
+                    }
+                    if showsEmotions {
+                        EmotionPicker(species: viewModel.pet.species,
+                                      emotions: viewModel.sendableEmotions,
+                                      sent: viewModel.recentSentEmotion(now: now),
+                                      onMissYou: {
+                                          viewModel.perform(.missYou)
+                                          showsEmotions = false
+                                      },
+                                      onSend: { emotion in
+                                          viewModel.sendEmotion(emotion)
+                                          showsEmotions = false
+                                      })
+                            .padding(.bottom, 4)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
                     }
                     actions
                     if let hint = viewModel.actionsHint {
@@ -101,6 +176,15 @@ struct HomeView: View {
             if viewModel.visit != nil {
                 VisitBar(progress: viewModel.visitProgress(now: now))
             }
+            if let note = viewModel.emotionNote(now: now) {
+                // Полученная эмоция: «Аня любит тебя», 10 минут.
+                HStack(spacing: Space.s) {
+                    Image(systemName: "heart.fill")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(Palette.heart)
+                    Text(note).font(Typo.bodyBold)
+                }
+            }
             HStack(alignment: .firstTextBaseline, spacing: Space.s) {
                 MoodChip(mood: viewModel.pet.mood)
                 if let note = viewModel.petNote(now: now) {
@@ -121,6 +205,15 @@ struct HomeView: View {
                     .font(Typo.caption)
                     .foregroundStyle(Palette.muted)
                     .fixedSize(horizontal: false, vertical: true)
+            }
+            if let note = viewModel.streakNote {
+                HStack(spacing: 6) {
+                    ThreadIcon().frame(width: 10, height: 12)
+                    Text(note)
+                        .font(Typo.caption)
+                        .foregroundStyle(Palette.muted)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .ppCard()
@@ -147,33 +240,64 @@ struct HomeView: View {
         .accessibilityHint("Открывает настройки сна")
     }
 
+    /// Кнопки: «Покормить» и «Погладить» в ряд, ниже широкое «Скучаю» и «…» для эмоций (лукбук).
+    /// Долгое нажатие на «Скучаю» тоже открывает эмоции: отправка в 2 тапа.
     private var actions: some View {
-        HStack(spacing: Space.s) {
-            ForEach(PetAction.allCases, id: \.self) { action in
-                let isRecent = viewModel.recentAction == action
+        VStack(spacing: Space.s + 4) {
+            HStack(spacing: Space.s) {
+                actionButton(.feed)
+                actionButton(.pet)
+            }
+            HStack(spacing: Space.s) {
+                actionButton(.missYou)
+                    .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
+                        guard viewModel.canSendEmotion else { return }
+                        didLongPressMissYou = true
+                        withAnimation(.snappy) { showsEmotions = true }
+                    })
                 Button {
-                    viewModel.perform(action)
+                    withAnimation(.snappy) { showsEmotions.toggle() }
                 } label: {
-                    VStack(spacing: 4) {
-                        Image(systemName: isRecent ? "checkmark" : action.symbol)
-                            .contentTransition(.symbolEffect(.replace))
-                            .symbolEffect(.bounce, value: isRecent ? viewModel.pet.lastEvent : nil)
-                        Text(isRecent ? action.doneTitle : action.title)
-                            .font(Typo.captionBold)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.85)
-                            .contentTransition(.opacity)
-                    }
-                    .padding(.vertical, Space.s)
+                    Text("…")
+                        .font(Typo.display(20))
                 }
-                .buttonStyle(PixelButtonStyle(kind: kind(for: action, isRecent: isRecent)))
-                .disabled(!viewModel.isActionEnabled(action))
-                .animation(.snappy, value: isRecent)
-                .accessibilityValue(isRecent ? "Сделано" : "")
+                .buttonStyle(PixelButtonStyle(kind: showsEmotions ? .accent(Palette.heart) : .secondary))
+                .frame(width: 56)
+                .disabled(!viewModel.canSendEmotion)
+                .accessibilityLabel(showsEmotions ? "Скрыть эмоции" : "Другие эмоции")
             }
         }
         .padding(.bottom, 4)
         .sensoryFeedback(.success, trigger: viewModel.pet.lastEvent)
+        .sensoryFeedback(.success, trigger: viewModel.pet.activeEmotion)
+    }
+
+    private func actionButton(_ action: PetAction) -> some View {
+        let isRecent = viewModel.recentAction == action
+        return Button {
+            if action == .missYou, didLongPressMissYou {
+                didLongPressMissYou = false
+                return
+            }
+            viewModel.perform(action)
+        } label: {
+            HStack(spacing: Space.s) {
+                Image(systemName: isRecent ? "checkmark" : action.symbol)
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: isRecent ? viewModel.pet.lastEvent : nil)
+                Text(isRecent ? action.doneTitle : action.title)
+                    .font(Typo.captionBold)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
+                    .contentTransition(.opacity)
+            }
+            .padding(.vertical, Space.s)
+        }
+        .buttonStyle(PixelButtonStyle(kind: kind(for: action, isRecent: isRecent)))
+        .disabled(!viewModel.isActionEnabled(action))
+        .animation(.snappy, value: isRecent)
+        .accessibilityValue(isRecent ? "Сделано" : "")
+        .accessibilityHint(action == .missYou && viewModel.canSendEmotion ? "Долгое нажатие открывает эмоции" : "")
     }
 
     private func kind(for action: PetAction, isRecent: Bool) -> PixelButtonStyle.Kind {
@@ -258,6 +382,9 @@ struct PetRoomView: View {
 
     let species: PetSpecies
     let mood: PetMood
+    /// Эмоция (D13): питомец останавливается и показывает её позу.
+    var emotion: PetEmotion? = nil
+    var outfit: Outfit = Outfit()
     var presence: Presence = .home
     var isNight: Bool = false
     /// Перед сном комната постепенно темнеет (0...1), питомец перестаёт гулять.
@@ -267,7 +394,7 @@ struct PetRoomView: View {
     private let speed: Double = 36 // pt/s
 
     private var walks: Bool {
-        presence == .home && dusk == 0 && (mood == .idle || mood == .happy || mood == .missing)
+        presence == .home && dusk == 0 && emotion == nil && (mood == .idle || mood == .happy || mood == .missing)
     }
     private var isDark: Bool { isNight && presence == .home }
 
@@ -292,7 +419,7 @@ struct PetRoomView: View {
                     awayScene(in: geo.size, partnerName: partnerName)
                 case .waiting:
                     door(in: geo.size)
-                    PetSpriteView(species: species, mood: .missing)
+                    PetSpriteView(species: species, mood: .missing, outfit: outfit)
                         .frame(width: 72, height: 72)
                         .position(x: geo.size.width - 64 - 36 - Space.m, y: geo.size.height - 10 - 36)
                 }
@@ -304,7 +431,10 @@ struct PetRoomView: View {
 
     private var accessibilityText: String {
         switch presence {
-        case .home: return "\(species.title), \(mood.title.lowercased())"
+        case .home:
+            let state = emotion?.info?.title.lowercased() ?? mood.title.lowercased()
+            let worn = outfit.items.compactMap { $0.info?.title.lowercased() }
+            return ([species.title, state] + worn).joined(separator: ", ")
         case .away(let partnerName): return "Комната пустая, питомец в гостях: \(partnerName)"
         case .waiting: return "\(species.title) ждёт у двери"
         }
@@ -325,11 +455,13 @@ struct PetRoomView: View {
                 PetSpriteView(species: species,
                               mood: mood,
                               frame: Int(t * 2),
-                              walkStep: walks ? Int(t * 4) : nil)
+                              walkStep: walks ? Int(t * 4) : nil,
+                              emotion: emotion,
+                              outfit: outfit)
                     .frame(width: spriteSize, height: spriteSize)
                     .scaleEffect(x: walks && !goingRight ? -1 : 1, y: 1)
                     // Во сне тихо дышит: раз в 2 секунды поднимается на «пиксель» спрайта.
-                    .offset(y: mood == .sleeping && Int(t) % 2 == 1 ? -spriteSize / 12 : 0)
+                    .offset(y: mood == .sleeping && emotion == nil && Int(t) % 2 == 1 ? -spriteSize / 12 : 0)
                     .position(x: x + spriteSize / 2, y: size.height - 10 - spriteSize / 2)
 
                 if mood == .sleeping {
@@ -355,7 +487,7 @@ struct PetRoomView: View {
                               y: size.height - 22 - (index % 2 == 0 ? 0 : 8))
             }
             HStack(spacing: 6) {
-                PetSpriteView(species: species, mood: .happy)
+                PetSpriteView(species: species, mood: .happy, outfit: outfit)
                     .frame(width: 32, height: 32)
                 VStack(alignment: .leading, spacing: 0) {
                     Text("в гостях:")
@@ -370,7 +502,9 @@ struct PetRoomView: View {
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(Palette.ink, lineWidth: 2))
             .background(RoundedRectangle(cornerRadius: 8).fill(Palette.ink).offset(y: 3))
             .rotationEffect(.degrees(-3))
-            .padding(Space.m)
+            // Сверху слева — чип ниточки, открытка ниже него.
+            .padding(.horizontal, Space.m)
+            .padding(.top, 56)
         }
     }
 

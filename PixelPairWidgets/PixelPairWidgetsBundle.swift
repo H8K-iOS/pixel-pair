@@ -35,3 +35,30 @@ struct PetActionButtons: View {
         }
     }
 }
+
+/// Кнопка любимой эмоции (лукбук, «Эмоции, виды и гардероб»): питомец с лицом эмоции в круге.
+/// Первая любимая — в острове и на экране блокировки, первые две — в среднем виджете.
+struct EmotionIntentButton: View {
+    let emotion: PetEmotion
+    let species: PetSpecies
+    var size: CGFloat = 36
+    var tint: Color = .white
+
+    var body: some View {
+        Button(intent: SendEmotionIntent(emotion)) {
+            PetSpriteView(species: species, mood: .happy, emotion: emotion)
+                .frame(width: size * 0.56, height: size * 0.56)
+                .frame(width: size, height: size)
+                .background(Circle().fill(tint.opacity(0.14)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(emotion.info?.title ?? "Эмоция")
+    }
+}
+
+/// Любимые эмоции этого телефона (настройки), только те, что можно отправить.
+enum FavoriteEmotions {
+    static func list(_ count: Int) -> [PetEmotion] {
+        Array(SharedStore.shared.favoriteEmotions.prefix(count))
+    }
+}

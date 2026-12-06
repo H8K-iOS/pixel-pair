@@ -42,6 +42,24 @@ final class SettingsViewModel: ObservableObject {
         repository.favoriteEmotions = valid
     }
 
+    /// Тап по эмоции в настройках: выбрать или убрать. Любимых максимум две, хотя бы одна остаётся.
+    func toggleFavorite(_ emotion: PetEmotion) {
+        var list = favoriteEmotions
+        if let index = list.firstIndex(of: emotion) {
+            guard list.count > 1 else { return }
+            list.remove(at: index)
+        } else {
+            list.append(emotion)
+            if list.count > 2 { list.removeFirst() }
+        }
+        setFavoriteEmotions(list)
+    }
+
+    /// «1» — в острове, «2» — ещё и в виджете.
+    func favoritePlace(_ emotion: PetEmotion) -> Int? {
+        favoriteEmotions.firstIndex(of: emotion).map { $0 + 1 }
+    }
+
     // MARK: Расписание сна (D11)
 
     /// Одно расписание на пару, действует по местному времени каждого.
@@ -174,6 +192,32 @@ struct SettingsView: View {
                     }
                 }
                 .font(Typo.caption)
+            }
+            Section {
+                ForEach(viewModel.sendableEmotions) { info in
+                    Button { viewModel.toggleFavorite(info.emotion) } label: {
+                        HStack(spacing: Space.s) {
+                            PetSpriteView(species: viewModel.pet.species, mood: .happy, emotion: info.emotion)
+                                .frame(width: 32, height: 32)
+                            Text(info.title)
+                            Spacer()
+                            if let place = viewModel.favoritePlace(info.emotion) {
+                                Text("\(place)")
+                                    .font(Typo.captionBold)
+                                    .foregroundStyle(.white)
+                                    .frame(width: 24, height: 24)
+                                    .background(Circle().fill(Palette.heart))
+                            }
+                        }
+                    }
+                    .foregroundStyle(Palette.ink)
+                    .accessibilityValue(viewModel.favoritePlace(info.emotion).map { "Любимая, \($0)" } ?? "")
+                }
+            } header: {
+                sectionHeader("Любимые эмоции")
+            } footer: {
+                Text("Первая — в острове и на экране блокировки рядом со «Скучаю», обе — в среднем виджете.")
+                    .font(Typo.caption)
             }
             Section {
                 LabeledContent("Ты", value: viewModel.myName)

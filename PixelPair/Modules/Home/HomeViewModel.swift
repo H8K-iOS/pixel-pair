@@ -9,6 +9,7 @@ final class HomeViewModel: ObservableObject {
     /// Что пользователь уже закрыл: плашку об изменении сна и утреннюю сводку (время события).
     @Published private var dismissedSleepChangeAt: Double
     @Published private var dismissedMorningAt: Double
+    @Published private var dismissedLookChangeAt: Double
 
     var onOpenSettings: (() -> Void)?
     /// Партнёр вышел из пары.
@@ -25,6 +26,7 @@ final class HomeViewModel: ObservableObject {
         self.isIslandOn = liveActivity.isEnabled
         self.dismissedSleepChangeAt = UserDefaults.standard.double(forKey: Self.dismissedSleepChangeKey)
         self.dismissedMorningAt = UserDefaults.standard.double(forKey: Self.dismissedMorningKey)
+        self.dismissedLookChangeAt = UserDefaults.standard.double(forKey: Self.dismissedLookChangeKey)
         cancellable = petSync.statePublisher
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
@@ -170,7 +172,40 @@ final class HomeViewModel: ObservableObject {
         return nil
     }
 
+    /// Плашка об обновке партнёра, пока её не закрыли (лукбук: тихо, без баннера).
+    var visibleLookChange: String? {
+        guard let change = state.lastLookChange, change.at.timeIntervalSince1970 > dismissedLookChangeAt else { return nil }
+        return lookChangeNote
+    }
+
+    func dismissLookChange() {
+        guard let change = state.lastLookChange else { return }
+        dismissedLookChangeAt = change.at.timeIntervalSince1970
+        UserDefaults.standard.set(dismissedLookChangeAt, forKey: Self.dismissedLookChangeKey)
+    }
+
     // MARK: Ниточка (D15, docs/streaks.md)
+
+    /// «12 дней» на чипе в комнате.
+    var streakDaysText: String { StreakUI.days(streakCount) }
+    /// Чип ниточки виден в собранной паре.
+    var showsStreak: Bool { state.status == .active }
+
+    // MARK: Подарок за веху (D19)
+
+    /// Первая веха, за которую ещё не выбран подарок.
+    var pendingRewardMilestone: Int? { PetEngine.pendingMilestones(streak, wardrobe: state.wardrobe).first }
+
+    /// Из чего выбрать: 1 из 2 закрытых вещей, последняя вещь или корона.
+    func rewardChoices(for milestone: Int) -> [AccessoryInfo] {
+        PetEngine.rewardOptions(milestone: milestone, wardrobe: state.wardrobe).compactMap(\.info)
+    }
+
+    /// Кто первым открыл, тот и выбирает. Если партнёр успел раньше, сервер отклонит, и придёт его выбор.
+    func claimReward(milestone: Int, accessory: AccessoryID) {
+        guard canPerformActions, pendingRewardMilestone == milestone else { return }
+        petSync.claimReward(milestone: milestone, accessory: accessory)
+    }
 
     /// Ниточка с подведёнными итогами прошедших дней.
     var streak: StreakState { PetEngine.settledStreak(state) }
@@ -199,12 +234,12 @@ final class HomeViewModel: ObservableObject {
         guard state.status == .active else { return nil }
         if let reward = streak.lastReward, reward.by == .partner, Date.now.timeIntervalSince(reward.at) < 24 * 3600,
            let item = reward.accessory.info {
-            return "\(partnerName) выбирает подарок: \(item.titleLower)"
+            return "\(partnerName) выбирает \(item.titleLower)"
         }
         guard let change = streak.lastChange else { return nil }
         switch change.kind {
         case .freezeUsed: return "\(pet.name) берёт выходной, ниточка цела"
-        case .dropped: return "Ниточка: \(streak.count) дн. Лучший результат — \(streak.best)"
+        case .dropped: return "Ниточка: \(StreakUI.days(streak.count)). Лучший результат — \(streak.best)"
         case .freezeEarned: return "Ещё один выходной в запасе"
         case .counted: return nil
         }
@@ -336,6 +371,7 @@ final class HomeViewModel: ObservableObject {
     private static let morningMinutes = 4 * 60
     private static let dismissedSleepChangeKey = "home.dismissedSleepChangeAt"
     private static let dismissedMorningKey = "home.dismissedMorningAt"
+    private static let dismissedLookChangeKey = "home.dismissedLookChangeAt"
 
     private static let missYouNoteWindow: TimeInterval = 3 * 3600
     private static let sleepChangeNoteWindow: TimeInterval = 24 * 3600

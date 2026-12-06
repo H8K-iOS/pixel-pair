@@ -85,7 +85,7 @@ enum AccessoryCatalog {
     private static func item(_ id: String, _ slot: AccessorySlot, _ title: String, _ lower: String,
                              _ access: AccessoryInfo.Access) -> AccessoryInfo {
         AccessoryInfo(id: AccessoryID(rawValue: id), slot: slot, title: title, titleLower: lower,
-                      access: access, species: [], hasArt: false)
+                      access: access, species: [], hasArt: true)
     }
 }
 

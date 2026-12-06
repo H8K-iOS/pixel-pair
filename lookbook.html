@@ -1476,7 +1476,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
               <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="rest">z</i>
               <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="today"></i>
             </div>
-            <div class="thread-row"><span>Выходные Мурки</span><span class="rest-icons"><i>z</i><i class="empty">z</i></span></div>
+            <div class="thread-row"><span>Выходные в запасе</span><span class="rest-icons"><i>z</i><i class="empty">z</i></span></div>
             <div class="thread-row"><span>До подарка</span><b>ещё 2 дня</b></div>
             <div class="thread-today">Сегодня ждём жесты</div>
             <p class="muted" style="font-size:13px">Любой жест засчитывает день: «Скучаю», эмоция, передача, еда или ласка. День идёт от пробуждения до пробуждения.</p>
@@ -1689,14 +1689,25 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     cat:   [PAD, "o..........o", "oo........oo", "opoooooooopo", "obbbsbbsbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
     bunny: ["...o....o...", "..opo..opo..", "..opo..opo..", ".oopoooopoo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
     dog:   [PAD, PAD, ".oooooooooo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"],
+    penguin: [PAD, PAD, "...oooooo...", "..obbbbbbo..", ".obbwwwwbbo.", ".owwwwwwwwo.", ".owwwwwwwwo."],
+    frog:  [PAD, ".ooo....ooo.", "obbbo..obbbo", "obbboooobbbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"],
+    panda: [PAD, ".oo......oo.", "osso....osso", "ossoooooosso", "obssbbbbssbo", "obsbbbbbbsbo", "obbbbbbbbbbo"],
+    axolotl: [PAD, "ss........ss", "s.oooooooo.s", "sobbbbbbbbos", ".obbbbbbbbo.", "sobbbbbbbbos", ".obbbbbbbbo."],
   };
   const BODY_OVERLAY = {
     dog: { 7: "os__wwww__so", 8: "oo________oo" },
+    penguin: { 8: "b__________b", 9: "b__________b", 11: "__ss____ss__" },
   };
+  // Поверх лица: клюв пингвина.
+  const SPECIES_OVERLAY = { penguin: { 5: "_____ss_____" } };
   const SPECIES = {
     cat:   { title: "Котик", body: "#F5A65B", shade: "#C97A3A", belly: "#FFF6EC" },
     bunny: { title: "Зайка", body: "#F7F3F8", shade: "#D8CCE0", belly: "#FFFFFF" },
     dog:   { title: "Пёсик", body: "#C08D5D", shade: "#6B4529", belly: "#F6E3CC" },
+    penguin: { title: "Пингвин", body: "#33405F", shade: "#F29A3A", belly: "#FFFFFF" },
+    frog:  { title: "Лягушонок", body: "#7CC46A", shade: "#4E8E44", belly: "#EAF7C9" },
+    panda: { title: "Панда", body: "#F4F2EC", shade: "#4A4155", belly: "#FFFFFF" },
+    axolotl: { title: "Аксолотль", body: "#F7C3D4", shade: "#E9709A", belly: "#FFF1F6" },
   };
   const MOODS = [
     ["idle", "Спокоен"], ["happy", "Счастлив"], ["eating", "Кушает"],
@@ -1724,8 +1735,9 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     let px = [...HEADS[sp], ...TORSO].map(r => [...r]);
     overlay(px, BODY_OVERLAY[sp] || {});
     overlay(px, face(mood, f));
+    overlay(px, SPECIES_OVERLAY[sp] || {});
+    // Прыжок радости — сдвиг холста на пиксель (см. draw), а не сетки: шапки и уши не обрезаются.
     if (walkStep != null) { if (walkStep % 2 === 1) overlay(px, STEP); }
-    else if (mood === "happy" && f % 2 === 1) { px = [...px.slice(1), [...PAD]]; }
     else if (mood === "sleeping" && f >= 2) { px = [[...PAD], ...px.slice(0, 7), ...px.slice(8)]; }
     return px;
   }
@@ -1743,6 +1755,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     px.forEach((row, y) => row.forEach((c, x) => {
       if (col[c]) { ctx.fillStyle = col[c]; ctx.fillRect(x, y, 1, 1); }
     }));
+    const jump = walk == null && mood === "happy" && ((frame % 4) + 4) % 4 % 2 === 1;
+    cv.style.transform = jump ? `translateY(-${cv.getBoundingClientRect().height / 12}px)` : "";
   }
 
   // ===== Таблица питомцев =====

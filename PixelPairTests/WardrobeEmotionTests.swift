@@ -27,7 +27,8 @@ final class WardrobeEmotionTests: XCTestCase {
         XCTAssertFalse(unknown.isKnown)
         XCTAssertTrue(PetSpecies.panda.isKnown)
         XCTAssertEqual(PetSpecies.panda.info?.titleInstrumental, "пандой")
-        XCTAssertEqual(PetSpecies.allCases, [.cat, .bunny, .dog], "в выборе только виды с готовыми спрайтами")
+        XCTAssertEqual(PetSpecies.allCases, [.cat, .bunny, .dog, .penguin, .frog, .panda, .axolotl],
+                       "в выборе только виды с готовыми спрайтами")
     }
 
     func testStarterItemsAreOpenOthersNeedMilestone() throws {

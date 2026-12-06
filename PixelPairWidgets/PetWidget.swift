@@ -11,6 +11,18 @@ struct PetEntry: TimelineEntry {
     var isPetWithMe: Bool { pair?.isPetWithMe ?? false }
     var visitEndsAt: Date? { pair?.visit?.endsAt }
 
+    /// Эмоция, которую питомец показывает в момент записи (полученная или своя).
+    var emotion: EmotionEvent? {
+        guard let pet else { return nil }
+        return PetEngine.displayedEmotion(pet, now: date, sleep: pair?.sleepSchedule ?? .default)
+    }
+
+    /// Длина ниточки для среднего виджета. 0 — не показываем.
+    var streakCount: Int {
+        guard let pair, pair.status == .active else { return 0 }
+        return PetEngine.settledStreak(pair).count
+    }
+
     static let sample = PetEntry(date: .now,
                                  pet: Pet(name: "Мурка", species: .cat, satiety: 0.6, love: 0.9, mood: .happy),
                                  partnerName: "Аня")
@@ -104,7 +116,9 @@ struct PetWidgetView: View {
                 if case .away = place {
                     pawprints(size: 22)
                 } else {
-                    IslandAnimatedSprite(species: pet.species, mood: place.isWaiting ? .missing : pet.mood, size: 80)
+                    IslandAnimatedSprite(species: pet.species, mood: place.isWaiting ? .missing : pet.mood,
+                                         emotion: place.isWaiting ? nil : entry.emotion?.emotion,
+                                         outfit: pet.outfit ?? Outfit(), size: 80)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -141,7 +155,9 @@ struct PetWidgetView: View {
                 if case .away = place {
                     pawprints(size: 26)
                 } else {
-                    IslandAnimatedSprite(species: pet.species, mood: place.isWaiting ? .missing : pet.mood, size: 104)
+                    IslandAnimatedSprite(species: pet.species, mood: place.isWaiting ? .missing : pet.mood,
+                                         emotion: place.isWaiting ? nil : entry.emotion?.emotion,
+                                         outfit: pet.outfit ?? Outfit(), size: 104)
                 }
             }
             .frame(width: 104, height: 104)
@@ -150,10 +166,21 @@ struct PetWidgetView: View {
                 HStack(alignment: .firstTextBaseline) {
                     Text(pet.name).font(Typo.display(18)).lineLimit(1)
                     Spacer()
-                    Text(placeTitle)
-                        .font(Typo.caption)
+                    // Ниточка мелко в углу: только в среднем виджете (streaks.md).
+                    if entry.streakCount > 0 {
+                        HStack(spacing: 3) {
+                            ThreadIcon().frame(width: 10, height: 12)
+                            Text("\(entry.streakCount)").font(Typo.smallBold)
+                        }
                         .foregroundStyle(Palette.muted)
-                        .lineLimit(1)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Ниточка: \(StreakUI.days(entry.streakCount))")
+                    } else {
+                        Text(placeTitle)
+                            .font(Typo.caption)
+                            .foregroundStyle(Palette.muted)
+                            .lineLimit(1)
+                    }
                 }
                 Text(note(pet))
                     .font(Typo.caption)
@@ -175,7 +202,13 @@ struct PetWidgetView: View {
     }
 
     private func note(_ pet: Pet) -> String {
-        if case .away(_, let endsAt) = place { return "Вернётся в \(VisitUI.clock(endsAt))" }
+        // Полученная эмоция: «Аня обнимает тебя», своя: «Аня снова рядом», «Ого!».
+        if !place.isWaiting, let shown = entry.emotion, let info = shown.emotion.info {
+            return info.caption(partnerName: entry.partnerName, count: info.source == .partner ? shown.count : 1)
+        }
+        if case .away(let partnerName, let endsAt) = place {
+            return entry.streakCount > 0 ? "В гостях: \(partnerName), до \(VisitUI.clock(endsAt))" : "Вернётся в \(VisitUI.clock(endsAt))"
+        }
         if case .waiting = place { return "Отправь приглашение из приложения" }
         if let event = pet.lastEvent, PetEngine.isReactionActive(event, now: entry.date) {
             return event.caption(partnerName: entry.partnerName)
@@ -205,6 +238,7 @@ struct PetWidgetView: View {
         case .withMe:
             HStack(spacing: 8) {
                 PetActionButtons(size: 32, tint: Palette.ink, actions: [.missYou])
+                favoriteButtons
                 Button(intent: SendPetIntent()) {
                     Image(systemName: "arrow.right")
                         .font(.system(size: 13, weight: .bold))
@@ -217,10 +251,20 @@ struct PetWidgetView: View {
         case .away:
             HStack(spacing: 8) {
                 PetActionButtons(size: 32, tint: Palette.ink, actions: [.missYou])
-                Text("Скучаю").font(Typo.caption).foregroundStyle(Palette.muted)
+                favoriteButtons
             }
         default:
             EmptyView()
+        }
+    }
+
+    /// «Скучаю» + две любимые эмоции (лукбук). Ночью эмоции не шлём: питомец спит (D12).
+    @ViewBuilder
+    private var favoriteButtons: some View {
+        if let pet = entry.pet, pet.mood != .sleeping {
+            ForEach(FavoriteEmotions.list(2), id: \.self) { emotion in
+                EmotionIntentButton(emotion: emotion, species: pet.species, size: 32, tint: Palette.ink)
+            }
         }
     }
 
@@ -244,7 +288,8 @@ struct PetWidgetView: View {
             if case .away = place {
                 Image(systemName: "pawprint.fill").font(.system(size: 22))
             } else {
-                PetSpriteView(species: pet.species, mood: pet.mood)
+                PetSpriteView(species: pet.species, mood: pet.mood, emotion: entry.emotion?.emotion,
+                              outfit: pet.outfit ?? Outfit())
                     .frame(width: 30, height: 30)
             }
             VStack(alignment: .leading, spacing: 0) {
