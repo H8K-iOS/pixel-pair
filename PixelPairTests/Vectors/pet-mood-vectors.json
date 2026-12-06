@@ -1,6 +1,6 @@
 {
   "comment": "Общие тест-векторы настроения питомца. Их читают XCTest (PetMoodVectorTests) и тесты Cloud Functions (server/functions). Меняешь правила в PetEngine — меняй и здесь, и в server/functions/src/petEngine.ts.",
-  "version": 2,
+  "version": 4,
   "constants": {
     "reactionMinutes": 10,
     "repeatWindowMinutes": 10,
@@ -11,7 +11,24 @@
     "visitHours": 4,
     "sleepStepMinutes": 15,
     "sleepMinHours": 4,
-    "sleepMaxHours": 14
+    "sleepMaxHours": 14,
+    "streak": {
+      "milestones": [
+        3,
+        7,
+        14,
+        30,
+        50,
+        100,
+        200,
+        365
+      ],
+      "freezeEveryDays": 7,
+      "maxFreezes": 2,
+      "startFreezes": 1,
+      "missPolicy": "quarter",
+      "historyDays": 14
+    }
   },
   "mood": [
     {
@@ -94,7 +111,7 @@
       "expected": "idle"
     },
     {
-      "name": "реакция важнее ночи",
+      "name": "ночью сон важнее реакции (D12)",
       "timeZone": "Europe/Moscow",
       "now": "2026-11-29T21:00:00Z",
       "love": 0.5,
@@ -104,7 +121,7 @@
         "at": "2026-11-29T20:58:00Z"
       },
       "lastInteractionAt": "2026-11-29T20:58:00Z",
-      "expected": "missing"
+      "expected": "sleeping"
     },
     {
       "name": "23:00 по местному — спит",
@@ -366,6 +383,795 @@
       "endMinutes": 420,
       "valid": false,
       "duration": 0
+    }
+  ],
+  "streak": [
+    {
+      "name": "оба сделали жест в один день",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 0,
+        "best": 0,
+        "freezes": 1,
+        "lastCountedDay": null,
+        "settledThrough": null,
+        "openDays": [],
+        "history": []
+      },
+      "steps": [
+        {
+          "gesture": "me",
+          "at": "2026-12-01T09:00:00Z"
+        },
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T10:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 1,
+        "best": 1,
+        "freezes": 1,
+        "lastCountedDay": "2026-12-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": true
+          }
+        ],
+        "lastChange": {
+          "kind": "counted",
+          "day": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "жест только одного — день не засчитан",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 0,
+        "best": 0,
+        "freezes": 1,
+        "lastCountedDay": null,
+        "settledThrough": null,
+        "openDays": [],
+        "history": []
+      },
+      "steps": [
+        {
+          "gesture": "me",
+          "at": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 0,
+        "best": 0,
+        "freezes": 1,
+        "lastCountedDay": null,
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": false
+          }
+        ],
+        "lastChange": null
+      }
+    },
+    {
+      "name": "жест в 0:30 до конца сна идёт во вчерашний день",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 0,
+        "best": 0,
+        "freezes": 1,
+        "lastCountedDay": null,
+        "settledThrough": null,
+        "openDays": [],
+        "history": []
+      },
+      "steps": [
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T10:00:00Z"
+        },
+        {
+          "gesture": "me",
+          "at": "2026-12-01T21:30:00Z"
+        }
+      ],
+      "expected": {
+        "count": 1,
+        "best": 1,
+        "freezes": 1,
+        "lastCountedDay": "2026-12-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": true
+          }
+        ],
+        "lastChange": {
+          "kind": "counted",
+          "day": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "жест после конца сна — уже новый день",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 0,
+        "best": 0,
+        "freezes": 1,
+        "lastCountedDay": null,
+        "settledThrough": null,
+        "openDays": [],
+        "history": []
+      },
+      "steps": [
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T10:00:00Z"
+        },
+        {
+          "gesture": "me",
+          "at": "2026-12-02T04:30:00Z"
+        }
+      ],
+      "expected": {
+        "count": 0,
+        "best": 0,
+        "freezes": 1,
+        "lastCountedDay": null,
+        "settledThrough": "2026-12-01",
+        "openDays": [
+          {
+            "day": "2026-12-02",
+            "me": true,
+            "partner": false
+          }
+        ],
+        "lastChange": null
+      }
+    },
+    {
+      "name": "разные пояса: каждый по своему местному дню",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "America/New_York"
+      },
+      "start": {
+        "count": 0,
+        "best": 0,
+        "freezes": 1,
+        "lastCountedDay": null,
+        "settledThrough": null,
+        "openDays": [],
+        "history": []
+      },
+      "steps": [
+        {
+          "gesture": "me",
+          "at": "2026-12-01T06:00:00Z"
+        },
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T13:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 1,
+        "best": 1,
+        "freezes": 1,
+        "lastCountedDay": "2026-12-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": true
+          }
+        ],
+        "lastChange": {
+          "kind": "counted",
+          "day": "2026-12-01"
+        },
+        "history": [
+          {
+            "day": "2026-11-30",
+            "result": "missed"
+          },
+          {
+            "day": "2026-12-01",
+            "result": "counted"
+          }
+        ]
+      }
+    },
+    {
+      "name": "следующий день подряд",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 2,
+        "best": 2,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-30",
+        "settledThrough": "2026-11-29",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-30",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T06:00:00Z"
+        },
+        {
+          "gesture": "me",
+          "at": "2026-12-01T18:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 3,
+        "best": 3,
+        "freezes": 0,
+        "lastCountedDay": "2026-12-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": true
+          }
+        ],
+        "lastChange": {
+          "kind": "counted",
+          "day": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "повторный жест в тот же день не прибавляет",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 2,
+        "best": 2,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-30",
+        "settledThrough": "2026-11-29",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-30",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T06:00:00Z"
+        },
+        {
+          "gesture": "me",
+          "at": "2026-12-01T07:00:00Z"
+        },
+        {
+          "gesture": "me",
+          "at": "2026-12-01T08:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 3,
+        "best": 3,
+        "freezes": 0,
+        "lastCountedDay": "2026-12-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": true
+          }
+        ],
+        "lastChange": {
+          "kind": "counted",
+          "day": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "пропуск с выходным: длина та же",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 5,
+        "best": 5,
+        "freezes": 1,
+        "lastCountedDay": "2026-11-29",
+        "settledThrough": "2026-11-28",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-29",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "settle": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 5,
+        "best": 5,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-29",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "lastChange": {
+          "kind": "freezeUsed",
+          "day": "2026-11-30"
+        },
+        "history": [
+          {
+            "day": "2026-11-29",
+            "result": "counted"
+          },
+          {
+            "day": "2026-11-30",
+            "result": "dayOff"
+          }
+        ]
+      }
+    },
+    {
+      "name": "пропуск без выходных: минус 25 %, 30 → 22",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 30,
+        "best": 30,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-29",
+        "settledThrough": "2026-11-28",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-29",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "settle": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 22,
+        "best": 30,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-29",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "lastChange": {
+          "kind": "dropped",
+          "day": "2026-11-30"
+        }
+      }
+    },
+    {
+      "name": "два пропуска, один выходной: 30 → 22",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 30,
+        "best": 30,
+        "freezes": 1,
+        "lastCountedDay": "2026-11-28",
+        "settledThrough": "2026-11-27",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-28",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "settle": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 22,
+        "best": 30,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-28",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "lastChange": {
+          "kind": "dropped",
+          "day": "2026-11-30"
+        }
+      }
+    },
+    {
+      "name": "малое число: минус хотя бы 1, 3 → 2",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 3,
+        "best": 3,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-29",
+        "settledThrough": "2026-11-28",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-29",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "settle": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 2,
+        "best": 3,
+        "freezes": 0,
+        "lastCountedDay": "2026-11-29",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "lastChange": {
+          "kind": "dropped",
+          "day": "2026-11-30"
+        }
+      }
+    },
+    {
+      "name": "при нуле пропуск ничего не тратит",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 0,
+        "best": 4,
+        "freezes": 1,
+        "lastCountedDay": "2026-11-20",
+        "settledThrough": "2026-11-28",
+        "openDays": [],
+        "history": []
+      },
+      "steps": [
+        {
+          "settle": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 0,
+        "best": 4,
+        "freezes": 1,
+        "lastCountedDay": "2026-11-20",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "lastChange": null
+      }
+    },
+    {
+      "name": "седьмой день даёт выходной",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 6,
+        "best": 6,
+        "freezes": 1,
+        "lastCountedDay": "2026-11-30",
+        "settledThrough": "2026-11-29",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-30",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "gesture": "me",
+          "at": "2026-12-01T09:00:00Z"
+        },
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T09:05:00Z"
+        }
+      ],
+      "expected": {
+        "count": 7,
+        "best": 7,
+        "freezes": 2,
+        "lastCountedDay": "2026-12-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": true
+          }
+        ],
+        "lastChange": {
+          "kind": "freezeEarned",
+          "day": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "выходных не больше двух",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 13,
+        "best": 13,
+        "freezes": 2,
+        "lastCountedDay": "2026-11-30",
+        "settledThrough": "2026-11-29",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-30",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "gesture": "me",
+          "at": "2026-12-01T09:00:00Z"
+        },
+        {
+          "gesture": "partner",
+          "at": "2026-12-01T09:05:00Z"
+        }
+      ],
+      "expected": {
+        "count": 14,
+        "best": 14,
+        "freezes": 2,
+        "lastCountedDay": "2026-12-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [
+          {
+            "day": "2026-12-01",
+            "me": true,
+            "partner": true
+          }
+        ],
+        "lastChange": {
+          "kind": "counted",
+          "day": "2026-12-01"
+        }
+      }
+    },
+    {
+      "name": "долгий перерыв: до нуля, лучший результат остаётся",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 40,
+        "best": 40,
+        "freezes": 0,
+        "lastCountedDay": "2026-10-01",
+        "settledThrough": "2026-09-30",
+        "openDays": [],
+        "history": []
+      },
+      "steps": [
+        {
+          "settle": "2026-12-01T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 0,
+        "best": 40,
+        "freezes": 0,
+        "lastCountedDay": "2026-10-01",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "lastChange": {
+          "kind": "dropped",
+          "day": "2026-10-12"
+        }
+      }
+    },
+    {
+      "name": "опоздавший жест за подведённый день ничего не меняет",
+      "sleepEndMinutes": 420,
+      "timeZones": {
+        "me": "Europe/Moscow",
+        "partner": "Europe/Moscow"
+      },
+      "start": {
+        "count": 2,
+        "best": 2,
+        "freezes": 1,
+        "lastCountedDay": "2026-11-30",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "history": [
+          {
+            "day": "2026-11-30",
+            "result": "counted"
+          }
+        ]
+      },
+      "steps": [
+        {
+          "gesture": "me",
+          "at": "2026-11-30T09:00:00Z"
+        }
+      ],
+      "expected": {
+        "count": 2,
+        "best": 2,
+        "freezes": 1,
+        "lastCountedDay": "2026-11-30",
+        "settledThrough": "2026-11-30",
+        "openDays": [],
+        "lastChange": null
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "name": "веха 7: две следующие закрытые вещи",
+      "best": 8,
+      "claimed": [
+        3
+      ],
+      "unlocked": [
+        "beanie"
+      ],
+      "pending": [
+        7
+      ],
+      "next": 14,
+      "options": {
+        "7": [
+          "glasses",
+          "partyHat"
+        ]
+      }
+    },
+    {
+      "name": "до первой вехи",
+      "best": 2,
+      "claimed": [],
+      "unlocked": [],
+      "pending": [],
+      "next": 3,
+      "options": {
+        "3": [
+          "beanie",
+          "glasses"
+        ]
+      }
+    },
+    {
+      "name": "50 — последняя вещь, 100 — корона",
+      "best": 120,
+      "claimed": [
+        3,
+        7,
+        14,
+        30
+      ],
+      "unlocked": [
+        "beanie",
+        "glasses",
+        "partyHat",
+        "bowtie"
+      ],
+      "pending": [
+        50,
+        100
+      ],
+      "next": 200,
+      "options": {
+        "50": [
+          "bandana"
+        ],
+        "100": [
+          "crown"
+        ]
+      }
+    },
+    {
+      "name": "200 и 365 без подарков пока",
+      "best": 400,
+      "claimed": [
+        3,
+        7,
+        14,
+        30,
+        50,
+        100
+      ],
+      "unlocked": [
+        "beanie",
+        "glasses",
+        "partyHat",
+        "bowtie",
+        "bandana",
+        "crown"
+      ],
+      "pending": [],
+      "next": null,
+      "options": {
+        "200": []
+      }
     }
   ]
 }

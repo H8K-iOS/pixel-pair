@@ -6,6 +6,13 @@ import {
   applyAction,
   autoVisitId,
   DEFAULT_SLEEP,
+  nextMilestone,
+  pendingMilestones,
+  recordGesture,
+  rewardOptions,
+  settleStreak,
+  STREAK_RULES,
+  type EngineStreak,
   HAPPY_LOVE,
   isValidSchedule,
   sleepDuration,
@@ -86,6 +93,47 @@ describe("расписание сна по общим векторам", () => {
     expect(isValidSchedule({ startMinutes: "1380", endMinutes: 420 })).toBe(false);
     expect(isValidSchedule({ startMinutes: 1380.5, endMinutes: 420 })).toBe(false);
   });
+});
+
+describe("ниточка по общим векторам", () => {
+  it("правила совпадают с iOS", () => {
+    expect(vectors.constants.streak).toEqual({ ...STREAK_RULES });
+  });
+  const members = ["me", "partner"];
+  for (const v of vectors.streak) {
+    it(v.name, () => {
+      const s = v.start;
+      let streak: EngineStreak = {
+        count: s.count, best: s.best, freezes: s.freezes, lastCountedDay: s.lastCountedDay,
+        settledThrough: s.settledThrough,
+        openDays: s.openDays.map((d: { day: string; me: boolean; partner: boolean }) => ({
+          day: d.day, by: [...(d.me ? ["me"] : []), ...(d.partner ? ["partner"] : [])],
+        })),
+        history: s.history, claimedMilestones: [], timeZones: v.timeZones, lastChange: null,
+      };
+      for (const step of v.steps) {
+        streak = step.gesture
+          ? recordGesture(streak, step.gesture, members, new Date(step.at), v.sleepEndMinutes)
+          : settleStreak(streak, members, new Date(step.settle), v.sleepEndMinutes);
+      }
+      const e = v.expected;
+      expect({
+        count: streak.count, best: streak.best, freezes: streak.freezes, lastCountedDay: streak.lastCountedDay,
+        settledThrough: streak.settledThrough, lastChange: streak.lastChange,
+        openDays: streak.openDays.map((d) => ({ day: d.day, me: d.by.includes("me"), partner: d.by.includes("partner") })),
+      }).toEqual({ ...e, history: undefined });
+      if (e.history) expect(streak.history).toEqual(e.history);
+    });
+  }
+  for (const v of vectors.milestones) {
+    it(v.name, () => {
+      const isUnlocked = (id: string) => v.unlocked.includes(id);
+      const streak = { best: v.best, claimedMilestones: v.claimed };
+      expect(pendingMilestones(streak, isUnlocked)).toEqual(v.pending);
+      expect(nextMilestone(streak)).toBe(v.next);
+      for (const [m, options] of Object.entries(v.options)) expect(rewardOptions(Number(m), isUnlocked)).toEqual(options);
+    });
+  }
 });
 
 describe("визиты по общим векторам", () => {

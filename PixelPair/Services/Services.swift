@@ -11,6 +11,8 @@ protocol PetRepository: AnyObject {
     func save(_ state: PairState)
     var outbox: [SyncEvent] { get set }
     var isIslandEnabled: Bool { get set }
+    /// Любимые эмоции этого телефона: остров, экран блокировки, средний виджет.
+    var favoriteEmotions: [PetEmotion] { get set }
     func reset()
 }
 
@@ -36,6 +38,14 @@ final class LocalPetRepository: PetRepository {
     var isIslandEnabled: Bool {
         get { store.isIslandEnabled }
         set { store.isIslandEnabled = newValue }
+    }
+
+    var favoriteEmotions: [PetEmotion] {
+        get { store.favoriteEmotions }
+        set {
+            store.favoriteEmotions = newValue
+            WidgetCenter.shared.reloadAllTimelines()
+        }
     }
 
     func reset() {
@@ -125,6 +135,14 @@ protocol PetSyncService: AnyObject {
     func sendPetToPartner()
     /// Поменять расписание сна пары (D11). Неправильное расписание (`!isValid`) игнорируется.
     func updateSleepSchedule(_ schedule: SleepSchedule)
+    /// Передать эмоцию партнёру через питомца (D13).
+    func sendEmotion(_ emotion: PetEmotion)
+    /// Надеть или снять вещи (D14). Невозможный набор (вещь не открыта, не тот слот) игнорируется.
+    func setOutfit(_ outfit: Outfit)
+    /// Сменить вид питомца (D18). Имя, одежда и ниточка сохраняются.
+    func setSpecies(_ species: PetSpecies)
+    /// Забрать подарок за веху стрика: вещь открывается для пары (D15).
+    func claimReward(milestone: Int, accessory: AccessoryID)
     /// Отправить накопленные события (из приложения и кнопок острова).
     func flushOutbox() async
     /// Пересчитать время и подтянуть свежее состояние, например при возврате в приложение.
@@ -155,6 +173,14 @@ protocol PartnerSimulator: AnyObject {
     func endVisitNow()
     /// Партнёр меняет время сна (по кругу: 22:30–7:30, 0:00–8:00, 23:00–7:00).
     func partnerChangesSleepSchedule()
+    /// Партнёр передаёт эмоцию (по кругу из каталога).
+    func partnerSendsEmotion()
+    /// Стрик: «прошёл день, оба сделали жест» — сегодня засчитывается и становится вчера.
+    func dayPassedBothGestured()
+    /// Стрик: «пропущен день» — сегодня проходит без двух жестов.
+    func dayMissed()
+    /// Открыть все вещи каталога, чтобы примерить их без стрика.
+    func unlockAllAccessories()
 }
 
 // MARK: - Live Activity

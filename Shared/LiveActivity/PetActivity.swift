@@ -32,6 +32,16 @@ struct PetActivityAttributes: ActivityAttributes {
         var previousSpot: Int
         /// Куда смотрит питомец: туда, куда он шёл последним.
         var facingLeft: Bool
+        /// Эмоция в позе питомца (D13): полученная или своя. `nil` — обычное настроение.
+        var emotion: PetEmotion? = nil
+        var emotionCount: Int = 0
+        /// Эмоцию прислал партнёр (для подписи «Аня любит тебя»).
+        var emotionFromPartner: Bool = false
+        /// Одежда (D14): слой поверх питомца.
+        var outfitHead: AccessoryID? = nil
+        var outfitNeck: AccessoryID? = nil
+        /// Вид, если его сменили посреди визита (D18): атрибуты Live Activity не меняются.
+        var species: PetSpecies? = nil
     }
 
     var petName: String
@@ -49,8 +59,16 @@ extension PetActivityAttributes.ContentState {
     var visitStartedAt: Date { Date(timeIntervalSince1970: min(visitStartedAtUnix, visitEndsAtUnix)) }
 
     /// Подпись под питомцем: последнее действие или уход к партнёру. `nil` — показывай настроение.
+    /// Вид для отрисовки: из состояния, если менялся посреди визита, иначе из атрибутов.
+    func species(_ attributes: PetActivityAttributes) -> PetSpecies { species ?? attributes.species }
+
+    var outfit: Outfit { Outfit(head: outfitHead, neck: outfitNeck) }
+
     func caption(petName: String, partnerName: String) -> String? {
         if isLeaving { return "\(petName) идёт в гости: \(partnerName)" }
+        if emotionFromPartner, let info = emotion?.info {
+            return info.caption(partnerName: partnerName, count: emotionCount)
+        }
         guard let lastAction else { return nil }
         let event = PetEvent(action: lastAction, by: lastActionByPartner ? .partner : .me,
                              at: .distantPast, count: missYouCount)
@@ -93,11 +111,19 @@ extension PetActivityAttributes.ContentState {
                   spot: spot,
                   previousSpot: previous?.spot ?? spot,
                   facingLeft: facingLeft)
+        let shown = PetEngine.displayedEmotion(pet, now: now, sleep: pair.sleepSchedule)
+        emotion = shown?.emotion
+        emotionCount = shown?.count ?? 0
+        emotionFromPartner = shown.map { $0.by == .partner && $0.emotion.info?.source == .partner } ?? false
+        outfitHead = pet.outfit?.head
+        outfitNeck = pet.outfit?.neck
+        species = pet.species
     }
 
     private enum CodingKeys: String, CodingKey {
         case mood, satiety, love, visitStartedAtUnix, visitEndsAtUnix, isNight, lastAction, lastActionByPartner, missYouCount
         case isLeaving, spot, previousSpot, facingLeft
+        case emotion, emotionCount, emotionFromPartner, outfitHead, outfitNeck, species
     }
 
     init(from decoder: Decoder) throws {
@@ -118,6 +144,12 @@ extension PetActivityAttributes.ContentState {
                   spot: spot,
                   previousSpot: try c.decodeIfPresent(Int.self, forKey: .previousSpot) ?? spot,
                   facingLeft: try c.decodeIfPresent(Bool.self, forKey: .facingLeft) ?? false)
+        emotion = try? c.decodeIfPresent(PetEmotion.self, forKey: .emotion)
+        emotionCount = (try? c.decodeIfPresent(Int.self, forKey: .emotionCount)) ?? 0
+        emotionFromPartner = (try? c.decodeIfPresent(Bool.self, forKey: .emotionFromPartner)) ?? false
+        outfitHead = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitHead)
+        outfitNeck = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitNeck)
+        species = try? c.decodeIfPresent(PetSpecies.self, forKey: .species)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -135,6 +167,12 @@ extension PetActivityAttributes.ContentState {
         try c.encode(spot, forKey: .spot)
         try c.encode(previousSpot, forKey: .previousSpot)
         try c.encode(facingLeft, forKey: .facingLeft)
+        try c.encodeIfPresent(emotion, forKey: .emotion)
+        try c.encode(emotionCount, forKey: .emotionCount)
+        try c.encode(emotionFromPartner, forKey: .emotionFromPartner)
+        try c.encodeIfPresent(outfitHead, forKey: .outfitHead)
+        try c.encodeIfPresent(outfitNeck, forKey: .outfitNeck)
+        try c.encodeIfPresent(species, forKey: .species)
     }
 }
 

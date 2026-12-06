@@ -34,6 +34,15 @@ final class DebugMenuViewModel: ObservableObject {
         }
         lines.append("Настроение: \(state.pet.mood.title)")
         lines.append("Сон: \(state.sleepSchedule.text)")
+        let streak = PetEngine.settledStreak(state)
+        let open = streak.openDays.map { "\($0.day): \($0.byMe ? "я" : "–")/\($0.byPartner ? "партнёр" : "–")" }
+        lines.append("Ниточка: \(streak.count) (лучший \(streak.best)), выходных \(streak.freezes)")
+        if !open.isEmpty { lines.append("Открытые дни: \(open.joined(separator: ", "))") }
+        if let emotion = PetEngine.displayedEmotion(state.pet, now: .now, sleep: state.sleepSchedule) {
+            lines.append("Эмоция: \(emotion.emotion.rawValue) ×\(emotion.count)")
+        }
+        lines.append("Вид: \(state.pet.species.rawValue), одежда: \((state.pet.outfit?.items ?? []).map(\.rawValue))")
+        lines.append("Гардероб: \(state.wardrobe.unlocked.map(\.rawValue).joined(separator: ", "))")
         return lines.joined(separator: "\n")
     }
 
@@ -44,6 +53,10 @@ final class DebugMenuViewModel: ObservableObject {
     func partnerSendsBack() { simulator.partnerSendsPetBack() }
     func endVisitNow() { simulator.endVisitNow() }
     func partnerChangesSleep() { simulator.partnerChangesSleepSchedule() }
+    func partnerSendsEmotion() { simulator.partnerSendsEmotion() }
+    func dayPassedBothGestured() { simulator.dayPassedBothGestured() }
+    func dayMissed() { simulator.dayMissed() }
+    func unlockAllAccessories() { simulator.unlockAllAccessories() }
 }
 
 struct DebugMenuView: View {
@@ -68,8 +81,17 @@ struct DebugMenuView: View {
                 Button("Партнёр кормит") { viewModel.partnerFeeds() }
                 Button("Партнёр гладит") { viewModel.partnerPets() }
                 Button("Партнёр меняет время сна") { viewModel.partnerChangesSleep() }
+                Button("Партнёр передаёт эмоцию") { viewModel.partnerSendsEmotion() }
             } header: {
                 header("Действия партнёра")
+            }
+            .disabled(!viewModel.isActive)
+            Section {
+                Button("Прошёл день, оба сделали жест") { viewModel.dayPassedBothGestured() }
+                Button("Пропущен день") { viewModel.dayMissed() }
+                Button("Открыть все вещи") { viewModel.unlockAllAccessories() }
+            } header: {
+                header("Стрик и гардероб")
             }
             .disabled(!viewModel.isActive)
             Section {

@@ -13,6 +13,7 @@ final class SharedStore: @unchecked Sendable {
         static let pairState = "pairState"
         static let outbox = "outbox.v2"
         static let isIslandEnabled = "isIslandEnabled"
+        static let favoriteEmotions = "favoriteEmotions"
         // До синхронизации пары питомец и пара хранились отдельно.
         static let legacyPet = "pet"
         static let legacyCouple = "couple"
@@ -40,6 +41,17 @@ final class SharedStore: @unchecked Sendable {
     var isIslandEnabled: Bool {
         get { defaults.object(forKey: Key.isIslandEnabled) as? Bool ?? true }
         set { defaults.set(newValue, forKey: Key.isIslandEnabled) }
+    }
+
+    /// Любимые эмоции этого телефона (`docs/emotions.md`): первая — в острове и на экране блокировки,
+    /// первые две — в среднем виджете. По умолчанию «Люблю» и «Обнимаю».
+    var favoriteEmotions: [PetEmotion] {
+        get {
+            let stored = (defaults.stringArray(forKey: Key.favoriteEmotions) ?? []).map(PetEmotion.init(rawValue:))
+                .filter { $0.info?.source == .partner }
+            return stored.isEmpty ? [.love, .hug] : stored
+        }
+        set { defaults.set(newValue.map(\.rawValue), forKey: Key.favoriteEmotions) }
     }
 
     func reset() {

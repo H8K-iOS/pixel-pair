@@ -2,7 +2,7 @@ import { randomInt } from "node:crypto";
 import { FieldValue, Timestamp, type Firestore } from "firebase-admin/firestore";
 import type { Auth } from "firebase-admin/auth";
 import { fail } from "./errors.js";
-import { DEFAULT_SLEEP, newVisit, VISIT_MS } from "./petEngine.js";
+import { DEFAULT_SLEEP, newStreak, newVisit, VISIT_MS } from "./petEngine.js";
 import { visitToDoc } from "./engineBridge.js";
 import { SPECIES, type InviteDoc, type PairDoc, type Species, type UserDoc } from "./model.js";
 
@@ -23,6 +23,16 @@ export function normalizeCode(input: unknown): string | null {
   if (code.length !== CODE_LENGTH) return null;
   for (const ch of code) if (!CODE_ALPHABET.includes(ch)) return null;
   return code;
+}
+
+export function validTimeZone(input: unknown): string | null {
+  if (typeof input !== "string" || input.length === 0 || input.length > 64) return null;
+  try {
+    new Intl.DateTimeFormat("en-US", { timeZone: input });
+    return input;
+  } catch {
+    return null;
+  }
 }
 
 function cleanName(input: unknown, maxLength: number): string {
@@ -46,7 +56,7 @@ const DEVICES = "devices";
 export async function createPair(
   db: Firestore,
   callerUid: string | undefined,
-  data: { petName?: unknown; species?: unknown; myName?: unknown },
+  data: { petName?: unknown; species?: unknown; myName?: unknown; timeZone?: unknown },
   now: Date = new Date(),
   makeCode: () => string = randomCode,
 ): Promise<{ pairId: string; code: string }> {
@@ -57,6 +67,8 @@ export async function createPair(
     fail("invalid-input", "unknown species");
   }
   const species = data.species as Species;
+  // День стрика считается в поясе пригласившего (docs/wardrobe-tech.md, раздел 3).
+  const timeZone = validTimeZone(data.timeZone) ?? "UTC";
   const pairRef = db.collection(PAIRS).doc();
 
   return db.runTransaction(async (tx) => {
@@ -95,6 +107,8 @@ export async function createPair(
       rev: 1,
       createdAt: ts,
       sleepSchedule: { ...DEFAULT_SLEEP },
+      wardrobe: { unlocked: [] },
+      streak: { ...newStreak(), timeZones: { [uid]: timeZone } },
     };
     const invite: InviteDoc = {
       pairId: pairRef.id,
@@ -114,7 +128,7 @@ export async function createPair(
 export async function joinPair(
   db: Firestore,
   callerUid: string | undefined,
-  data: { code?: unknown; myName?: unknown },
+  data: { code?: unknown; myName?: unknown; timeZone?: unknown },
   now: Date = new Date(),
   durationMs: number = VISIT_MS,
 ): Promise<{ pairId: string }> {
@@ -170,7 +184,9 @@ export async function joinPair(
     if (pair.members.length >= 2 || pair.status !== "waiting") fail("pair-full");
 
     const visit = newVisit(uid, "first", now, `first-${Math.trunc(now.getTime() / 1000)}`, durationMs);
+    const joinerZone = validTimeZone(data.timeZone);
     tx.update(pairRef, {
+      ...(joinerZone && pair.streak ? { [`streak.timeZones.${uid}`]: joinerZone } : {}),
       members: [pair.members[0], uid],
       [`names.${uid}`]: myName,
       status: "active",

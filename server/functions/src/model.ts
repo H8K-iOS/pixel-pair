@@ -3,11 +3,65 @@ import type { Timestamp } from "firebase-admin/firestore";
 // Документы Firestore (docs/architecture-sync.md, раздел 1). Роли здесь — uid, а не me/partner:
 // перевод в точку зрения телефона делает клиент.
 
-export const SPECIES = ["cat", "bunny", "dog"] as const;
+export const SPECIES = ["cat", "bunny", "dog", "penguin", "frog", "panda", "axolotl"] as const;
 export type Species = (typeof SPECIES)[number];
 
 export const ACTIONS = ["feed", "pet", "missYou"] as const;
 export type PetAction = (typeof ACTIONS)[number];
+
+/** Эмоции, которые передаёт партнёр (D13, docs/emotions.md), как EmotionCatalog.swift. */
+export const EMOTIONS: Record<string, { durationMinutes: number }> = {
+  love: { durationMinutes: 10 },
+  hug: { durationMinutes: 10 },
+  kiss: { durationMinutes: 10 },
+  laugh: { durationMinutes: 10 },
+  cheer: { durationMinutes: 10 },
+};
+/** Свои эмоции питомца: радость встречи и «Ого». */
+export const OWN_EMOTION_MINUTES = 10;
+/** Радость встречи — первый жест после стольких часов тишины от этого участника. */
+export const JOY_AFTER_SILENCE_MS = 12 * 3600 * 1000;
+
+/** Вещи (D14, docs/wardrobe.md): слот и виды (пустой список — все). Как AccessoryCatalog.swift. */
+export const ACCESSORIES: Record<string, { slot: "head" | "neck"; species: string[] }> = {
+  bow: { slot: "head", species: [] },
+  flower: { slot: "head", species: [] },
+  scarf: { slot: "neck", species: [] },
+  beanie: { slot: "head", species: [] },
+  glasses: { slot: "head", species: [] },
+  partyHat: { slot: "head", species: [] },
+  bowtie: { slot: "neck", species: [] },
+  bandana: { slot: "neck", species: [] },
+  crown: { slot: "head", species: [] },
+};
+
+export interface EmotionDoc {
+  id: string;
+  emotion: string;
+  byUid: string;
+  at: Timestamp;
+  until: Timestamp;
+  count: number;
+}
+
+export interface OutfitDoc {
+  head?: string;
+  neck?: string;
+}
+
+export interface StreakDoc {
+  count: number;
+  best: number;
+  freezes: number;
+  lastCountedDay: string | null;
+  settledThrough: string | null;
+  openDays: { day: string; by: string[] }[];
+  history: { day: string; result: string }[];
+  claimedMilestones: number[];
+  timeZones: Record<string, string>;
+  lastChange: { kind: string; day: string } | null;
+  lastReward?: { milestone: number; accessory: string; byUid: string; at: Timestamp } | null;
+}
 
 export type PairStatus = "waiting" | "active" | "dissolved";
 export type VisitReason = "first" | "manual" | "auto";
@@ -29,6 +83,11 @@ export interface PetDoc {
   lastInteractionAt: Timestamp | null;
   /** Последнее «Скучаю» каждого участника: uid → время. Клиент показывает «Макс скучает · 12 мин назад». */
   missYouAt?: Record<string, Timestamp>;
+  activeEmotion?: EmotionDoc | null;
+  ownEmotion?: EmotionDoc | null;
+  outfit?: OutfitDoc | null;
+  /** Последний жест каждого участника: uid → время (для радости встречи). */
+  gestureAt?: Record<string, Timestamp>;
   updatedAt: Timestamp;
 }
 
@@ -64,6 +123,11 @@ export interface PairDoc {
   /** У пар, созданных до D11, поля нет: считаем 23:00–7:00. */
   sleepSchedule?: SleepScheduleDoc;
   lastSleepChange?: SleepChangeDoc;
+  /** Открытые вещи пары (D14). */
+  wardrobe?: { unlocked: string[] };
+  /** Стрик пары (D15). У старых пар поля нет: создаётся при первом жесте. */
+  streak?: StreakDoc;
+  lastLookChange?: { byUid: string; at: Timestamp; species?: string; added?: string } | null;
 }
 
 export interface InviteDoc {
@@ -77,7 +141,13 @@ export interface InviteDoc {
 }
 
 export interface EventDoc {
-  type: "action" | "sendPet" | "setSleepSchedule";
+  type: "action" | "sendPet" | "setSleepSchedule" | "sendEmotion" | "setOutfit" | "setSpecies" | "claimReward";
+  species?: string;
+  emotion?: string;
+  head?: string;
+  neck?: string;
+  milestone?: number;
+  accessory?: string;
   action?: PetAction;
   visitId?: string;
   startMinutes?: number;

@@ -33,6 +33,18 @@ enum PairDocumentMapper {
            let byUid = change["byUid"] as? String, let at = change["at"] as? Date {
             state.lastSleepChange = SleepScheduleChange(schedule: schedule, by: byUid == myUid ? .me : .partner, at: at)
         }
+        if let wardrobe = data["wardrobe"] as? [String: Any], let unlocked = wardrobe["unlocked"] as? [String] {
+            state.wardrobe = Wardrobe(unlocked: unlocked.map(AccessoryID.init(rawValue:)))
+        }
+        if let streak = data["streak"] as? [String: Any] {
+            state.streak = self.streak(from: streak, myUid: myUid)
+        }
+        if let look = data["lastLookChange"] as? [String: Any], let byUid = look["byUid"] as? String,
+           let at = look["at"] as? Date {
+            state.lastLookChange = LookChange(by: byUid == myUid ? .me : .partner, at: at,
+                                              species: (look["species"] as? String).map(PetSpecies.init(rawValue:)),
+                                              added: (look["added"] as? String).map(AccessoryID.init(rawValue:)))
+        }
         if let partnerUid, let missYouAt = (petData["missYouAt"] as? [String: Any])?[partnerUid] as? Date {
             state.pet.partnerMissYouAt = missYouAt
         }
@@ -41,13 +53,26 @@ enum PairDocumentMapper {
 
     static func pet(from data: [String: Any], myUid: String, previousId: UUID?) -> Pet? {
         guard let name = data["name"] as? String,
-              let speciesRaw = data["species"] as? String,
-              let species = PetSpecies(rawValue: speciesRaw) else { return nil }
+              let speciesRaw = data["species"] as? String, !speciesRaw.isEmpty else { return nil }
+        let species = PetSpecies(rawValue: speciesRaw)
         var pet = Pet(id: previousId ?? UUID(), name: name, species: species)
         pet.satiety = double(data["satiety"]) ?? pet.satiety
         pet.love = double(data["love"]) ?? pet.love
         pet.lastInteractionAt = data["lastInteractionAt"] as? Date
         pet.updatedAt = data["updatedAt"] as? Date ?? .now
+        pet.activeEmotion = (data["activeEmotion"] as? [String: Any]).flatMap { emotionEvent(from: $0, myUid: myUid) }
+        pet.ownEmotion = (data["ownEmotion"] as? [String: Any]).flatMap { emotionEvent(from: $0, myUid: myUid) }
+        if let gestures = data["gestureAt"] as? [String: Any] {
+            for (uid, value) in gestures {
+                guard let at = value as? Date else { continue }
+                if uid == myUid { pet.myGestureAt = at } else { pet.partnerGestureAt = at }
+            }
+        }
+        if let outfit = data["outfit"] as? [String: Any] {
+            let value = Outfit(head: (outfit["head"] as? String).map(AccessoryID.init(rawValue:)),
+                               neck: (outfit["neck"] as? String).map(AccessoryID.init(rawValue:)))
+            pet.outfit = value.isEmpty ? nil : value
+        }
         if let event = data["lastEvent"] as? [String: Any],
            let actionRaw = event["action"] as? String, let action = PetAction(rawValue: actionRaw),
            let byUid = event["byUid"] as? String, let at = event["at"] as? Date {
@@ -80,6 +105,18 @@ enum PairDocumentMapper {
         case .setSleepSchedule(let schedule):
             return ["type": "setSleepSchedule", "startMinutes": schedule.startMinutes,
                     "endMinutes": schedule.endMinutes, "byUid": myUid, "clientAt": event.at]
+        case .sendEmotion(let emotion):
+            return ["type": "sendEmotion", "emotion": emotion.rawValue, "byUid": myUid, "clientAt": event.at]
+        case .setOutfit(let outfit):
+            var fields: [String: Any] = ["type": "setOutfit", "byUid": myUid, "clientAt": event.at]
+            fields["head"] = outfit.head?.rawValue
+            fields["neck"] = outfit.neck?.rawValue
+            return fields
+        case .setSpecies(let species):
+            return ["type": "setSpecies", "species": species.rawValue, "byUid": myUid, "clientAt": event.at]
+        case .claimReward(let milestone, let accessory):
+            return ["type": "claimReward", "milestone": milestone, "accessory": accessory.rawValue,
+                    "byUid": myUid, "clientAt": event.at]
         }
     }
 
@@ -93,7 +130,64 @@ enum PairDocumentMapper {
             return state.visit?.id != visitId
         case .setSleepSchedule(let schedule):
             return state.sleepSchedule == schedule
+        case .sendEmotion(let emotion):
+            // Повтор той же эмоции сохраняет id первой, поэтому сверяем вид и время.
+            guard let active = state.pet.activeEmotion, active.by == .me, active.emotion == emotion else { return false }
+            return active.at >= event.at.addingTimeInterval(-1)
+        case .setOutfit(let outfit):
+            return (state.pet.outfit ?? Outfit()) == outfit
+        case .setSpecies(let species):
+            return state.pet.species == species
+        case .claimReward(let milestone, _):
+            return state.streak.claimedMilestones.contains(milestone)
         }
+    }
+
+    /// `streak` из документа пары: отметки и пояса хранятся по uid, здесь — с точки зрения телефона.
+    static func streak(from data: [String: Any], myUid: String) -> StreakState {
+        var streak = StreakState()
+        streak.count = data["count"] as? Int ?? 0
+        streak.best = data["best"] as? Int ?? streak.count
+        streak.freezes = data["freezes"] as? Int ?? streak.freezes
+        streak.lastCountedDay = data["lastCountedDay"] as? String
+        streak.settledThrough = data["settledThrough"] as? String
+        streak.claimedMilestones = data["claimedMilestones"] as? [Int] ?? []
+        if let zones = data["timeZones"] as? [String: String] {
+            for (uid, zone) in zones {
+                if uid == myUid { streak.myTimeZone = zone } else { streak.partnerTimeZone = zone }
+            }
+            if zones[myUid] == nil { streak.myTimeZone = TimeZone.current.identifier }
+        }
+        streak.openDays = (data["openDays"] as? [[String: Any]] ?? []).compactMap { day in
+            guard let key = day["day"] as? String else { return nil }
+            let by = day["by"] as? [String] ?? []
+            return StreakDay(day: key, byMe: by.contains(myUid), byPartner: by.contains { $0 != myUid })
+        }
+        streak.history = (data["history"] as? [[String: Any]] ?? []).compactMap { record in
+            guard let day = record["day"] as? String,
+                  let result = (record["result"] as? String).flatMap(StreakRecord.Result.init(rawValue:)) else { return nil }
+            return StreakRecord(day: day, result: result)
+        }
+        if let change = data["lastChange"] as? [String: Any],
+           let kind = (change["kind"] as? String).flatMap(StreakChange.Kind.init(rawValue:)),
+           let day = change["day"] as? String {
+            streak.lastChange = StreakChange(kind: kind, day: day)
+        }
+        if let reward = data["lastReward"] as? [String: Any], let milestone = reward["milestone"] as? Int,
+           let accessory = reward["accessory"] as? String, let byUid = reward["byUid"] as? String,
+           let at = reward["at"] as? Date {
+            streak.lastReward = RewardClaim(milestone: milestone, accessory: AccessoryID(rawValue: accessory),
+                                            by: byUid == myUid ? .me : .partner, at: at)
+        }
+        return streak
+    }
+
+    static func emotionEvent(from data: [String: Any], myUid: String) -> EmotionEvent? {
+        guard let raw = data["emotion"] as? String, let byUid = data["byUid"] as? String,
+              let at = data["at"] as? Date, let until = data["until"] as? Date else { return nil }
+        return EmotionEvent(id: (data["id"] as? String).flatMap(UUID.init(uuidString:)) ?? UUID(),
+                            emotion: PetEmotion(rawValue: raw), by: byUid == myUid ? .me : .partner,
+                            at: at, until: until, count: data["count"] as? Int ?? 1)
     }
 
     /// `{startMinutes, endMinutes}` → расписание. Неправильное (старый или битый документ) — `nil`.

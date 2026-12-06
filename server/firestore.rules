@@ -60,7 +60,8 @@ service cloud.firestore {
         allow create: if isMember(pairId)
           && pairData(pairId).status == 'active'
           && request.resource.data.byUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'startMinutes', 'endMinutes', 'byUid', 'clientAt'])
+          && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'startMinutes', 'endMinutes',
+               'emotion', 'head', 'neck', 'species', 'milestone', 'accessory', 'byUid', 'clientAt'])
           && request.resource.data.clientAt is timestamp
           && (
             (request.resource.data.type == 'action'
@@ -75,7 +76,22 @@ service cloud.firestore {
               && request.resource.data.endMinutes is int
               && request.resource.data.startMinutes >= 0 && request.resource.data.startMinutes < 1440
               && request.resource.data.endMinutes >= 0 && request.resource.data.endMinutes < 1440
-              && !('action' in request.resource.data) && !('visitId' in request.resource.data))
+              && request.resource.data.keys().hasOnly(['type', 'startMinutes', 'endMinutes', 'byUid', 'clientAt']))
+            // Эмоция, одежда и подарок (D13–D15). Каталог и открытость вещей проверяет onEventCreated.
+            || (request.resource.data.type == 'sendEmotion'
+              && request.resource.data.emotion is string && request.resource.data.emotion.size() <= 32
+              && request.resource.data.keys().hasOnly(['type', 'emotion', 'byUid', 'clientAt']))
+            || (request.resource.data.type == 'setOutfit'
+              && (!('head' in request.resource.data) || request.resource.data.head is string)
+              && (!('neck' in request.resource.data) || request.resource.data.neck is string)
+              && request.resource.data.keys().hasOnly(['type', 'head', 'neck', 'byUid', 'clientAt']))
+            || (request.resource.data.type == 'setSpecies'
+              && request.resource.data.species is string && request.resource.data.species.size() <= 32
+              && request.resource.data.keys().hasOnly(['type', 'species', 'byUid', 'clientAt']))
+            || (request.resource.data.type == 'claimReward'
+              && request.resource.data.milestone is int
+              && request.resource.data.accessory is string
+              && request.resource.data.keys().hasOnly(['type', 'milestone', 'accessory', 'byUid', 'clientAt']))
           );
         allow update, delete: if false;
       }

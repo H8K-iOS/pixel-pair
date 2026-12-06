@@ -12,13 +12,14 @@ final class FirebasePairingService: PairingService {
     }
 
     func createPair(petName: String, species: PetSpecies, myName: String) async throws -> PairState {
-        let result = try await call("createPair", ["petName": petName, "species": species.rawValue, "myName": myName])
+        let result = try await call("createPair", ["petName": petName, "species": species.rawValue, "myName": myName,
+                                                  "timeZone": TimeZone.current.identifier])
         return try await loadPair(from: result)
     }
 
     func joinPair(code: String, myName: String) async throws -> PairState {
         guard let code = InviteCode.normalized(code) else { throw PairingError.invalidCode }
-        let result = try await call("joinPair", ["code": code, "myName": myName])
+        let result = try await call("joinPair", ["code": code, "myName": myName, "timeZone": TimeZone.current.identifier])
         return try await loadPair(from: result)
     }
 

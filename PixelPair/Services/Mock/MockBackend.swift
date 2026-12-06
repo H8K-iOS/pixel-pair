@@ -192,6 +192,47 @@ final class MockBackend: PartnerSimulator {
         }
     }
 
+    func partnerSendsEmotion() {
+        guard let state = server else { return }
+        let all = EmotionCatalog.sendable.map(\.emotion)
+        let current = state.pet.activeEmotion?.emotion
+        let index = current.flatMap { all.firstIndex(of: $0) }.map { $0 + 1 } ?? 0
+        let event = SyncEvent(kind: .sendEmotion(all[index % all.count]), at: now())
+        if let applied = PetEngine.apply(event, by: .partner, to: state, now: now(), visitDuration: visitDuration) {
+            server = applied
+        }
+    }
+
+    /// Оба делают жест сегодня, потом всё сдвигается на день назад: сегодняшний день стал вчерашним.
+    func dayPassedBothGestured() {
+        guard var state = server, state.status == .active else { return }
+        let end = state.sleepSchedule.endMinutes
+        state.streak = PetEngine.recordGesture(state.streak, by: .me, at: now(), sleepEndMinutes: end)
+        state.streak = PetEngine.recordGesture(state.streak, by: .partner, at: now(), sleepEndMinutes: end)
+        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now(),
+                                              sleepEndMinutes: end)
+        state.rev += 1
+        server = state
+    }
+
+    /// Сегодняшний день уходит в прошлое без двух жестов: заморозка или мягкое снижение.
+    func dayMissed() {
+        guard var state = server, state.status == .active else { return }
+        let end = state.sleepSchedule.endMinutes
+        state.streak = PetEngine.settleStreak(state.streak, now: now(), sleepEndMinutes: end)
+        state.streak = PetEngine.settleStreak(PetEngine.shiftedStreak(state.streak, days: -1), now: now(),
+                                              sleepEndMinutes: end)
+        state.rev += 1
+        server = state
+    }
+
+    func unlockAllAccessories() {
+        guard var state = server else { return }
+        AccessoryCatalog.all.forEach { state.wardrobe.unlock($0.id) }
+        state.rev += 1
+        server = state
+    }
+
     // MARK: Таймер
 
     private func scheduleVisitTimer() {
@@ -269,23 +310,42 @@ final class MockPetSyncService: PetSyncService {
     }
 
     func perform(_ action: PetAction) {
-        guard var state = currentLocal(), state.status == .active else { return }
-        let now = Date()
-        state = PetEngine.apply(action, by: .me, to: state, now: now)
-        enqueue(SyncEvent(kind: .action(action), at: now), optimistic: state)
+        submit(.action(action))
     }
 
     func sendPetToPartner() {
-        guard let state = currentLocal(), let visit = state.visit,
-              let handedOff = PetEngine.handOff(state, by: .me, expectedVisitId: visit.id,
-                                                duration: backend.visitDuration) else { return }
-        enqueue(SyncEvent(kind: .sendPet(visitId: visit.id)), optimistic: handedOff)
+        guard let visit = currentLocal()?.visit, visit.host == .me else { return }
+        submit(.sendPet(visitId: visit.id))
     }
 
     func updateSleepSchedule(_ schedule: SleepSchedule) {
-        guard let state = currentLocal(), state.status == .active, state.sleepSchedule != schedule,
-              let updated = PetEngine.setSleepSchedule(schedule, by: .me, to: state) else { return }
-        enqueue(SyncEvent(kind: .setSleepSchedule(schedule)), optimistic: updated)
+        guard currentLocal()?.sleepSchedule != schedule else { return }
+        submit(.setSleepSchedule(schedule))
+    }
+
+    func sendEmotion(_ emotion: PetEmotion) {
+        submit(.sendEmotion(emotion))
+    }
+
+    func setOutfit(_ outfit: Outfit) {
+        submit(.setOutfit(outfit))
+    }
+
+    func setSpecies(_ species: PetSpecies) {
+        submit(.setSpecies(species))
+    }
+
+    func claimReward(milestone: Int, accessory: AccessoryID) {
+        submit(.claimReward(milestone: milestone, accessory: accessory))
+    }
+
+    /// Оптимистично применить событие так же, как сервер, и поставить его в outbox.
+    /// Если локальная проверка его отклоняет, событие не отправляется.
+    private func submit(_ kind: SyncEvent.Kind) {
+        guard let state = currentLocal(), state.status == .active else { return }
+        let event = SyncEvent(kind: kind)
+        guard let updated = PetEngine.apply(event, by: .me, to: state, visitDuration: backend.visitDuration) else { return }
+        enqueue(event, optimistic: updated)
     }
 
     func flushOutbox() async {

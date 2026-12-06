@@ -92,6 +92,85 @@ describe("события и визиты", () => {
     expect((await pair()).sleepSchedule).toEqual({ startMinutes: 1350, endMinutes: 450 });
   });
 
+  it("эмоция: 10 минут, повтор той же — ×2, засчитывает жест; оба жеста — день ниточки", async () => {
+    await addEvent("emo", { type: "sendEmotion", emotion: "love", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "emo", minutes(1))).toBe("applied");
+    let p = await pair();
+    expect(p.pet.activeEmotion).toMatchObject({ id: "emo", emotion: "love", byUid: "anya", count: 1 });
+    expect(p.pet.activeEmotion!.until.toMillis() - p.pet.activeEmotion!.at.toMillis()).toBe(10 * 60_000);
+    expect(p.streak?.openDays.flatMap((d) => d.by)).toEqual(["anya"]);
+    expect(p.streak?.count).toBe(0);
+
+    await addEvent("emo2", { type: "sendEmotion", emotion: "love", byUid: "anya", clientAt: Timestamp.fromDate(minutes(3)) });
+    await processEvent(db, pairId, "emo2", minutes(3));
+    expect((await pair()).pet.activeEmotion).toMatchObject({ id: "emo", count: 2 });
+
+    await addEvent("miss", { type: "action", action: "missYou", byUid: "max", clientAt: Timestamp.fromDate(minutes(4)) });
+    await processEvent(db, pairId, "miss", minutes(4));
+    p = await pair();
+    expect(p.streak?.count).toBe(1);
+    expect(p.pet.activeEmotion?.emotion).toBe("love");
+
+    await addEvent("bad", { type: "sendEmotion", emotion: "joy", byUid: "max", clientAt: Timestamp.fromDate(minutes(5)) });
+    expect(await processEvent(db, pairId, "bad", minutes(5))).toBe("rejected"); // свою эмоцию отправить нельзя
+  });
+
+  it("ручная передача — радость встречи у получателя", async () => {
+    const visitId = (await pair()).visit!.id;
+    await addEvent("send", { type: "sendPet", visitId, byUid: "max", clientAt: Timestamp.fromDate(minutes(2)) });
+    await processEvent(db, pairId, "send", minutes(2));
+    expect((await pair()).pet.ownEmotion).toMatchObject({ emotion: "joy", byUid: "max" });
+  });
+
+  it("одежда и подарки: стартовые вещи сразу, остальные за веху; кто первый, тот и выбирает", async () => {
+    await addEvent("wear", { type: "setOutfit", head: "bow", neck: "scarf", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "wear", minutes(1))).toBe("applied");
+    let p = await pair();
+    expect(p.pet.outfit).toEqual({ head: "bow", neck: "scarf" });
+    expect(p.lastLookChange).toMatchObject({ byUid: "anya", added: "bow" });
+
+    await addEvent("locked", { type: "setOutfit", head: "beanie", byUid: "anya", clientAt: Timestamp.fromDate(minutes(2)) });
+    expect(await processEvent(db, pairId, "locked", minutes(2))).toBe("rejected");
+
+    await addEvent("early", { type: "claimReward", milestone: 3, accessory: "beanie", byUid: "anya",
+      clientAt: Timestamp.fromDate(minutes(3)) });
+    expect(await processEvent(db, pairId, "early", minutes(3))).toBe("rejected"); // веха не достигнута
+
+    await db.collection("pairs").doc(pairId).update({ "streak.best": 3, "streak.count": 3 });
+    await addEvent("notOffered", { type: "claimReward", milestone: 3, accessory: "bandana", byUid: "anya",
+      clientAt: Timestamp.fromDate(minutes(4)) });
+    expect(await processEvent(db, pairId, "notOffered", minutes(4))).toBe("rejected"); // не из двух предложенных
+    await addEvent("claim", { type: "claimReward", milestone: 3, accessory: "glasses", byUid: "anya",
+      clientAt: Timestamp.fromDate(minutes(5)) });
+    expect(await processEvent(db, pairId, "claim", minutes(5))).toBe("applied");
+    p = await pair();
+    expect(p.wardrobe?.unlocked).toEqual(["glasses"]);
+    expect(p.streak?.claimedMilestones).toEqual([3]);
+    expect(p.streak?.lastReward).toMatchObject({ milestone: 3, accessory: "glasses", byUid: "anya" });
+    expect(p.pet.ownEmotion?.emotion).toBe("surprised");
+
+    await addEvent("again", { type: "claimReward", milestone: 3, accessory: "beanie", byUid: "max",
+      clientAt: Timestamp.fromDate(minutes(6)) });
+    expect(await processEvent(db, pairId, "again", minutes(6))).toBe("rejected");
+
+    await addEvent("undress", { type: "setOutfit", byUid: "max", clientAt: Timestamp.fromDate(minutes(7)) });
+    await processEvent(db, pairId, "undress", minutes(7));
+    expect((await pair()).pet.outfit).toBeNull();
+  });
+
+  it("смена вида сохраняет имя, одежду и ниточку", async () => {
+    await addEvent("wear", { type: "setOutfit", neck: "scarf", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    await processEvent(db, pairId, "wear", minutes(1));
+    await addEvent("species", { type: "setSpecies", species: "panda", byUid: "max", clientAt: Timestamp.fromDate(minutes(2)) });
+    expect(await processEvent(db, pairId, "species", minutes(2))).toBe("applied");
+    const p = await pair();
+    expect(p.pet).toMatchObject({ species: "panda", name: "Мурка", outfit: { neck: "scarf" } });
+    expect(p.lastLookChange).toMatchObject({ byUid: "max", species: "panda" });
+
+    await addEvent("dragon", { type: "setSpecies", species: "dragon", byUid: "max", clientAt: Timestamp.fromDate(minutes(3)) });
+    expect(await processEvent(db, pairId, "dragon", minutes(3))).toBe("rejected");
+  });
+
   it("чужой uid и распущенная пара — rejected", async () => {
     await addEvent("stranger", { type: "action", action: "feed", byUid: "olya", clientAt: Timestamp.fromDate(minutes(1)) });
     expect(await processEvent(db, pairId, "stranger", minutes(1))).toBe("rejected");
