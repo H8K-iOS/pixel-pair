@@ -77,21 +77,21 @@ enum EmotionCatalog {
 
     static let all: [EmotionInfo] = [
         EmotionInfo(emotion: .love, source: .partner, title: "Люблю", symbol: "heart.fill",
-                    partnerCaption: "{partner} любит тебя", fallbackMood: .happy, hasArt: false, duration: receivedDuration),
+                    partnerCaption: "{partner} любит тебя", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .hug, source: .partner, title: "Обнимаю", symbol: "figure.2.arms.open",
-                    partnerCaption: "{partner} обнимает тебя", fallbackMood: .happy, hasArt: false, duration: receivedDuration),
+                    partnerCaption: "{partner} обнимает тебя", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .kiss, source: .partner, title: "Чмок", symbol: "mouth.fill",
-                    partnerCaption: "{partner} шлёт чмок", fallbackMood: .happy, hasArt: false, duration: receivedDuration),
+                    partnerCaption: "{partner} шлёт чмок", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .laugh, source: .partner, title: "Ха-ха", symbol: "face.smiling.inverse",
-                    partnerCaption: "{partner} смеётся", fallbackMood: .happy, hasArt: false, duration: receivedDuration),
+                    partnerCaption: "{partner} смеётся", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .cheer, source: .partner, title: "Удачи", symbol: "hand.thumbsup.fill",
-                    partnerCaption: "{partner} желает удачи", fallbackMood: .happy, hasArt: false, duration: receivedDuration),
+                    partnerCaption: "{partner} желает удачи", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .joy, source: .own, title: "Радость встречи", symbol: "sparkles",
-                    partnerCaption: "{partner} снова рядом", fallbackMood: .happy, hasArt: false, duration: ownDuration),
+                    partnerCaption: "{partner} снова рядом", fallbackMood: .happy, hasArt: true, duration: ownDuration),
         EmotionInfo(emotion: .sleepy, source: .own, title: "Зевает", symbol: "moon.zzz.fill",
-                    partnerCaption: "Скоро спать", fallbackMood: .idle, hasArt: false, duration: sleepyLead),
+                    partnerCaption: "Скоро спать", fallbackMood: .idle, hasArt: true, duration: sleepyLead),
         EmotionInfo(emotion: .surprised, source: .own, title: "Ого", symbol: "exclamationmark.circle.fill",
-                    partnerCaption: "Ого!", fallbackMood: .happy, hasArt: false, duration: ownDuration),
+                    partnerCaption: "Ого!", fallbackMood: .happy, hasArt: true, duration: ownDuration),
     ]
 
     /// Эмоции, которые можно отправить партнёру (после «Скучаю»), в порядке кнопок.

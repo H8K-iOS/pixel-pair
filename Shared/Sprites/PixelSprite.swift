@@ -9,6 +9,12 @@ enum PixelColor: Character, CaseIterable {
     case blush = "p"
     case eye = "e"
     case tear = "t"
+    // Цвета вещей и эмоций (сердечко «Люблю», бантик, очки).
+    case red = "r"
+    case yellow = "y"
+    case green = "g"
+    case navy = "n"
+    case cream = "c"
 }
 
 struct SpritePalette {
@@ -107,11 +113,21 @@ struct PetSpriteView: View {
     var frame: Int = 0
     /// Не nil, пока питомец идёт: чередует кадры лап.
     var walkStep: Int? = nil
+    /// Эмоция поверх настроения (D13): своё лицо, поза и движение.
+    var emotion: PetEmotion? = nil
+    /// Что надето (D14).
+    var outfit: Outfit = Outfit()
 
     var body: some View {
+        let lift = SpriteLibrary.jumpLift(mood: mood, emotion: emotion, frame: frame, walkStep: walkStep)
         PixelSpriteView(
-            sprite: SpriteLibrary.sprite(species: species, mood: mood, frame: frame, walkStep: walkStep),
+            sprite: SpriteLibrary.sprite(species: species, mood: mood, frame: frame, walkStep: walkStep,
+                                         emotion: emotion, outfit: outfit),
             palette: SpriteLibrary.palette(for: species)
         )
+        // Прыжок — сдвиг на пиксель спрайта, а не сетки: верхняя строка (уши, шапка) не обрезается.
+        .visualEffect { content, proxy in
+            content.offset(y: -CGFloat(lift) * proxy.size.height / CGFloat(SpriteLibrary.size))
+        }
     }
 }

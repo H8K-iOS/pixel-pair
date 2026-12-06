@@ -10,9 +10,10 @@ struct PetLiveActivity: Widget {
                 .activityBackgroundTint(Palette.night)
                 .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
-            let species = context.attributes.species
             let state = context.state
+            let species = state.species(context.attributes)
             let look = IslandLook(context: context)
+            let scene = SceneLibrary.current(nil)
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -40,6 +41,8 @@ struct PetLiveActivity: Widget {
                     VStack(spacing: 6) {
                         // Финальный кадр: питомец шагает к правому краю, к партнёру.
                         IslandPlayground(species: species, mood: state.mood,
+                                         emotion: state.emotion, outfit: state.outfit,
+                                         scene: scene, isNight: state.isNight || state.mood == .sleeping,
                                          spot: look.isOver ? PetActivityAttributes.ContentState.spots.upperBound : state.spot,
                                          previousSpot: look.isOver ? state.spot : state.previousSpot,
                                          facingLeft: look.isOver ? false : state.facingLeft)
@@ -51,23 +54,33 @@ struct PetLiveActivity: Widget {
                                 .minimumScaleFactor(0.85)
                                 .frame(maxWidth: .infinity, alignment: look.isOver ? .center : .leading)
                             if !look.isOver {
-                                PetActionButtons(size: 30, actions: look.actions)
+                                // «Скучаю» и любимая эмоция: в два ряда острова помещается только так.
+                                // Еда и ласка — в приложении (лукбук, «Эмоции, виды и гардероб»).
+                                PetActionButtons(size: 30, actions: [.missYou])
+                                if let favorite = look.favoriteEmotion {
+                                    EmotionIntentButton(emotion: favorite, species: species, size: 30)
+                                }
                             }
                         }
                         .padding(.horizontal, 6)
                     }
                 }
             } compactLeading: {
-                if IslandWalkSprite.walks(state.mood) {
+                if look.walks {
                     IslandWalkSprite(species: species, mood: state.mood, zone: .leading, height: 22)
                 } else {
-                    IslandAnimatedSprite(species: species, mood: state.mood, size: 22)
+                    IslandAnimatedSprite(species: species, mood: state.mood, emotion: state.emotion,
+                                         outfit: state.outfit, size: 22)
                 }
             } compactTrailing: {
                 HStack(spacing: 2) {
                     // Правая половина прогулки: кот выходит из-за камеры и гуляет перед таймером.
-                    if IslandWalkSprite.walks(state.mood) && !look.isOver {
+                    if look.walks && !look.isOver {
                         IslandWalkSprite(species: species, mood: state.mood, zone: .trailing, height: 22)
+                    }
+                    // Ночью, когда питомец спит и не гуляет, у таймера маленькая луна (лукбук, «Сцены»).
+                    if state.mood == .sleeping && !look.isOver {
+                        SceneMoon().frame(width: 9, height: 9)
                     }
                     if look.isOver {
                         Image(systemName: "arrow.right")
@@ -84,9 +97,10 @@ struct PetLiveActivity: Widget {
                     }
                 }
             } minimal: {
-                IslandAnimatedSprite(species: species, mood: state.mood, size: 20)
+                IslandAnimatedSprite(species: species, mood: state.mood, emotion: state.emotion,
+                                     outfit: state.outfit, size: 20)
             }
-            .keylineTint(Palette.heart)
+            .keylineTint(scene.keylineColor)
         }
     }
 }
@@ -107,8 +121,14 @@ private struct IslandLook {
     /// Кнопка «В гости»: всегда, кроме финального кадра. Ночью передача разрешена (D12).
     var showsSend: Bool { !isOver }
 
-    /// Ночью из действий остаётся только тихое «Скучаю».
-    var actions: [PetAction] { isNight ? [.missYou] : PetAction.allCases }
+    /// Любимая эмоция рядом со «Скучаю». Ночью только тихое «Скучаю»: эмоции копятся до утра (D12).
+    var favoriteEmotion: PetEmotion? { isNight ? nil : FavoriteEmotions.list(1).first }
+
+    /// Прогулка по свёрнутому острову: без эмоции и без одежды.
+    var walks: Bool {
+        IslandWalkSprite.walks(species: state.species(context.attributes), mood: state.mood,
+                               emotion: state.emotion, outfit: state.outfit)
+    }
 
     /// «у тебя ещё 2:14:07» или «визит окончен».
     var statusLine: Text {
@@ -118,6 +138,8 @@ private struct IslandLook {
     var caption: String {
         if isOver { return "\(petName) идёт в гости: \(partnerName)" }
         if let caption = state.caption(petName: petName, partnerName: partnerName) { return caption }
+        // Своя эмоция питомца: «Аня снова рядом», «Скоро спать», «Ого!».
+        if let info = state.emotion?.info, info.source == .own { return info.caption(partnerName: partnerName) }
         switch state.mood {
         case .sleeping: return "Утром \(petName) расскажет, кто скучал"
         case .sad: return "Давно тихо. Одно «Скучаю», и \(petName) оживится"
@@ -157,6 +179,10 @@ private struct SendPetPill: View {
 private struct IslandPlayground: View {
     let species: PetSpecies
     let mood: PetMood
+    var emotion: PetEmotion?
+    var outfit: Outfit
+    let scene: SceneArt
+    let isNight: Bool
     let spot: Int
     let previousSpot: Int
     let facingLeft: Bool
@@ -178,7 +204,7 @@ private struct IslandPlayground: View {
             ZStack(alignment: movingRight ? .trailing : .leading) {
                 // Анимированный спрайт не принимает нажатия: иначе его слои-таймеры
                 // могли перехватывать касания кнопок под ним.
-                IslandAnimatedSprite(species: species, mood: mood, size: size)
+                IslandAnimatedSprite(species: species, mood: mood, emotion: emotion, outfit: outfit, size: size)
                     .allowsHitTesting(false)
                     .scaleEffect(x: facingLeft ? -1 : 1, y: 1)
                     .id(spot)
@@ -189,6 +215,12 @@ private struct IslandPlayground: View {
             Spacer(minLength: 0)
         }
         .frame(width: step * 4 + size, height: 36)
+        // Сцена — окошко под дорожкой: края острова и кнопки остаются на чёрном.
+        .background {
+            SceneView(scene: scene, isNight: isNight, pixel: 3, detail: 0)
+                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                .allowsHitTesting(false)
+        }
         .frame(maxWidth: .infinity)
         .animation(.easeInOut(duration: 1.6), value: spot)
     }
@@ -201,7 +233,8 @@ private struct LockScreenPetView: View {
         let state = context.state
         let look = IslandLook(context: context)
         HStack(spacing: 14) {
-            IslandAnimatedSprite(species: context.attributes.species, mood: state.mood, size: 56)
+            IslandAnimatedSprite(species: state.species(context.attributes), mood: state.mood,
+                                 emotion: state.emotion, outfit: state.outfit, size: 56)
             VStack(alignment: .leading, spacing: 6) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(context.attributes.petName)
@@ -230,6 +263,9 @@ private struct LockScreenPetView: View {
             if !look.isOver {
                 HStack(spacing: 10) {
                     PetActionButtons(size: 32, actions: [.missYou])
+                    if let favorite = look.favoriteEmotion {
+                        EmotionIntentButton(emotion: favorite, species: state.species(context.attributes), size: 32)
+                    }
                     if look.showsSend {
                         Button(intent: SendPetIntent()) {
                             Image(systemName: "arrow.right")
@@ -247,5 +283,17 @@ private struct LockScreenPetView: View {
         .font(Typo.caption)
         .foregroundStyle(.white)
         .padding(16)
+        // Сцена на весь фон, справа под текстом затемнение: белый текст читается и днём.
+        .background {
+            ZStack {
+                SceneView(scene: SceneLibrary.current(nil), isNight: state.isNight || state.mood == .sleeping, pixel: 4)
+                LinearGradient(stops: [.init(color: Palette.night.opacity(0), location: 0),
+                                       .init(color: Palette.night.opacity(0.15), location: 0.22),
+                                       .init(color: Palette.night.opacity(0.82), location: 0.42),
+                                       .init(color: Palette.night.opacity(0.88), location: 1)],
+                               startPoint: .leading, endPoint: .trailing)
+            }
+            .allowsHitTesting(false)
+        }
     }
 }

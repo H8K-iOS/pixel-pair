@@ -198,7 +198,7 @@ final class WardrobeViewModel: ObservableObject {
     /// «Аня выбирает бабочку» — если подарок выбрал партнёр.
     var partnerRewardNote: String? {
         guard let reward = streak.lastReward, reward.by == .partner, let item = reward.accessory.info else { return nil }
-        return "\(partnerName) выбирает подарок: \(item.titleLower)"
+        return "\(partnerName) выбирает \(item.titleLower)"
     }
 
     static func lockCaption(for info: AccessoryInfo, nextMilestone: Int?) -> String {

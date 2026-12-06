@@ -36,7 +36,8 @@ struct ChoosePetView: View {
                     .foregroundStyle(Palette.muted)
             }
 
-            HStack(spacing: Space.s) {
+            // Семь видов: сетка по четыре, как вкладка «Вид» в гардеробе (лукбук).
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: 4), spacing: Space.s) {
                 ForEach(PetSpecies.allCases) { species in
                     SpeciesCard(species: species, isSelected: viewModel.selected == species) {
                         isNameFocused = false
@@ -84,7 +85,7 @@ private struct SpeciesCard: View {
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Radius.m, style: .continuous)
         Button(action: action) {
-            VStack(spacing: Space.s) {
+            VStack(spacing: Space.xs) {
                 Group {
                     if isSelected {
                         AnimatedPetView(species: species, mood: .happy)
@@ -92,11 +93,14 @@ private struct SpeciesCard: View {
                         PetSpriteView(species: species, mood: .idle)
                     }
                 }
-                .frame(height: 64)
+                .frame(height: 48)
                 Text(species.title)
-                    .font(Typo.bodyBold)
+                    .font(Typo.caption)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
-            .padding(.vertical, Space.m)
+            .padding(.vertical, Space.s)
+            .padding(.horizontal, 2)
             .frame(maxWidth: .infinity)
             .background(shape.fill(Palette.surface))
             .overlay(shape.stroke(isSelected ? Palette.heart : Palette.line, lineWidth: isSelected ? 3 : 2))

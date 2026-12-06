@@ -2,23 +2,62 @@ import CoreText
 import SwiftUI
 import UIKit
 
-/// Шрифты-спрайты из `Fonts/` (генерирует Tools/make_sprite_fonts.py).
+/// Шрифты-спрайты из `Fonts/` (генерируют Tools/make_sprite_fonts.py, make_walk_fonts.py,
+/// make_accessory_fonts.py и make_timer_font.py).
+///
+/// Шрифтов сотни (виды × настроения и эмоции × слои, плюс вещи), поэтому регистрируем лениво:
+/// только файлы, которые нужны текущему виду, позе и одежде (docs/wardrobe-tech.md, раздел 4, п. 3).
 enum SpriteFonts {
     static let animatedMoods: Set<PetMood> = Set(PetMood.allCases)
+    /// В этих настроениях остров рисует и вещи. В реакциях и эмоциях питомец без вещи.
+    static let dressedMoods: Set<PetMood> = [.idle, .happy, .sleeping]
 
-    /// Регистрирует шрифты один раз на процесс. false, если не нашлись: тогда покажем статичный спрайт.
-    static let isReady: Bool = {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var registered: [String: Bool] = [:]
+
+    /// Регистрирует шрифт по имени файла (оно же PostScript-имя). false, если файла нет:
+    /// тогда вью покажет статичный спрайт, а не цифры таймера системным шрифтом.
+    @discardableResult
+    static func register(_ name: String) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        if let known = registered[name] { return known }
         let bundle = Bundle.main
-        let urls = (bundle.urls(forResourcesWithExtension: "ttf", subdirectory: nil) ?? [])
-            + (bundle.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") ?? [])
-        for url in urls {
-            CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        let url = bundle.url(forResource: name, withExtension: "ttf")
+            ?? bundle.url(forResource: name, withExtension: "ttf", subdirectory: "Fonts")
+        var ok = false
+        if let url {
+            // Уже зарегистрирован (например, через UIAppFonts) — тоже успех.
+            ok = CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil) || UIFont(name: name, size: 12) != nil
         }
-        return UIFont(name: name(species: .cat, mood: .idle, layer: "O"), size: 12) != nil
-    }()
+        registered[name] = ok
+        return ok
+    }
+
+    /// Все шрифты набора на месте.
+    static func registerAll(_ names: [String]) -> Bool {
+        names.allSatisfy { register($0) }
+    }
+
+    /// Шрифты питомца в целом есть в бандле (проверка по одному файлу).
+    static var isReady: Bool { register(name(species: .cat, mood: .idle, layer: "O")) }
 
     static func name(species: PetSpecies, mood: PetMood, layer: String) -> String {
         "PPSprite-\(species.rawValue.capitalized)-\(mood.rawValue.capitalized)-\(layer)"
+    }
+
+    static func name(species: PetSpecies, emotion: PetEmotion, layer: String) -> String {
+        "PPSprite-\(species.rawValue.capitalized)-\(upperFirst(emotion.rawValue))-\(layer)"
+    }
+
+    /// `PPAcc-PartyHat-Cat-Idle-R`.
+    static func name(accessory: AccessoryID, species: PetSpecies, mood: PetMood, layer: String) -> String {
+        "PPAcc-\(upperFirst(accessory.rawValue))-\(species.rawValue.capitalized)-\(mood.rawValue.capitalized)-\(layer)"
+    }
+
+    /// «partyHat» → «PartyHat» (`capitalized` дал бы «Partyhat»).
+    static func upperFirst(_ id: String) -> String {
+        id.prefix(1).uppercased() + id.dropFirst()
     }
 }
 
@@ -29,27 +68,65 @@ enum SpriteFonts {
 /// кроме последней (единиц секунд), поэтому вся строка таймера — один квадратный глиф.
 /// Получается цикл из 10 кадров по 1 кадру в секунду.
 /// Каждый цвет спрайта — отдельный шрифт-слой, слои наложены друг на друга.
+/// Эмоция (D13) — свой набор шрифтов вместо настроения. Вещи (D14) — слои поверх питомца
+/// в спокойных настроениях (`SpriteFonts.dressedMoods`).
 struct IslandAnimatedSprite: View {
     let species: PetSpecies
     let mood: PetMood
+    var emotion: PetEmotion? = nil
+    var outfit: Outfit = Outfit()
     let size: CGFloat
 
-    private static let layers: [(name: String, color: PixelColor)] = [
+    init(species: PetSpecies, mood: PetMood, emotion: PetEmotion? = nil, outfit: Outfit = Outfit(), size: CGFloat) {
+        self.species = species
+        self.mood = mood
+        self.emotion = emotion
+        self.outfit = outfit
+        self.size = size
+    }
+
+    private static let moodLayers: [(name: String, color: PixelColor)] = [
         ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("T", .tear), ("O", .outline),
     ]
+    /// У эмоций нет слёз, зато есть красное сердечко (`EMOTION_LAYERS` в make_sprite_fonts.py).
+    private static let emotionLayers: [(name: String, color: PixelColor)] = [
+        ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("O", .outline), ("R", .red),
+    ]
+
+    /// Слои питомца: имя шрифта и цвет.
+    private var petLayers: [(font: String, color: PixelColor)] {
+        if let emotion, emotion.info != nil {
+            return Self.emotionLayers.map { (SpriteFonts.name(species: species, emotion: emotion, layer: $0.name), $0.color) }
+        }
+        return Self.moodLayers.map { (SpriteFonts.name(species: species, mood: mood, layer: $0.name), $0.color) }
+    }
+
+    /// Слои вещей: по цвету на слой, вещь головы поверх вещи шеи.
+    private var accessoryLayers: [(font: String, color: PixelColor)] {
+        guard emotion == nil, SpriteFonts.dressedMoods.contains(mood) else { return [] }
+        return [outfit.neck, outfit.head].compactMap { $0 }.flatMap { id -> [(font: String, color: PixelColor)] in
+            guard id.info?.fits(species) == true else { return [] }
+            return SpriteLibrary.accessoryColors(id).map {
+                (SpriteFonts.name(accessory: id, species: species, mood: mood, layer: String($0.rawValue).uppercased()), $0)
+            }
+        }
+    }
 
     var body: some View {
-        if SpriteFonts.isReady, SpriteFonts.animatedMoods.contains(mood) {
+        let pet = petLayers
+        let accessories = accessoryLayers
+        // Вещь без своих шрифтов просто не рисуется в острове: питомец важнее.
+        let shownAccessories = SpriteFonts.registerAll(accessories.map(\.font)) ? accessories : []
+        if SpriteFonts.animatedMoods.contains(mood), SpriteFonts.registerAll(pet.map(\.font)) {
             let palette = SpriteLibrary.palette(for: species)
             // Отсчёт от полуночи: единицы секунд таймера = секунды текущего времени.
             let start = Calendar.current.startOfDay(for: .now)
             let range = start...start.addingTimeInterval(2 * 86_400)
 
             ZStack {
-                ForEach(Self.layers, id: \.name) { layer in
+                ForEach(Array((pet + shownAccessories).enumerated()), id: \.offset) { _, layer in
                     Text(timerInterval: range, countsDown: false, showsHours: true)
-                        .font(.custom(SpriteFonts.name(species: species, mood: mood, layer: layer.name),
-                                      fixedSize: size))
+                        .font(.custom(layer.font, fixedSize: size))
                         .foregroundStyle(palette.color(layer.color))
                         .lineLimit(1)
                 }
@@ -58,11 +135,19 @@ struct IslandAnimatedSprite: View {
             .clipped()
             .contentShape(Rectangle())
             .allowsHitTesting(false)
-            .accessibilityLabel("\(species.title), \(mood.title.lowercased())")
+            .accessibilityLabel(accessibilityText)
         } else {
-            PetSpriteView(species: species, mood: mood)
+            PetSpriteView(species: species, mood: mood, emotion: emotion, outfit: outfit)
                 .frame(width: size, height: size)
+                .allowsHitTesting(false)
+                .accessibilityLabel(accessibilityText)
         }
+    }
+
+    private var accessibilityText: String {
+        let state = emotion?.info?.title.lowercased() ?? mood.title.lowercased()
+        let worn = outfit.items.compactMap { $0.info?.title.lowercased() }
+        return ([species.title, state] + worn).joined(separator: ", ")
     }
 }
 
@@ -78,12 +163,25 @@ struct IslandWalkSprite: View {
 
         /// Ширина зоны в пикселях спрайта. Совпадает с ZONE_WIDTH в make_walk_fonts.py.
         var pixels: CGFloat { self == .leading ? 28 : 20 }
+
+        static let allNames: [Zone] = [.leading, .trailing]
     }
 
     static let walkingMoods: Set<PetMood> = [.idle, .happy]
 
-    static func walks(_ mood: PetMood) -> Bool {
-        SpriteFonts.isReady && walkingMoods.contains(mood)
+    /// Гуляет в обычных настроениях, без эмоции и без одежды: прогулка в одежде в первой
+    /// версии не идёт (docs/wardrobe-tech.md, раздел 4, п. 2), одетый питомец стоит в левой зоне.
+    static func walks(species: PetSpecies, mood: PetMood, emotion: PetEmotion? = nil, outfit: Outfit = Outfit()) -> Bool {
+        guard walkingMoods.contains(mood), emotion == nil, outfit.items.allSatisfy({ $0.info?.fits(species) != true }) else {
+            return false
+        }
+        return SpriteFonts.registerAll(Zone.allNames.flatMap { zone in
+            layers.map { fontName(species: species, mood: mood, zone: zone, layer: $0.name) }
+        })
+    }
+
+    static func fontName(species: PetSpecies, mood: PetMood, zone: Zone, layer: String) -> String {
+        "PPWalk-\(species.rawValue.capitalized)-\(mood.rawValue.capitalized)-\(zone.rawValue)-\(layer)"
     }
 
     let species: PetSpecies
@@ -102,12 +200,11 @@ struct IslandWalkSprite: View {
         let palette = SpriteLibrary.palette(for: species)
         let start = Calendar.current.startOfDay(for: .now)
         let range = start...start.addingTimeInterval(2 * 86_400)
-        let moodName = mood.rawValue.capitalized
 
         ZStack(alignment: .leading) {
             ForEach(Self.layers, id: \.name) { layer in
                 Text(timerInterval: range, countsDown: false, showsHours: true)
-                    .font(.custom("PPWalk-\(species.rawValue.capitalized)-\(moodName)-\(zone.rawValue)-\(layer.name)",
+                    .font(.custom(Self.fontName(species: species, mood: mood, zone: zone, layer: layer.name),
                                   fixedSize: height))
                     .foregroundStyle(palette.color(layer.color))
                     .lineLimit(1)
@@ -129,7 +226,7 @@ struct IslandWalkSprite: View {
 /// Если шрифт не загрузился, показываем обычный таймер с секундами.
 struct IslandVisitTimer: View {
     static let fontName = "PPTimer-Bold"
-    static let isReady: Bool = SpriteFonts.isReady && UIFont(name: fontName, size: 12) != nil
+    static var isReady: Bool { SpriteFonts.register(fontName) }
 
     let end: Date
     var size: CGFloat = 13
