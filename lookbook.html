@@ -363,6 +363,108 @@ h3.sub:first-of-type { margin-top: 0; }
 .breathe { animation: breathe 2s steps(1) infinite; }
 @keyframes breathe { 0%, 49% { transform: translateY(0); } 50%, 100% { transform: translateY(-5px); } }
 
+
+/* ---------- Emotions, species, wardrobe ---------- */
+canvas.st-c, canvas.st-px { image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+.cand-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+.cand { background: var(--surface); border: 2px solid var(--ink); border-radius: 20px; padding: 16px; display: grid; gap: 8px; justify-items: center; text-align: center; box-shadow: 0 4px 0 var(--ink); min-width: 0; }
+.cand h4 { font-family: var(--f-display); font-size: 20px; margin: 0; }
+.cand-moods { display: flex; gap: 8px; }
+.cand p { font-size: 14px; margin: 0; }
+.night-strip { margin-top: 14px; background: var(--night); border-radius: 16px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 14px; }
+.night-strip .lu { display: grid; justify-items: center; gap: 4px; color: var(--on-night-muted); font-size: 12px; }
+.acc-table-wrap { overflow-x: auto; background: var(--surface); border: 2px solid var(--ink); border-radius: 20px; }
+.acc-table { border-collapse: collapse; min-width: 560px; width: 100%; }
+.acc-table th, .acc-table td { padding: 8px 10px; border-bottom: 2px solid var(--line); text-align: center; }
+.acc-table tr:last-child th, .acc-table tr:last-child td { border-bottom: 0; }
+.acc-table th { font-family: var(--f-display); font-weight: 700; font-size: 14px; }
+.acc-table tbody th, .acc-table tr th:first-child { text-align: left; }
+.acc-table th small { display: block; font-family: var(--f-body); font-weight: 400; color: var(--muted); font-size: 13px; }
+.acc-table td canvas { margin: 0 auto; }
+.frames-wrap { display: grid; gap: 12px; }
+.frames-row { background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 12px; display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+.frames-row > b { width: 100%; font-size: 15px; }
+.fr { display: grid; justify-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+.fr-box { width: 64px; height: 64px; display: grid; place-items: center; background: var(--paper); border-radius: 10px; overflow: hidden; }
+.fr.bad .fr-box { outline: 2px solid var(--heart); }
+.fr.good .fr-box { outline: 2px solid var(--mint); }
+.emo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.emo { background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 12px; display: grid; justify-items: center; gap: 6px; }
+.emo-sm { display: flex; gap: 6px; }
+.ward-stage { display: grid; place-items: center; height: 108px; background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
+.seg span { text-align: center; font-family: var(--f-display); font-weight: 700; font-size: 13px; padding: 6px 0; }
+.seg span.on { background: var(--ink); color: var(--paper); }
+.ward-grid, .gift-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ward-item, .gift, .emo-pick button { font: inherit; display: grid; justify-items: center; gap: 2px; padding: 8px 2px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; cursor: pointer; color: var(--ink); min-height: 44px; }
+.ward-item canvas, .gift canvas { width: 40px; height: 40px; }
+.ward-item i, .gift i, .emo-pick i { font-style: normal; font-size: 12px; }
+.ward-item.sel, .gift.sel, .emo-pick button.sel { border-color: var(--heart); border-width: 3px; padding: 7px 1px; }
+.ward-item.locked canvas { filter: grayscale(1) opacity(.45); }
+.ward-item.locked i { color: var(--muted); }
+.ward-item .none { font-size: 22px; line-height: 40px; color: var(--muted); }
+.streak-card { background: var(--surface); border: 2px solid var(--ink); border-radius: 16px; padding: 10px 12px; display: grid; gap: 6px; }
+.streak-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 14px; }
+.streak-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.streak-days i { height: 16px; border-radius: 4px; background: var(--line); font-style: normal; font-size: 11px; line-height: 16px; text-align: center; color: #6EC6FF; }
+.streak-days i.on { background: var(--heart); }
+.streak-days i.frozen { background: color-mix(in srgb, #6EC6FF 25%, var(--surface)); }
+.streak-days i.today { background: transparent; border: 2px dashed var(--heart); }
+.home-actions.four { grid-template-columns: repeat(4, 1fr); }
+.home-actions.four .btn { font-size: 12px; }
+.emo-ic { font-size: 16px; line-height: 16px; }
+.emo-pick { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.emo-pick button { min-width: 0; padding: 6px 0; }
+.emo-pick button.sel { padding: 5px 0; }
+.emo-pick canvas { width: 32px; height: 32px; }
+.emo-pick i { font-size: 11px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+
+.thread-chip { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 4px; font-family: var(--f-display); font-weight: 700; font-size: 12px; padding: 3px 8px; border: 2px solid var(--ink); border-radius: 999px; background: var(--paper); }
+.thread-ic { display: inline-block; width: 12px; height: 12px; background: var(--heart); clip-path: polygon(0 40%, 25% 40%, 25% 20%, 50% 20%, 50% 40%, 75% 40%, 75% 60%, 100% 60%, 100% 80%, 75% 80%, 75% 100%, 50% 100%, 50% 80%, 25% 80%, 25% 60%, 0 60%); }
+.thread-ic.big { width: 18px; height: 18px; }
+.hanger { position: absolute; top: 6px; right: 6px; width: 44px; height: 44px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.emo-pop { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; background: var(--surface); border: 2px solid var(--ink); border-radius: 14px; padding: 4px; box-shadow: 0 4px 0 var(--ink); }
+.emo-pop button { font: inherit; border: 0; background: none; display: grid; justify-items: center; gap: 1px; padding: 2px 0; min-width: 0; min-height: 44px; cursor: pointer; color: var(--ink); }
+.emo-pop canvas { width: 26px; height: 26px; }
+.emo-pop i { font-style: normal; font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.miss-split { display: grid; grid-template-columns: 1fr 28px; gap: 3px; }
+.miss-split .more { padding: 0; font-size: 16px; }
+.home-actions.split { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.home-actions.split .btn { min-height: 44px; display: flex; gap: 6px; }
+.home-actions.split .miss-split { grid-column: 1 / -1; grid-template-columns: 1fr 44px; }
+.seg, .nav-row, .ward-stage { flex-shrink: 0; }
+.thread-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.thread-dots i { height: 14px; border-radius: 4px; background: var(--line); font-style: normal; font-size: 10px; line-height: 14px; text-align: center; font-family: var(--f-display); color: var(--muted); }
+.thread-dots i.on { background: var(--heart); }
+.thread-dots i.rest { background: color-mix(in srgb, var(--ink) 12%, var(--surface)); }
+.thread-dots i.today { background: transparent; border: 2px dashed var(--heart); }
+.thread-row { display: flex; justify-content: space-between; align-items: center; font-size: 15px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+.rest-icons { display: flex; gap: 4px; }
+.rest-icons i { font-style: normal; font-family: var(--f-display); width: 20px; height: 20px; border-radius: 6px; background: color-mix(in srgb, var(--ink) 12%, var(--surface)); display: grid; place-items: center; font-size: 12px; }
+.rest-icons i.empty { opacity: .35; }
+.thread-today { font-family: var(--f-display); font-weight: 700; font-size: 14px; text-align: center; padding: 8px; border-radius: 10px; background: color-mix(in srgb, var(--heart) 12%, var(--surface)); }
+.nav-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; font-size: 14px; }
+.nav-row .back { color: var(--heart); }
+.nav-row .done { justify-self: end; color: var(--heart); font-family: var(--f-display); font-weight: 700; }
+.nav-row b { font-size: 16px; }
+.ward-grid.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ward-grid.four i { font-size: 10px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ward-grid.four canvas { width: 34px; height: 34px; }
+.gift-grid.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.gift-grid.two canvas { width: 56px; height: 56px; }
+.alert { position: relative; margin: auto 20px; background: var(--surface); border-radius: 16px; padding: 16px 14px 0; display: grid; gap: 6px; text-align: center; border: 2px solid var(--ink); }
+.alert b { font-size: 16px; }
+.alert span { font-size: 14px; color: var(--muted); }
+.alert-btns { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--line); margin: 8px -14px 0; }
+.alert-btns span { padding: 12px 0; color: var(--heart); font-size: 15px; }
+.alert-btns span.primary { font-family: var(--f-display); font-weight: 700; border-left: 1px solid var(--line); }
+.round-btn.fav { background: rgba(255,255,255,.14); }
+.widget .round-btn.fav { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.round-btn.fav canvas { image-rendering: pixelated; }
+.thread-mini { display: inline-flex; align-items: center; gap: 3px; font-family: var(--f-display); font-size: 12px; }
+.emo-table td canvas { overflow: visible; }
+
 footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(--muted); font-size: 14px; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1291,6 +1393,218 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     </ul>
   </section>
 
+  <section aria-labelledby="s-style">
+    <div class="section-head">
+      <h2 id="s-style">Эмоции, виды и гардероб</h2>
+      <p class="muted">По спецификациям <code>emotions.md</code>, <code>wardrobe.md</code> и <code>streaks.md</code> (D13–D19). Спрайты в формате 12×12: голова вида, общее туловище, оверлей лица и позы. Одежда — отдельный слой поверх, не запекается в кадры. Анимация слева направо: кадры меняются, как в приложении.</p>
+    </div>
+
+    <h3 class="sub">Новые виды</h3>
+    <div class="cand-grid" id="st-species"></div>
+    <div class="night-strip" id="st-lineup" aria-label="Все семь видов на тёмном фоне, размер свёрнутого острова"></div>
+    <ul class="notes">
+      <li><b>Семь силуэтов в 22pt различаются:</b> углы ушей (кот), длинные уши (зайка), висячие уши (пёс), тёмный без ушей (пингвин), бугорки (лягушонок), чёрные кружки (панда), жабры по бокам (аксолотль). Проверка на трёх людях — на устройстве.</li>
+      <li><b>Пингвин:</b> клюв — оверлей вида поверх лица (строка 5 между глазами), поэтому рот эмоций его не стирает. Лапки и клюв оранжевые: у пингвина цвет тени <code>s</code> оранжевый, а туловище тёмное.</li>
+      <li><b>Панда:</b> пятна — уголки снаружи от глаз, сами глаза на белом. Эмоции с глазами в строке 4 перекрывают пятно, и это нормально.</li>
+      <li>Своё: ни одна поза и ни один вид не повторяют персонажей Pixel Pals.</li>
+    </ul>
+
+    <h3 class="sub">Вещи: 9 штук, два слота</h3>
+    <div class="acc-table-wrap"><table class="acc-table" id="st-acc"></table></div>
+    <ul class="notes">
+      <li><b>Точка крепления головы — одна строка на вид</b> (<code>hatBase</code>, низ вещи ложится на неё): строка 2 у кота (между ушами), зайки (у основания ушей), лягушонка (между бугорками) и панды; строка 1 у пса, пингвина и аксолотля (между жабрами). Вещи головы до 2 пикселей в высоту и 5 в ширину.</li>
+      <li><b>Очки</b> занимают слот «голова», но рисуются оправой вокруг глаз в строках 4–6. Глаза эмоций остаются видны. Пока надеты очки, шапку надеть нельзя — это один слот.</li>
+      <li><b>Шея</b> привязки не требует: туловище у всех видов общее.</li>
+      <li><b>Новые цвета палитры:</b> <code>r</code> коралловый, <code>y</code> жёлтый, <code>g</code> мятный, <code>n</code> тёмно-синий, <code>c</code> кремовый.</li>
+    </ul>
+
+    <h3 class="sub">Вещи на всех кадрах</h3>
+    <div class="frames-wrap" id="st-frames"></div>
+    <ul class="notes">
+      <li><b>Слой одежды повторяет движения тела:</b> моргание и шаг его не трогают, разворот отражает вместе с питомцем (цветочек и шарф переходят на другую сторону), прыжок и дыхание сдвигают его на тот же пиксель.</li>
+      <li><b>Прыжок нужно делать смещением, а не сдвигом сетки.</b> Сейчас прыжок сдвигает сетку на строку вверх и теряет строку 0: у пса, пингвина и аксолотля там вещь головы, у зайки кончики ушей (красная рамка). Смещение всей вьюшки на пиксель спрайта ничего не обрезает (зелёная рамка). Для острова это означает: слой одежды смещается тем же сдвигом кадра, что и тело.</li>
+    </ul>
+
+    <h3 class="sub">Эмоции на всех видах</h3>
+    <div class="acc-table-wrap"><table class="acc-table emo-table" id="st-emo"></table></div>
+    <ul class="notes">
+      <li><b>От партнёра:</b> Люблю (глаза-сердечки и сердечко над головой справа), Обнимаю (глаза-дуги, лапки скрещены на груди), Чмок (подмигивает, рот-трубочка, сердечко у рта), Ха-ха (<code>&gt; &lt;</code>, рот открыт, плечи подпрыгивают), Удачи (решительные брови, лапка вверх).</li>
+      <li><b>Сам:</b> Радость встречи (обе лапки вверх, прыжок), Зевает (глаза в одну строку, рот «о», осел на пиксель), Ого (круглые глаза, рот «о», макушка на пиксель выше).</li>
+      <li>Сердечко у «Люблю» стоит в строке 0, столбец 10: у всех видов там пусто. Лапки у «Удачи» и «Радости» выходят за туловище в столбцы 0 и 11.</li>
+    </ul>
+
+    <h3 class="sub">Экраны</h3>
+    <div class="screens mini">
+      <div class="screen-wrap">
+        <div class="device" style="gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:flex-start">
+            <div><h3>Мурка</h3><p style="font-size:14px">у тебя ещё <b class="visit-left" data-left="8040">2:14</b></p></div>
+            <span class="gear" aria-hidden="true">⚙</span>
+          </div>
+          <div class="card room">
+            <div class="floor"></div>
+            <span class="thread-chip"><i class="thread-ic" aria-hidden="true"></i>12 дней</span>
+            <button class="hanger" type="button" aria-label="Гардероб"><svg viewBox="0 0 16 16" width="18" height="18"><path fill="currentColor" d="M7 2h2v1h1v2H9V4H7v2h1v1h1v1h1v1h1v1h1v1h1v1h1v2H1v-2h1v-1h1v-1h1V9h1V8h1V7h1V5h1V3H7zM3 12v1h10v-1z"/></svg></button>
+            <div style="position:absolute;bottom:8px;left:calc(50% - 36px)"><canvas class="st-px" width="12" height="12" data-st="cat|idle|scarf" style="width:72px;height:72px"></canvas></div>
+          </div>
+          <div class="visit-bar"><i style="width:44%"></i></div>
+          <div class="emo-pop" role="menu" aria-label="Эмоции">
+            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|missing|"></canvas><i>Скучаю</i></button>
+            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|love|"></canvas><i>Люблю</i></button>
+            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|hug|"></canvas><i>Обнимаю</i></button>
+            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|kiss|"></canvas><i>Чмок</i></button>
+            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|laugh|"></canvas><i>Ха-ха</i></button>
+            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|cheer|"></canvas><i>Удачи</i></button>
+          </div>
+          <div class="home-actions split">
+            <button class="btn secondary" type="button"><svg><use href="#i-feed"/></svg>Покормить</button>
+            <button class="btn secondary" type="button"><svg><use href="#i-pet"/></svg>Погладить</button>
+            <div class="miss-split"><button class="btn secondary" type="button"><svg><use href="#i-heart"/></svg>Скучаю</button><button class="btn secondary more" type="button" aria-label="Другие эмоции">…</button></div>
+          </div>
+        </div>
+        <p class="label">Главный: вешалка, ниточка, эмоции</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device sheet-host">
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <div style="display:flex;align-items:center;gap:8px"><i class="thread-ic big" aria-hidden="true"></i><h3>Ниточка: 12 дней</h3></div>
+            <p class="muted" style="font-size:14px">Лучший результат — 30 дней</p>
+            <div class="thread-dots" aria-label="Последние 14 дней: 12 засчитано, 1 выходной, сегодня ждём">
+              <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="rest">z</i>
+              <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="today"></i>
+            </div>
+            <div class="thread-row"><span>Выходные Мурки</span><span class="rest-icons"><i>z</i><i class="empty">z</i></span></div>
+            <div class="thread-row"><span>До подарка</span><b>ещё 2 дня</b></div>
+            <div class="thread-today">Сегодня ждём жесты</div>
+            <p class="muted" style="font-size:13px">Любой жест засчитывает день: «Скучаю», эмоция, передача, еда или ласка. День идёт от пробуждения до пробуждения.</p>
+          </div>
+        </div>
+        <p class="label">Лист «Ниточка»</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device">
+          <div class="nav-row"><span class="back">‹ Мурка</span><b>Гардероб</b><span class="done">Готово</span></div>
+          <div class="ward-stage"><canvas class="st-px" width="12" height="12" data-st="panda|idle|scarf" style="width:84px;height:84px"></canvas></div>
+          <div class="seg"><span class="on">Вид</span><span>Голова</span><span>Шея</span></div>
+          <div class="ward-grid four">
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|scarf"></canvas><i>Котик</i></button>
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="bunny|idle|scarf"></canvas><i>Зайка</i></button>
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="dog|idle|scarf"></canvas><i>Пёсик</i></button>
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="penguin|idle|scarf"></canvas><i>Пингвин</i></button>
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="frog|idle|scarf"></canvas><i>Лягушонок</i></button>
+            <button class="ward-item sel" type="button"><canvas class="st-px" width="12" height="12" data-st="panda|idle|scarf"></canvas><i>Панда</i></button>
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="axolotl|idle|scarf"></canvas><i>Аксолотль</i></button>
+          </div>
+          <p class="muted" style="font-size:13px;text-align:center">Примерка. Имя, одежда и ниточка сохранятся</p>
+        </div>
+        <p class="label">Гардероб · Вид</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device">
+          <div class="nav-row"><span class="back">‹ Мурка</span><b>Гардероб</b><span class="done">Готово</span></div>
+          <div class="ward-stage"><canvas class="st-px" width="12" height="12" data-st="cat|idle|flower,scarf" style="width:84px;height:84px"></canvas></div>
+          <div class="seg"><span>Вид</span><span class="on">Голова</span><span>Шея</span></div>
+          <div class="ward-grid">
+            <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|bow"></canvas><i>Бантик</i></button>
+            <button class="ward-item sel" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|flower"></canvas><i>Цветочек</i></button>
+            <button class="ward-item locked" type="button" aria-label="Шапочка, за 3 дня вместе"><canvas class="st-px" width="12" height="12" data-st="cat|idle|beanie"></canvas><i>🔒 3&nbsp;дня</i></button>
+            <button class="ward-item locked" type="button" aria-label="Очки, за 7 дней вместе"><canvas class="st-px" width="12" height="12" data-st="cat|idle|glasses"></canvas><i>🔒 7&nbsp;дней</i></button>
+            <button class="ward-item locked" type="button" aria-label="Колпак, за 14 дней вместе"><canvas class="st-px" width="12" height="12" data-st="cat|idle|partyHat"></canvas><i>🔒 14&nbsp;дней</i></button>
+            <button class="ward-item locked" type="button" aria-label="Корона, за 100 дней вместе"><canvas class="st-px" width="12" height="12" data-st="cat|idle|crown"></canvas><i>🔒 100&nbsp;дней</i></button>
+          </div>
+          <p class="muted" style="font-size:13px;text-align:center">Повторный тап снимает вещь</p>
+        </div>
+        <p class="label">Гардероб · Голова</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device sheet-host">
+          <div class="dim"></div>
+          <div class="alert">
+            <canvas class="st-px" width="12" height="12" data-st="panda|surprised|scarf" style="width:56px;height:56px;margin:0 auto"></canvas>
+            <b>Мурка станет пандой</b>
+            <span>Аня тоже это увидит. Имя, одежда и ниточка сохранятся.</span>
+            <div class="alert-btns"><span>Отмена</span><span class="primary">Сменить</span></div>
+          </div>
+        </div>
+        <p class="label">Подтверждение смены вида</p>
+      </div>
+
+      <div class="screen-wrap">
+        <div class="device sheet-host">
+          <div class="dim"></div>
+          <div class="sheet">
+            <div class="grabber"></div>
+            <h3>Ниточка: 7 дней</h3>
+            <p class="muted" style="font-size:14px">Подарок для пары. Выберите одну вещь, она останется навсегда.</p>
+            <div class="gift-grid two">
+              <button class="gift sel" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|surprised|glasses"></canvas><i>Очки</i></button>
+              <button class="gift" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|surprised|bowtie"></canvas><i>Бабочка</i></button>
+            </div>
+            <button class="btn" type="button">Выбрать очки</button>
+            <p class="muted" style="font-size:13px;text-align:center">Выбирает тот, кто открыл первым. Второй увидит выбор</p>
+          </div>
+        </div>
+        <p class="label">Подарок за веху</p>
+      </div>
+    </div>
+
+    <div class="stage-grid wide" style="margin-top:20px">
+      <div class="stage">
+        <p class="label">У Макса: развёрнутый остров</p>
+        <div class="view">
+          <div class="island island-expanded visit">
+            <div><div class="name">Мурка</div><div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div></div>
+            <button class="pill-btn" type="button" aria-label="Отправить в гости: Аня"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
+            <div class="playground"><canvas class="st-px" width="12" height="12" data-st="cat|love|scarf" style="position:absolute;bottom:0;left:40%;width:34px;height:34px"></canvas></div>
+            <div class="bottom-row">
+              <span class="caption">Аня любит тебя</span>
+              <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+              <button class="round-btn sm fav" type="button" aria-label="Люблю"><canvas class="st-px" width="12" height="12" data-st="cat|love|" style="width:18px;height:18px"></canvas></button>
+            </div>
+          </div>
+        </div>
+        <ul>
+          <li>Внизу «Скучаю» и одна любимая эмоция (в настройках, по умолчанию «Люблю»). Еда и ласка переезжают в приложение: в два ряда помещается только так</li>
+          <li>Поза и подпись держатся 10 минут, новая эмоция заменяет старую</li>
+        </ul>
+      </div>
+      <div class="stage">
+        <p class="label">Средний виджет и обновка у партнёра</p>
+        <div class="view" style="background:var(--paper);display:grid;gap:12px;justify-items:center">
+          <div class="widget medium">
+            <canvas class="st-px" width="12" height="12" data-st="cat|hug|scarf" style="width:96px;height:96px;flex:none"></canvas>
+            <div class="col">
+              <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-family:var(--f-display);font-size:18px">Мурка</b><span class="muted thread-mini"><i class="thread-ic" aria-hidden="true"></i>12</span></div>
+              <span style="font-size:14px">Аня обнимает тебя</span>
+              <div style="display:flex;gap:8px">
+                <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
+                <button class="round-btn fav" type="button" aria-label="Люблю"><canvas class="st-px" width="12" height="12" data-st="cat|love|" style="width:20px;height:20px"></canvas></button>
+                <button class="round-btn fav" type="button" aria-label="Обнимаю"><canvas class="st-px" width="12" height="12" data-st="cat|hug|" style="width:20px;height:20px"></canvas></button>
+              </div>
+            </div>
+          </div>
+          <div class="change-banner"><canvas class="st-px" width="12" height="12" data-st="cat|idle|scarf" style="width:36px;height:36px;flex:none"></canvas><div><b>Аня надевает шарф</b><span>Обновка видна в гардеробе</span></div><button type="button" aria-label="Скрыть">×</button></div>
+        </div>
+        <ul>
+          <li>Средний виджет: «Скучаю» + две любимые эмоции, ниточка мелко в углу. Малый виджет, остров и экран блокировки — без ниточки</li>
+          <li>Переодевание и смена вида у партнёра тихие, без баннера, плашкой на главном</li>
+        </ul>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>Гардероб — отдельный экран (D18):</b> вход — вешалка в углу комнаты на главном, push с кнопкой «‹ Мурка». Вкладки «Вид», «Голова», «Шея». Вид меняется только по «Готово» с подтверждением, вещи — сразу в превью. На сервер уходит итог при выходе с экрана.</li>
+      <li><b>Эмоции из приложения:</b> тап по «Скучаю» как раньше, долгое нажатие или «…» рядом открывает ряд из шести эмоций над кнопками. Отправка — тап по эмоции, всего 2 тапа.</li>
+      <li><b>Ниточка:</b> на главном маленький чип «12 дней» в углу комнаты, по тапу лист. Выходной обозначен «z» (Мурка спит), без снежинки и огня. Кто пропустил день, нигде не видно. Статус дня общий: «Сегодня засчитано» или «Сегодня ждём жесты».</li>
+      <li><b>Тексты без склонения имён (D10).</b> В спецификациях есть «Чмок от Ани», «бабочку для Мурки», «надевает на Мурку шарф», «облик Мурки», «Мурке положен подарок». В интерфейсе: «Аня шлёт чмок», «Аня выбирает бабочку», «Аня надевает шарф», «Аня меняет облик: теперь панда», «Ниточка: 7 дней. Выберите обновку». Нужно поправить спецификации.</li>
+    </ul>
+  </section>
+
   <section aria-labelledby="s-color">
     <div class="section-head">
       <h2 id="s-color">Цвет</h2>
@@ -1519,5 +1833,111 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     draw(walker, 0);
     caption.textContent = text;
   }));
+})();
+</script>
+<script>
+(() => {
+  const ST = {"torso": [".obbbbbbbbo.", ".obwwwwwwbo.", ".obwwwwwwbo.", ".obbo..obbo.", ".ooo....ooo."], "species": {"cat": {"title": "Котик", "name": "Мурка", "head": ["............", "o..........o", "oo........oo", "opoooooooopo", "obbbsbbsbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"], "pal": ["#F5A65B", "#C97A3A", "#FFF6EC"], "hat": 2, "existing": true}, "bunny": {"title": "Зайка", "name": "Пушок", "head": ["...o....o...", "..opo..opo..", "..opo..opo..", ".oopoooopoo.", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"], "pal": ["#F7F3F8", "#D8CCE0", "#FFFFFF"], "hat": 2, "existing": true}, "dog": {"title": "Пёсик", "name": "Бублик", "head": ["............", "............", ".oooooooooo.", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso", "osbbbbbbbbso"], "pal": ["#C08D5D", "#6B4529", "#F6E3CC"], "hat": 1, "existing": true, "body": {"7": "os__wwww__so", "8": "oo________oo"}}, "penguin": {"title": "Пингвин", "name": "Пин", "head": ["............", "............", "...oooooo...", "..obbbbbbo..", ".obbwwwwbbo.", ".owwwwwwwwo.", ".owwwwwwwwo."], "pal": ["#33405F", "#F29A3A", "#FFFFFF"], "hat": 1, "body": {"8": "b__________b", "9": "b__________b", "11": "__ss____ss__"}, "over": {"5": "_____ss_____"}, "note": "Без ушей, круглая макушка, ласты по бокам, оранжевые клюв и лапки. Единственный тёмный вид"}, "frog": {"title": "Лягушонок", "name": "Ква", "head": ["............", ".ooo....ooo.", "obbbo..obbbo", "obbboooobbbo", "obbbbbbbbbbo", "obbbbbbbbbbo", "obbbbbbbbbbo"], "pal": ["#7CC46A", "#4E8E44", "#EAF7C9"], "hat": 2, "note": "Глаза-бугорки над головой, голова шире туловища. Вещь головы встаёт между бугорками"}, "panda": {"title": "Панда", "name": "Бао", "head": ["............", ".oo......oo.", "osso....osso", "ossoooooosso", "obssbbbbssbo", "obsbbbbbbsbo", "obbbbbbbbbbo"], "pal": ["#F4F2EC", "#4A4155", "#FFFFFF"], "hat": 2, "note": "Чёрные круглые ушки и пятна-уголки снаружи от глаз: сами глаза на белом, поэтому эмоции читаются"}, "axolotl": {"title": "Аксолотль", "name": "Аксель", "head": ["............", "ss........ss", "s.oooooooo.s", "sobbbbbbbbos", ".obbbbbbbbo.", "sobbbbbbbbos", ".obbbbbbbbo."], "pal": ["#F7C3D4", "#E9709A", "#FFF1F6"], "hat": 1, "note": "Перистые жабры в столбцах 0–1 и 10–11, без ушей. Вещь головы между жабрами"}}, "acc": {"bow": {"title": "Бантик", "slot": "head", "rows": ["r...r", "rrprr"], "access": "сразу"}, "flower": {"title": "Цветочек", "slot": "head", "rows": ["ry", "rr"], "align": "right", "access": "сразу"}, "scarf": {"title": "Шарф", "slot": "neck", "rows": {"7": "..rrrrrrrr..", "8": "________r___"}, "access": "сразу"}, "beanie": {"title": "Шапочка", "slot": "head", "rows": [".cc.", "rrrr"], "access": "веха"}, "glasses": {"title": "Очки", "slot": "head", "face": true, "rows": {"4": "___n____n___", "5": "__n_nnnn_n__", "6": "___n____n___"}, "access": "веха"}, "partyHat": {"title": "Колпак", "slot": "head", "rows": [".r.", "yry"], "access": "веха"}, "bowtie": {"title": "Бабочка", "slot": "neck", "rows": {"7": "____n__n____", "8": "____nnnn____"}, "access": "веха"}, "bandana": {"title": "Бандана", "slot": "neck", "rows": {"7": "..gggggggg..", "8": "____gggg____"}, "access": "веха"}, "crown": {"title": "Корона", "slot": "head", "rows": ["y..y", "yrry"], "access": "100 дней"}}, "faces": {"love": {"title": "Люблю", "who": "партнёр", "f": [{"4": "__pp____pp__", "5": "__pp____pp__", "6": "_____oo_____"}], "pose": {"0": "__________r_"}}, "hug": {"title": "Обнимаю", "who": "партнёр", "f": [{"4": "___o____o___", "5": "__o_o__o_o__", "6": "__p__pp__p__"}], "pose": {"8": "___bbbbbb___", "9": "___o____o___"}}, "kiss": {"title": "Чмок", "who": "партнёр", "f": [{"5": "__ss____e___", "6": "__p___p__p__"}, {"5": "__ss____e___", "6": "__p___pr_p__"}]}, "laugh": {"title": "Ха-ха", "who": "партнёр", "f": [{"4": "__o______o__", "5": "___o____o___", "6": "__o_oooo_o__", "7": "____pppp____"}], "motion": "bob"}, "cheer": {"title": "Удачи", "who": "партнёр", "f": [{"4": "___oo__oo___", "5": "___e____e___", "6": "__p__pp__p__"}], "pose": {"6": "___________o", "7": "__________bo"}}, "joy": {"title": "Радость встречи", "who": "сам", "f": [{"4": "___o____o___", "5": "__o_o__o_o__", "6": "__p_oooo_p__", "7": "____pppp____"}], "pose": {"6": "o__________o", "7": "b__________b"}, "motion": "jump"}, "sleepy": {"title": "Зевает", "who": "сам", "f": [{"5": "__ss____ss__", "6": "_____oo_____", "7": "_____oo_____"}, {"5": "__ss____ss__", "6": "_____oo_____"}], "motion": "sink"}, "surprised": {"title": "Ого", "who": "сам", "f": [{"4": "___e____e___", "5": "___e____e___", "6": "_____oo_____", "7": "_____oo_____"}], "motion": "lift"}}};
+  const BASE = { idle: [{5:"___e____e___",6:"__p__oo__p__"},{5:"___s____s___",6:"__p__oo__p__"}],
+                 happy: [{4:"___o____o___",5:"__o_o__o_o__",6:"__p__pp__p__"}],
+                 missing: [{5:"__e____e____",6:"__p___o__p__"},{5:"____e____e__",6:"__p___o__p__"}],
+                 sleeping: [{5:"__ss____ss__",6:"__p______p__"}] };
+  const STEP = {10:"..obo..obo..",11:"..oo....oo.."};
+  const ACCOLOR = { r:"#FF4F6D", y:"#FFD34D", g:"#22B68C", n:"#3B4A6B", c:"#FFF6EC" };
+  const ov = (g, o) => { if (o) for (const [r, line] of Object.entries(o)) [...line].forEach((c, i) => { if (c !== "_" && g[r]) g[r][i] = c; }); };
+  function compose(sp, face, frame, accs, pose) {
+    const s = ST.species[sp], E = ST.faces[face];
+    let head = s.head;
+    if (E && E.motion === "lift") head = [...head.slice(1), head[6]];
+    let g = [...head, ...ST.torso].map(r => [...r]);
+    ov(g, s.body);
+    const fs = (E && E.f) || BASE[face] || BASE.idle;
+    ov(g, fs[frame % fs.length]);
+    if (E) ov(g, E.pose);
+    ov(g, s.over);
+    for (const a of accs) {
+      const A = ST.acc[a]; if (!A) continue;
+      if (Array.isArray(A.rows)) {
+        const w = A.rows[0].length, x0 = A.align === "right" ? 8 : 6 - Math.floor(w / 2);
+        A.rows.forEach((row, i) => { const y = s.hat - (A.rows.length - 1 - i); [...row].forEach((c, j) => { if (c !== "." && g[y]) g[y][x0 + j] = c; }); });
+      } else ov(g, A.rows);
+    }
+    if (pose === "step") ov(g, STEP);
+    if (pose === "jumpGrid") g = [...g.slice(1), [..."............"]];
+    if (pose === "mirror") g = g.map(r => r.slice().reverse());
+    return g;
+  }
+  function paint(cv, sp, face, frame, accs, pose) {
+    const s = ST.species[sp], [b, sh, w] = s.pal;
+    const P = Object.assign({ o:"#2B2238", e:"#2B2238", b, s:sh, w, p:"#F28CA8", t:"#6EC6FF" }, ACCOLOR);
+    const x = cv.getContext("2d"); x.clearRect(0, 0, 12, 12);
+    compose(sp, face, frame, accs, pose).forEach((row, y) => row.forEach((c, i) => { if (P[c]) { x.fillStyle = P[c]; x.fillRect(i, y, 1, 1); } }));
+  }
+  const live = [];
+  const mk = (sp, face, accs = [], pose = "", px = 48, fixed) => {
+    const c = document.createElement("canvas"); c.width = c.height = 12; c.className = "st-c";
+    c.style.width = c.style.height = px + "px"; c.setAttribute("role", "img");
+    const E = ST.faces[face];
+    c.setAttribute("aria-label", `${ST.species[sp].title}${E ? ", " + E.title.toLowerCase() : ""}${accs.length ? ", " + accs.map(a => ST.acc[a].title.toLowerCase()).join(", ") : ""}`);
+    live.push({ c, sp, face, accs, pose, fixed }); return c;
+  };
+  const spWrap = document.getElementById("st-species");
+  for (const [k, s] of Object.entries(ST.species)) {
+    if (s.existing) continue;
+    const card = document.createElement("div"); card.className = "cand";
+    card.append(mk(k, "idle", [], "", 120));
+    const h = document.createElement("h4"); h.textContent = `${s.title} · ${s.name}`; card.append(h);
+    const moods = document.createElement("div"); moods.className = "cand-moods";
+    for (const m of ["love", "laugh", "sleeping"]) moods.append(mk(k, m, [], "", 40));
+    card.append(moods);
+    const p = document.createElement("p"); p.className = "muted"; p.textContent = s.note; card.append(p);
+    spWrap.append(card);
+  }
+  const lineup = document.getElementById("st-lineup");
+  for (const k of Object.keys(ST.species)) { const d = document.createElement("div"); d.className = "lu"; d.append(mk(k, "idle", [], "", 22)); const t = document.createElement("span"); t.textContent = ST.species[k].title; d.append(t); lineup.append(d); }
+  const sps = Object.keys(ST.species);
+  const head = () => { const tr = document.createElement("tr"); tr.innerHTML = "<th></th>" + sps.map(k => `<th>${ST.species[k].title}</th>`).join(""); return tr; };
+  const tbl = document.getElementById("st-acc"); tbl.append(head());
+  for (const [a, A] of Object.entries(ST.acc)) {
+    const tr = document.createElement("tr"); const th = document.createElement("th");
+    th.innerHTML = `${A.title}<small>${A.slot === "head" ? "голова" : "шея"} · ${A.access}</small>`; tr.append(th);
+    for (const k of sps) { const td = document.createElement("td"); td.append(mk(k, "idle", [a], "", 44)); tr.append(td); }
+    tbl.append(tr);
+  }
+  const fw = document.getElementById("st-frames");
+  const poses = [["", "обычный"], ["blink", "моргание"], ["step", "шаг"], ["mirror", "разворот"], ["jumpGrid", "прыжок сейчас"], ["jumpView", "прыжок: смещение"]];
+  for (const [sp, accs] of [["dog", ["beanie", "scarf"]], ["axolotl", ["glasses", "bandana"]], ["penguin", ["partyHat", "bowtie"]], ["bunny", ["flower", "scarf"]]]) {
+    const row = document.createElement("div"); row.className = "frames-row";
+    const t = document.createElement("b"); t.textContent = `${ST.species[sp].title}: ${accs.map(a => ST.acc[a].title.toLowerCase()).join(" + ")}`; row.append(t);
+    for (const [pose, name] of poses) {
+      const cell = document.createElement("div"); cell.className = "fr" + (pose === "jumpGrid" ? " bad" : pose === "jumpView" ? " good" : "");
+      const box = document.createElement("div"); box.className = "fr-box";
+      const c = mk(sp, "idle", accs, pose === "jumpView" || pose === "blink" ? "" : pose, 56, pose === "blink" ? 1 : 0);
+      if (pose === "jumpView") c.style.transform = "translateY(-4.67px)";
+      box.append(c); cell.append(box); const s = document.createElement("span"); s.textContent = name; cell.append(s); row.append(cell);
+    }
+    fw.append(row);
+  }
+  const et = document.getElementById("st-emo"); et.append(head());
+  for (const [k, E] of Object.entries(ST.faces)) {
+    const tr = document.createElement("tr"); const th = document.createElement("th");
+    th.innerHTML = `${E.title}<small>${E.who === "сам" ? "сам" : "от партнёра"}</small>`; tr.append(th);
+    for (const s of sps) { const td = document.createElement("td"); const c = mk(s, k, [], "", 44); c.dataset.anim = "1"; td.append(c); tr.append(td); }
+    et.append(tr);
+  }
+  document.querySelectorAll("canvas.st-px").forEach(c => { const [sp, face, accs] = c.dataset.st.split("|"); c.dataset.anim = "1"; live.push({ c, sp, face, accs: accs ? accs.split(",") : [], pose: "" }); });
+  let tick = 0;
+  const draw = () => live.forEach(L => {
+    const f = L.fixed != null ? L.fixed : (L.c.dataset.anim ? tick % 2 : 0);
+    paint(L.c, L.sp, L.face, f, L.accs, L.pose);
+    const E = ST.faces[L.face]; if (!E || L.pose) return;
+    const px = parseFloat(L.c.style.width || L.c.getBoundingClientRect().width) / 12 || 0;
+    let dy = 0;
+    if (E.motion === "jump" || E.motion === "bob") dy = f === 1 ? -px : 0;
+    if (E.motion === "sink") dy = px;
+    L.c.style.transform = dy ? `translateY(${dy}px)` : "";
+  });
+  draw();
+  if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { tick++; draw(); }, 600);
 })();
 </script>
