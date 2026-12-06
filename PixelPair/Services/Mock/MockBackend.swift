@@ -226,6 +226,20 @@ final class MockBackend: PartnerSimulator {
         server = state
     }
 
+    func partnerChangesScene() {
+        guard let state = server else { return }
+        let open = SceneLibrary.all.map(\.id).filter { SceneLibrary.isUnlocked($0, best: state.streak.best) }
+        guard open.count > 1, let index = open.firstIndex(of: state.sceneId) ?? open.indices.first else { return }
+        let event = SyncEvent(kind: .setScene(open[(index + 1) % open.count]), at: now())
+        if let applied = PetEngine.apply(event, by: .partner, to: state, now: now(), visitDuration: visitDuration) {
+            server = applied
+        }
+    }
+
+    func addStreakDays(_ days: Int) {
+        for _ in 0..<max(0, days) { dayPassedBothGestured() }
+    }
+
     func unlockAllAccessories() {
         guard var state = server else { return }
         AccessoryCatalog.all.forEach { state.wardrobe.unlock($0.id) }
@@ -333,6 +347,10 @@ final class MockPetSyncService: PetSyncService {
 
     func setSpecies(_ species: PetSpecies) {
         submit(.setSpecies(species))
+    }
+
+    func setScene(_ sceneId: String) {
+        submit(.setScene(sceneId))
     }
 
     func claimReward(milestone: Int, accessory: AccessoryID) {

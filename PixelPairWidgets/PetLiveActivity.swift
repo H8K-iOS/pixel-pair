@@ -13,7 +13,7 @@ struct PetLiveActivity: Widget {
             let state = context.state
             let species = state.species(context.attributes)
             let look = IslandLook(context: context)
-            let scene = SceneLibrary.current(nil)
+            let scene = state.scene
 
             return DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
@@ -286,7 +286,7 @@ private struct LockScreenPetView: View {
         // Сцена на весь фон, справа под текстом затемнение: белый текст читается и днём.
         .background {
             ZStack {
-                SceneView(scene: SceneLibrary.current(nil), isNight: state.isNight || state.mood == .sleeping, pixel: 4)
+                SceneView(scene: state.scene, isNight: state.isNight || state.mood == .sleeping, pixel: 4)
                 LinearGradient(stops: [.init(color: Palette.night.opacity(0), location: 0),
                                        .init(color: Palette.night.opacity(0.15), location: 0.22),
                                        .init(color: Palette.night.opacity(0.82), location: 0.42),

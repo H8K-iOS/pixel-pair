@@ -90,6 +90,9 @@ describe("события", () => {
       { ...base, type: "claimReward", milestone: "3", accessory: "bow" }));
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e8"), { ...base, type: "setSpecies", species: "panda" }));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e9"), { ...base, type: "setSpecies", species: 1 }));
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e10"), { ...base, type: "setScene", sceneId: "garden" }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e11"),
+      { ...base, type: "setScene", sceneId: "garden", species: "cat" }));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e7"),
       { ...base, type: "setOutfit", head: "bow", emotion: "hug" }));
   });

@@ -141,6 +141,8 @@ protocol PetSyncService: AnyObject {
     func setOutfit(_ outfit: Outfit)
     /// Сменить вид питомца (D18). Имя, одежда и ниточка сохраняются.
     func setSpecies(_ species: PetSpecies)
+    /// Перенести питомца в другую сцену (стартовая или открытая ниточкой).
+    func setScene(_ sceneId: String)
     /// Забрать подарок за веху стрика: вещь открывается для пары (D15).
     func claimReward(milestone: Int, accessory: AccessoryID)
     /// Отправить накопленные события (из приложения и кнопок острова).
@@ -181,6 +183,10 @@ protocol PartnerSimulator: AnyObject {
     func dayMissed()
     /// Открыть все вещи каталога, чтобы примерить их без стрика.
     func unlockAllAccessories()
+    /// Партнёр переносит питомца в следующую открытую сцену.
+    func partnerChangesScene()
+    /// Ниточка +10 засчитанных дней подряд (чтобы открыть сцены и вехи без ожидания).
+    func addStreakDays(_ days: Int)
 }
 
 // MARK: - Live Activity

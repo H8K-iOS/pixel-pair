@@ -23,6 +23,8 @@ struct WardrobeView: View {
                 PixelSegmented(selection: $viewModel.tab)
                 if let slot = viewModel.tab.slot {
                     itemsGrid(slot)
+                } else if viewModel.tab == .place {
+                    placeList
                 } else {
                     speciesGrid
                 }
@@ -48,6 +50,28 @@ struct WardrobeView: View {
             }
         }
         .onDisappear { viewModel.commit() }
+    }
+
+    /// Временный список сцен: финальную вкладку «Место» верстает ui-designer (`WardrobeViewModel.places`).
+    private var placeList: some View {
+        VStack(spacing: Space.s) {
+            ForEach(viewModel.places) { item in
+                Button { viewModel.selectPlace(item) } label: {
+                    HStack {
+                        Text(item.scene.title).font(Typo.bodyBold)
+                        Spacer()
+                        if item.isCurrent { Image(systemName: "checkmark") }
+                        if let caption = item.lockCaption {
+                            Text(caption).font(Typo.caption).foregroundStyle(Palette.muted)
+                            Image(systemName: "lock.fill")
+                        }
+                    }
+                    .ppCard()
+                }
+                .buttonStyle(.plain)
+                .disabled(!item.isUnlocked)
+            }
+        }
     }
 
     private struct Milestone: Identifiable {

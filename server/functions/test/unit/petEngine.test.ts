@@ -6,6 +6,8 @@ import {
   applyAction,
   autoVisitId,
   DEFAULT_SLEEP,
+  isSceneUnlocked,
+  SCENES,
   nextMilestone,
   pendingMilestones,
   recordGesture,
@@ -98,6 +100,15 @@ describe("расписание сна по общим векторам", () => {
 describe("ниточка по общим векторам", () => {
   it("правила совпадают с iOS", () => {
     expect(vectors.constants.streak).toEqual({ ...STREAK_RULES });
+    expect(vectors.constants.scenes).toEqual(SCENES);
+  });
+  it("вехи сцен не совпадают с вехами вещей и открываются по лучшему результату", () => {
+    expect(STREAK_RULES.sceneMilestones.filter((m) => STREAK_RULES.milestones.includes(m))).toEqual([]);
+    expect(Object.values(SCENES).filter((d) => d !== null).sort((a, b) => a! - b!)).toEqual(STREAK_RULES.sceneMilestones);
+    expect(isSceneUnlocked("room", 0)).toBe(true);
+    expect(isSceneUnlocked("garden", 9)).toBe(false);
+    expect(isSceneUnlocked("garden", 10)).toBe(true);
+    expect(isSceneUnlocked("moon", 100)).toBe(false);
   });
   const members = ["me", "partner"];
   for (const v of vectors.streak) {

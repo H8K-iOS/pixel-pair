@@ -39,11 +39,15 @@ enum PairDocumentMapper {
         if let streak = data["streak"] as? [String: Any] {
             state.streak = self.streak(from: streak, myUid: myUid)
         }
+        if let sceneId = data["sceneId"] as? String, !sceneId.isEmpty {
+            state.sceneId = sceneId
+        }
         if let look = data["lastLookChange"] as? [String: Any], let byUid = look["byUid"] as? String,
            let at = look["at"] as? Date {
             state.lastLookChange = LookChange(by: byUid == myUid ? .me : .partner, at: at,
                                               species: (look["species"] as? String).map(PetSpecies.init(rawValue:)),
-                                              added: (look["added"] as? String).map(AccessoryID.init(rawValue:)))
+                                              added: (look["added"] as? String).map(AccessoryID.init(rawValue:)),
+                                              scene: look["scene"] as? String)
         }
         if let partnerUid, let missYouAt = (petData["missYouAt"] as? [String: Any])?[partnerUid] as? Date {
             state.pet.partnerMissYouAt = missYouAt
@@ -114,6 +118,8 @@ enum PairDocumentMapper {
             return fields
         case .setSpecies(let species):
             return ["type": "setSpecies", "species": species.rawValue, "byUid": myUid, "clientAt": event.at]
+        case .setScene(let sceneId):
+            return ["type": "setScene", "sceneId": sceneId, "byUid": myUid, "clientAt": event.at]
         case .claimReward(let milestone, let accessory):
             return ["type": "claimReward", "milestone": milestone, "accessory": accessory.rawValue,
                     "byUid": myUid, "clientAt": event.at]
@@ -138,6 +144,8 @@ enum PairDocumentMapper {
             return (state.pet.outfit ?? Outfit()) == outfit
         case .setSpecies(let species):
             return state.pet.species == species
+        case .setScene(let sceneId):
+            return state.sceneId == sceneId
         case .claimReward(let milestone, _):
             return state.streak.claimedMilestones.contains(milestone)
         }

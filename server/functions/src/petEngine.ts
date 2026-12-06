@@ -203,6 +203,8 @@ export interface StreakRules {
   maxFreezes: number;
   startFreezes: number;
   missPolicy: "quarter" | "halve" | "reset";
+  /** Вехи сцен: открываются сами, без выбора. Не пересекаются с вехами вещей. */
+  sceneMilestones: number[];
   historyDays: number;
 }
 
@@ -213,8 +215,19 @@ export const STREAK_RULES: StreakRules = {
   maxFreezes: 2,
   startFreezes: 1,
   missPolicy: "quarter",
+  sceneMilestones: [10, 21, 40],
   historyDays: 14,
 };
+
+/** Сцены пары (SceneLibrary, Tools/make_scenes.py): id → дни ниточки для открытия, null — стартовая. */
+export const SCENES: Record<string, number | null> = { room: null, garden: 10, beach: 21, roof: 40 };
+export const DEFAULT_SCENE = "room";
+
+export function isSceneUnlocked(sceneId: string, best: number): boolean {
+  if (!(sceneId in SCENES)) return false;
+  const days = SCENES[sceneId];
+  return days === null || best >= days;
+}
 
 export type StreakChangeKind = "counted" | "freezeUsed" | "dropped" | "freezeEarned";
 export type StreakResult = "counted" | "dayOff" | "missed";

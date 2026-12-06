@@ -92,6 +92,10 @@ final class FirestorePetSyncService: PetSyncService {
         submit(.setSpecies(species))
     }
 
+    func setScene(_ sceneId: String) {
+        submit(.setScene(sceneId))
+    }
+
     func claimReward(milestone: Int, accessory: AccessoryID) {
         submit(.claimReward(milestone: milestone, accessory: accessory))
     }

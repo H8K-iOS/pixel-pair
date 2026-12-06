@@ -41,6 +41,7 @@ final class DebugMenuViewModel: ObservableObject {
         if let emotion = PetEngine.displayedEmotion(state.pet, now: .now, sleep: state.sleepSchedule) {
             lines.append("Эмоция: \(emotion.emotion.rawValue) ×\(emotion.count)")
         }
+        lines.append("Сцена: \(state.sceneId)")
         lines.append("Вид: \(state.pet.species.rawValue), одежда: \((state.pet.outfit?.items ?? []).map(\.rawValue))")
         lines.append("Гардероб: \(state.wardrobe.unlocked.map(\.rawValue).joined(separator: ", "))")
         return lines.joined(separator: "\n")
@@ -57,6 +58,8 @@ final class DebugMenuViewModel: ObservableObject {
     func dayPassedBothGestured() { simulator.dayPassedBothGestured() }
     func dayMissed() { simulator.dayMissed() }
     func unlockAllAccessories() { simulator.unlockAllAccessories() }
+    func partnerChangesScene() { simulator.partnerChangesScene() }
+    func addTenStreakDays() { simulator.addStreakDays(10) }
 }
 
 struct DebugMenuView: View {
@@ -90,6 +93,8 @@ struct DebugMenuView: View {
                 Button("Прошёл день, оба сделали жест") { viewModel.dayPassedBothGestured() }
                 Button("Пропущен день") { viewModel.dayMissed() }
                 Button("Открыть все вещи") { viewModel.unlockAllAccessories() }
+                Button("Ниточка +10 дней") { viewModel.addTenStreakDays() }
+                Button("Партнёр меняет сцену") { viewModel.partnerChangesScene() }
             } header: {
                 header("Стрик и гардероб")
             }

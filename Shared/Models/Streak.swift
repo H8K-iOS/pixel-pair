@@ -20,6 +20,9 @@ struct StreakRules: Hashable, Sendable {
     /// Выходные у новой пары.
     var startFreezes: Int = 1
     var missPolicy: MissPolicy = .quarter
+    /// Вехи сцен: открываются сами, без выбора (`SceneLibrary`, данные из Tools/make_scenes.py).
+    /// Не совпадают с вехами вещей, поэтому на одну веху не приходятся вещь и сцена сразу.
+    var sceneMilestones: [Int] = [10, 21, 40]
     /// Сколько последних дней хранить для точек в листе ниточки.
     var historyDays: Int = 14
 

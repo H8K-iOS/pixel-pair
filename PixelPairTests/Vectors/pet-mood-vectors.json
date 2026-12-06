@@ -1,6 +1,6 @@
 {
   "comment": "Общие тест-векторы настроения питомца. Их читают XCTest (PetMoodVectorTests) и тесты Cloud Functions (server/functions). Меняешь правила в PetEngine — меняй и здесь, и в server/functions/src/petEngine.ts.",
-  "version": 4,
+  "version": 5,
   "constants": {
     "reactionMinutes": 10,
     "repeatWindowMinutes": 10,
@@ -27,7 +27,18 @@
       "maxFreezes": 2,
       "startFreezes": 1,
       "missPolicy": "quarter",
+      "sceneMilestones": [
+        10,
+        21,
+        40
+      ],
       "historyDays": 14
+    },
+    "scenes": {
+      "room": null,
+      "garden": 10,
+      "beach": 21,
+      "roof": 40
     }
   },
   "mood": [
