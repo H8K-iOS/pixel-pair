@@ -521,7 +521,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
 .sc-ward button.sel { border: 3px solid var(--heart); padding: 5px; }
 .sc-ward button.locked .sc-cv { filter: grayscale(1) opacity(.5); }
 .sc-ward button.locked { color: var(--muted); }
-.sc-ward .sc-cv { width: 100%; height: 56px; border-radius: 8px; }
+.sc-ward .sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: 8px; overflow: hidden; }
+.sc-ward .sc-cv { width: 100%; height: 56px; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1665,7 +1666,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     <h3 class="sub">Свёрнутый остров и гардероб</h3>
     <div class="sc-surfaces">
       <div class="sc-surf"><div class="sc-compact" id="sc-compact"></div><span>Свёрнутый остров ночью: только луна у таймера, прогулку не трогаем</span></div>
-      <div class="sc-surf"><div class="sc-ward" id="sc-ward"></div><span>Гардероб, вкладка «Место»</span></div>
+      <div class="sc-surf"><div class="sc-ward" id="sc-ward"></div><span>Гардероб, вкладка «Место»: день и ночь рядом</span></div>
     </div>
     <ul class="notes">
       <li><b>Набор:</b> Комната (сразу), Сад (10 дней ниточки), Пляж (21 день), Крыша (40 дней). Вехи сцен отдельные от вех вещей (3, 7, 14, 30, 50, 100), поэтому за одну веху они не конкурируют. Вехи 10, 21 и 40 нужно согласовать с creation-manager и дописать в <code>streaks.md</code>.</li>
@@ -2077,6 +2078,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   }
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; return e; };
   const species = ["cat", "penguin", "frog", "axolotl"];
+  const days = n => { const a = n % 100, b = n % 10; return `${n} ${a >= 11 && a <= 14 ? "дней" : b === 1 ? "день" : b >= 2 && b <= 4 ? "дня" : "дней"}`; };
   function surfaces(scene, night, sp) {
     const wrap = el("div", "sc-surfaces");
     const add = (node, label) => { const s = el("div", "sc-surf"); s.append(node, el("span", "", label)); wrap.append(s); };
@@ -2107,7 +2109,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     const host = document.getElementById(id);
     SC.scenes.forEach((scene, i) => {
       const row = el("div", "sc-row");
-      const access = scene.access === "starter" ? "сразу" : `ниточка ${scene.access} дней`;
+      const access = scene.access === "starter" ? "сразу" : `ниточка ${days(scene.access)}`;
       row.append(el("h4", "", `${scene.title} <small>${access}</small><i class="sc-key" style="background:${scene.keyline}"></i><small>обводка ${scene.keyline}</small>`));
       row.append(surfaces(scene, night, species[i % species.length]));
       host.append(row);
@@ -2124,8 +2126,9 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   const ward = document.getElementById("sc-ward");
   SC.scenes.forEach((scene, i) => {
     const b = el("button", i === 1 ? "sel" : (i > 1 ? "locked" : ""));
-    b.type = "button"; b.append(sceneCanvas(scene, false, 40, 14, 0));
-    b.append(el("span", "", i > 1 ? `🔒 ${scene.access} дней` : scene.title));
+    b.type = "button";
+    const pair = el("div", "sc-pair"); pair.append(sceneCanvas(scene, false, 20, 14, 0), sceneCanvas(scene, true, 20, 14, 0)); b.append(pair);
+    b.append(el("span", "", i > 1 ? `🔒 За ${days(scene.access)} вместе` : scene.title));
     ward.append(b);
   });
 })();

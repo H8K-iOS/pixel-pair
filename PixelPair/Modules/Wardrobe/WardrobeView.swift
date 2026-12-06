@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Гардероб (D18, лукбук «Эмоции, виды и гардероб»): превью, вкладки «Вид», «Голова», «Шея».
+/// Гардероб (D18, лукбук «Эмоции, виды и гардероб» и «Сцены»): превью, вкладки «Вид», «Голова», «Шея», «Место».
 /// Вещи меняются сразу в превью, вид — по «Сменить вид» с подтверждением.
 /// Итог уходит на сервер при уходе с экрана (`viewModel.commit()` в `onDisappear`).
 struct WardrobeView: View {
@@ -24,7 +24,7 @@ struct WardrobeView: View {
                 if let slot = viewModel.tab.slot {
                     itemsGrid(slot)
                 } else if viewModel.tab == .place {
-                    placeList
+                    placeGrid
                 } else {
                     speciesGrid
                 }
@@ -52,25 +52,18 @@ struct WardrobeView: View {
         .onDisappear { viewModel.commit() }
     }
 
-    /// Временный список сцен: финальную вкладку «Место» верстает ui-designer (`WardrobeViewModel.places`).
-    private var placeList: some View {
-        VStack(spacing: Space.s) {
-            ForEach(viewModel.places) { item in
-                Button { viewModel.selectPlace(item) } label: {
-                    HStack {
-                        Text(item.scene.title).font(Typo.bodyBold)
-                        Spacer()
-                        if item.isCurrent { Image(systemName: "checkmark") }
-                        if let caption = item.lockCaption {
-                            Text(caption).font(Typo.caption).foregroundStyle(Palette.muted)
-                            Image(systemName: "lock.fill")
-                        }
-                    }
-                    .ppCard()
+    // MARK: Место (лукбук «Сцены»)
+
+    /// Сцены по две в ряд: в карточке день и ночь рядом, закрытые — серые с замком и вехой.
+    private var placeGrid: some View {
+        VStack(spacing: Space.m) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: 2), spacing: Space.s) {
+                ForEach(viewModel.places) { item in
+                    PlaceCell(item: item) { viewModel.selectPlace(item) }
+                        .disabled(!viewModel.canEdit || !item.isUnlocked)
                 }
-                .buttonStyle(.plain)
-                .disabled(!item.isUnlocked)
             }
+            footnote("Одна сцена на двоих: \(viewModel.partnerName.isEmpty ? "партнёр" : viewModel.partnerName) тоже её увидит. Ночью сцена переходит в ночной вариант")
         }
     }
 
@@ -85,8 +78,13 @@ struct WardrobeView: View {
         AnimatedPetView(species: viewModel.shownSpecies, mood: .idle, outfit: viewModel.shownOutfit)
             .frame(width: 112, height: 112)
             .frame(maxWidth: .infinity)
-            .frame(height: 150)
-            .background(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).fill(Palette.surface))
+            .frame(height: 150, alignment: .bottom)
+            .padding(.bottom, 6)
+            .background {
+                // Превью стоит в выбранной сцене (вкладка «Место»).
+                SceneView(scene: viewModel.shownScene, pixel: 5)
+                    .clipShape(RoundedRectangle(cornerRadius: Radius.m, style: .continuous))
+            }
             .overlay(RoundedRectangle(cornerRadius: Radius.m, style: .continuous).stroke(Palette.ink, lineWidth: 2))
             .overlay(alignment: .bottom) {
                 if viewModel.previewSpecies != nil {
@@ -104,7 +102,8 @@ struct WardrobeView: View {
 
     private var stageLabel: String {
         let worn = viewModel.shownOutfit.items.compactMap { $0.info?.title.lowercased() }
-        return ([viewModel.petName, viewModel.shownSpecies.title.lowercased()] + worn).joined(separator: ", ")
+        return ([viewModel.petName, viewModel.shownSpecies.title.lowercased()] + worn
+                + ["место: \(viewModel.shownScene.title.lowercased())"]).joined(separator: ", ")
     }
 
     // MARK: Вид
@@ -176,6 +175,46 @@ struct WardrobeView: View {
             .foregroundStyle(Palette.muted)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
+    }
+}
+
+/// Карточка сцены: день и ночь рядом, подпись или замок с вехой.
+private struct PlaceCell: View {
+    let item: WardrobeViewModel.PlaceItem
+    let action: () -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Radius.s + 2, style: .continuous)
+        Button(action: action) {
+            VStack(spacing: Space.xs) {
+                HStack(spacing: 2) {
+                    SceneView(scene: item.scene, isNight: false, pixel: 3, detail: 0)
+                    SceneView(scene: item.scene, isNight: true, pixel: 3, detail: 0)
+                }
+                .frame(height: 56)
+                .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
+                .grayscale(item.isUnlocked ? 0 : 1)
+                .opacity(item.isUnlocked ? 1 : 0.5)
+                HStack(spacing: 3) {
+                    if !item.isUnlocked {
+                        Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold))
+                    }
+                    Text(item.lockCaption ?? item.scene.title)
+                        .font(Typo.small)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
+                .foregroundStyle(item.isUnlocked ? Palette.ink : Palette.muted)
+            }
+            .padding(6)
+            .frame(maxWidth: .infinity)
+            .background(shape.fill(Palette.surface))
+            .overlay(shape.stroke(item.isCurrent ? Palette.heart : Palette.line, lineWidth: item.isCurrent ? 3 : 2))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.scene.title)
+        .accessibilityValue(item.isCurrent ? "Выбрано" : (item.lockCaption ?? ""))
+        .accessibilityAddTraits(item.isCurrent ? .isSelected : [])
     }
 }
 
