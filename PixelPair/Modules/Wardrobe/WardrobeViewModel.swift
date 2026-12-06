@@ -8,7 +8,7 @@ import Foundation
 @MainActor
 final class WardrobeViewModel: ObservableObject {
     enum Tab: String, CaseIterable, Identifiable {
-        case species, head, neck
+        case species, head, neck, place
 
         var id: String { rawValue }
 
@@ -17,12 +17,13 @@ final class WardrobeViewModel: ObservableObject {
             case .species: return "Вид"
             case .head: return "Голова"
             case .neck: return "Шея"
+            case .place: return "Место"
             }
         }
 
         var slot: AccessorySlot? {
             switch self {
-            case .species: return nil
+            case .species, .place: return nil
             case .head: return .head
             case .neck: return .neck
             }
@@ -41,6 +42,17 @@ final class WardrobeViewModel: ObservableObject {
         var id: AccessoryID { info.id }
     }
 
+    /// Сцена во вкладке «Место».
+    struct PlaceItem: Identifiable, Hashable {
+        let scene: SceneArt
+        let isUnlocked: Bool
+        let isCurrent: Bool
+        /// «За 10 дней вместе» под замочком.
+        let lockCaption: String?
+
+        var id: String { scene.id }
+    }
+
     struct SpeciesItem: Identifiable, Hashable {
         let info: SpeciesInfo
         let isCurrent: Bool
@@ -54,6 +66,8 @@ final class WardrobeViewModel: ObservableObject {
     /// Черновик: что видно в превью.
     @Published private(set) var draftSpecies: PetSpecies
     @Published private(set) var draftOutfit: Outfit
+    /// Сцена в черновике: видна в превью, уходит на сервер при выходе.
+    @Published private(set) var draftScene: String
     /// Вид, который примеряют, но ещё не подтвердили («Готово»).
     @Published private(set) var previewSpecies: PetSpecies?
     /// Показать подтверждение смены вида.
@@ -71,6 +85,7 @@ final class WardrobeViewModel: ObservableObject {
         self.petSync = petSync
         self.draftSpecies = state.pet.species
         self.draftOutfit = state.pet.outfit ?? Outfit()
+        self.draftScene = state.sceneId
         cancellable = petSync.statePublisher
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
@@ -95,7 +110,7 @@ final class WardrobeViewModel: ObservableObject {
     var shownMood: PetMood { state.pet.mood }
     var canEdit: Bool { state.status == .active }
     var hasChanges: Bool {
-        draftSpecies != state.pet.species || shownOutfit != (state.pet.outfit ?? Outfit())
+        draftSpecies != state.pet.species || shownOutfit != (state.pet.outfit ?? Outfit()) || draftScene != state.sceneId
     }
 
     // MARK: Вид
@@ -158,6 +173,31 @@ final class WardrobeViewModel: ObservableObject {
         draftOutfit[item.info.slot] = item.isWorn ? nil : item.id
     }
 
+    // MARK: Место (сцена пары)
+
+    /// Сцена в превью.
+    var shownScene: SceneArt { SceneLibrary.scene(id: draftScene) }
+
+    /// Все сцены каталога: открытые (стартовая или ниточка дошла до вехи) и с замочком.
+    var places: [PlaceItem] {
+        let best = PetEngine.settledStreak(state).best
+        return SceneLibrary.all.map { scene in
+            let unlocked = SceneLibrary.isUnlocked(scene.id, best: best)
+            return PlaceItem(scene: scene,
+                             isUnlocked: unlocked,
+                             isCurrent: scene.id == draftScene,
+                             lockCaption: unlocked ? nil : SceneLibrary.unlockDays(scene.id).map {
+                                 "За \($0) \(Self.days($0)) вместе"
+                             })
+        }
+    }
+
+    /// Тап по сцене: меняет только превью.
+    func selectPlace(_ item: PlaceItem) {
+        guard canEdit, item.isUnlocked else { return }
+        draftScene = item.scene.id
+    }
+
     // MARK: Сохранение
 
     /// Выход с экрана: на сервер уходит итоговое состояние. Сначала вид, потом одежда:
@@ -172,6 +212,9 @@ final class WardrobeViewModel: ObservableObject {
             let outfit = shownOutfit
             if outfit != (state.pet.outfit ?? Outfit()) {
                 petSync.setOutfit(outfit)
+            }
+            if draftScene != state.sceneId {
+                petSync.setScene(draftScene)
             }
         }
         onFinish?()

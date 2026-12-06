@@ -201,6 +201,8 @@ enum PetEngine {
             return setOutfit(outfit, by: role, to: state, at: at)
         case .setSpecies(let species):
             return setSpecies(species, by: role, to: state, at: at)
+        case .setScene(let sceneId):
+            return setScene(sceneId, by: role, to: state, at: at)
         case .claimReward(let milestone, let accessory):
             return claimReward(state, milestone: milestone, accessory: accessory, by: role, at: at)
         }

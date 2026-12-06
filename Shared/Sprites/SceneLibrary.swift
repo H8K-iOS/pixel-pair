@@ -46,15 +46,31 @@ struct SceneArt: Identifiable, Hashable, Sendable {
 enum SceneLibrary {
     /// Стартовая сцена.
     static var defaultScene: SceneArt { all[0] }
+    /// id стартовой сцены: значение по умолчанию в `PairState.sceneId`.
+    static let defaultSceneId = "room"
 
     static func scene(id: String?) -> SceneArt {
         all.first { $0.id == id } ?? defaultScene
     }
 
-    /// Сцена пары. Пока в `PairState` нет поля сцены (его добавит архитектор: `scene`, событие `setScene`),
-    /// везде стартовая «Комната». Все поверхности берут сцену только отсюда.
+    /// Сцена пары (`PairState.sceneId`, событие `setScene`). Все поверхности берут сцену только отсюда.
     static func current(_ pair: PairState?) -> SceneArt {
-        defaultScene
+        scene(id: pair?.sceneId)
+    }
+
+    /// Сколько дней ниточки (лучший результат) открывает сцену. `nil` — стартовая.
+    static func unlockDays(_ id: String) -> Int? {
+        guard let scene = all.first(where: { $0.id == id }) else { return nil }
+        switch scene.access {
+        case .starter: return nil
+        case .streak(let days): return days
+        }
+    }
+
+    /// Сцена открыта у пары: стартовая или ниточка (лучший результат) дошла до её вехи.
+    static func isUnlocked(_ id: String, best: Int) -> Bool {
+        guard all.contains(where: { $0.id == id }) else { return false }
+        return unlockDays(id).map { best >= $0 } ?? true
     }
 
     private static let starColor: UInt32 = 0xFFF7D6

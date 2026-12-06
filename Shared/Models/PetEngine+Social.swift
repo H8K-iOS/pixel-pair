@@ -8,6 +8,8 @@ struct LookChange: Codable, Hashable, Sendable {
     var species: PetSpecies?
     /// Вещь, которую надели (если надели что-то новое).
     var added: AccessoryID?
+    /// Новая сцена, если меняли место.
+    var scene: String?
 }
 
 /// Жесты, эмоции и облик (D13, D14, D18). Копия в server/functions/src/events.ts.
@@ -120,6 +122,16 @@ extension PetEngine {
             result.pet.outfit = outfit.isEmpty ? nil : outfit
         }
         result.lastLookChange = LookChange(by: role, at: date, species: species, added: nil)
+        result.rev += 1
+        return result
+    }
+
+    /// Перенести питомца в другую сцену. Сцена из каталога и открыта ниточкой (или стартовая).
+    static func setScene(_ sceneId: String, by role: PartnerRole, to state: PairState, at date: Date) -> PairState? {
+        guard sceneId != state.sceneId, SceneLibrary.isUnlocked(sceneId, best: state.streak.best) else { return nil }
+        var result = state
+        result.sceneId = sceneId
+        result.lastLookChange = LookChange(by: role, at: date, species: nil, added: nil, scene: sceneId)
         result.rev += 1
         return result
     }

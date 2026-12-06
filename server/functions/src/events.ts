@@ -3,7 +3,9 @@ import {
   ACCESSORY_ACCESS,
   advanceVisit,
   applyAction,
+  DEFAULT_SCENE,
   DEFAULT_SLEEP,
+  isSceneUnlocked,
   isValidSchedule,
   newStreak,
   newVisit,
@@ -180,6 +182,14 @@ export async function processEvent(
         }
         petExtras.outfit = Object.keys(outfit).length > 0 ? outfit : null;
         extra.lastLookChange = { byUid: event.byUid, at: Timestamp.fromDate(at), species };
+        break;
+      }
+      case "setScene": {
+        const sceneId = event.sceneId;
+        const best = settleStreak(streak, pair.members, at, sleepEnd).best;
+        if (!sceneId || sceneId === (pair.sceneId ?? DEFAULT_SCENE) || !isSceneUnlocked(sceneId, best)) return reject();
+        extra.sceneId = sceneId;
+        extra.lastLookChange = { byUid: event.byUid, at: Timestamp.fromDate(at), scene: sceneId };
         break;
       }
       case "claimReward": {

@@ -42,6 +42,9 @@ struct PetActivityAttributes: ActivityAttributes {
         var outfitNeck: AccessoryID? = nil
         /// Вид, если его сменили посреди визита (D18): атрибуты Live Activity не меняются.
         var species: PetSpecies? = nil
+        /// Сцена пары. Меняется редко, но в состоянии, а не в атрибутах: иначе смена сцены
+        /// требовала бы перезапуска Live Activity посреди визита.
+        var sceneId: String? = nil
     }
 
     var petName: String
@@ -63,6 +66,9 @@ extension PetActivityAttributes.ContentState {
     func species(_ attributes: PetActivityAttributes) -> PetSpecies { species ?? attributes.species }
 
     var outfit: Outfit { Outfit(head: outfitHead, neck: outfitNeck) }
+
+    /// Сцена-фон острова и экрана блокировки.
+    var scene: SceneArt { SceneLibrary.scene(id: sceneId) }
 
     func caption(petName: String, partnerName: String) -> String? {
         if isLeaving { return "\(petName) идёт в гости: \(partnerName)" }
@@ -118,12 +124,13 @@ extension PetActivityAttributes.ContentState {
         outfitHead = pet.outfit?.head
         outfitNeck = pet.outfit?.neck
         species = pet.species
+        sceneId = pair.sceneId
     }
 
     private enum CodingKeys: String, CodingKey {
         case mood, satiety, love, visitStartedAtUnix, visitEndsAtUnix, isNight, lastAction, lastActionByPartner, missYouCount
         case isLeaving, spot, previousSpot, facingLeft
-        case emotion, emotionCount, emotionFromPartner, outfitHead, outfitNeck, species
+        case emotion, emotionCount, emotionFromPartner, outfitHead, outfitNeck, species, sceneId
     }
 
     init(from decoder: Decoder) throws {
@@ -150,6 +157,7 @@ extension PetActivityAttributes.ContentState {
         outfitHead = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitHead)
         outfitNeck = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitNeck)
         species = try? c.decodeIfPresent(PetSpecies.self, forKey: .species)
+        sceneId = try? c.decodeIfPresent(String.self, forKey: .sceneId)
     }
 
     func encode(to encoder: Encoder) throws {
@@ -173,6 +181,7 @@ extension PetActivityAttributes.ContentState {
         try c.encodeIfPresent(outfitHead, forKey: .outfitHead)
         try c.encodeIfPresent(outfitNeck, forKey: .outfitNeck)
         try c.encodeIfPresent(species, forKey: .species)
+        try c.encodeIfPresent(sceneId, forKey: .sceneId)
     }
 }
 

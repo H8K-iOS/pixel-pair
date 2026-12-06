@@ -166,6 +166,9 @@ final class HomeViewModel: ObservableObject {
     var lookChangeNote: String? {
         guard let change = state.lastLookChange, change.by == .partner,
               Date.now.timeIntervalSince(change.at) < 24 * 3600 else { return nil }
+        if let sceneId = change.scene {
+            return "\(partnerName) выбирает место: \(SceneLibrary.scene(id: sceneId).title.lowercased())"
+        }
         if let species = change.species {
             return "\(partnerName) меняет облик: теперь \(species.info?.titleLower ?? species.title)"
         }
@@ -226,7 +229,8 @@ final class HomeViewModel: ObservableObject {
     var streakRecentDays: [StreakRecord] {
         PetEngine.recentDays(streak, now: .now, sleepEndMinutes: state.sleepSchedule.endMinutes)
     }
-    var nextStreakMilestone: Int? { PetEngine.nextMilestone(streak) }
+    /// Следующая веха подарка: вещь на выбор или новая сцена.
+    var nextStreakMilestone: Int? { PetEngine.nextRewardMilestone(streak) }
     /// «ещё 2 дня до подарка».
     var daysToNextMilestone: Int? { nextStreakMilestone.map { $0 - streak.best } }
     /// Есть вехи, за которые можно выбрать подарок.

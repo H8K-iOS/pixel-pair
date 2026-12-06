@@ -158,6 +158,24 @@ describe("события и визиты", () => {
     expect((await pair()).pet.outfit).toBeNull();
   });
 
+  it("сцена: стартовая по умолчанию, открытая ниточкой — можно, закрытая — нет", async () => {
+    expect((await pair()).sceneId).toBe("room");
+    await addEvent("garden", { type: "setScene", sceneId: "garden", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "garden", minutes(1))).toBe("rejected");
+
+    await db.collection("pairs").doc(pairId).update({ "streak.best": 10, "streak.count": 10 });
+    await addEvent("garden2", { type: "setScene", sceneId: "garden", byUid: "anya", clientAt: Timestamp.fromDate(minutes(2)) });
+    expect(await processEvent(db, pairId, "garden2", minutes(2))).toBe("applied");
+    const p = await pair();
+    expect(p.sceneId).toBe("garden");
+    expect(p.lastLookChange).toMatchObject({ byUid: "anya", scene: "garden" });
+
+    await addEvent("beach", { type: "setScene", sceneId: "beach", byUid: "max", clientAt: Timestamp.fromDate(minutes(3)) });
+    expect(await processEvent(db, pairId, "beach", minutes(3))).toBe("rejected"); // нужно 21 день
+    await addEvent("moon", { type: "setScene", sceneId: "moon", byUid: "max", clientAt: Timestamp.fromDate(minutes(4)) });
+    expect(await processEvent(db, pairId, "moon", minutes(4))).toBe("rejected");
+  });
+
   it("смена вида сохраняет имя, одежду и ниточку", async () => {
     await addEvent("wear", { type: "setOutfit", neck: "scarf", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
     await processEvent(db, pairId, "wear", minutes(1));

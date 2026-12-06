@@ -127,7 +127,9 @@ export interface PairDoc {
   wardrobe?: { unlocked: string[] };
   /** Стрик пары (D15). У старых пар поля нет: создаётся при первом жесте. */
   streak?: StreakDoc;
-  lastLookChange?: { byUid: string; at: Timestamp; species?: string; added?: string } | null;
+  lastLookChange?: { byUid: string; at: Timestamp; species?: string; added?: string; scene?: string } | null;
+  /** Сцена пары. У старых пар поля нет: «room». */
+  sceneId?: string;
 }
 
 export interface InviteDoc {
@@ -141,7 +143,8 @@ export interface InviteDoc {
 }
 
 export interface EventDoc {
-  type: "action" | "sendPet" | "setSleepSchedule" | "sendEmotion" | "setOutfit" | "setSpecies" | "claimReward";
+  type: "action" | "sendPet" | "setSleepSchedule" | "sendEmotion" | "setOutfit" | "setSpecies" | "setScene" | "claimReward";
+  sceneId?: string;
   species?: string;
   emotion?: string;
   head?: string;

@@ -11,6 +11,7 @@ final class StreakVectorTests: XCTestCase {
                 let maxFreezes: Int
                 let startFreezes: Int
                 let missPolicy: String
+                let sceneMilestones: [Int]
                 let historyDays: Int
             }
             let streak: Streak
@@ -94,6 +95,7 @@ final class StreakVectorTests: XCTestCase {
         XCTAssertEqual(c.maxFreezes, rules.maxFreezes)
         XCTAssertEqual(c.startFreezes, rules.startFreezes)
         XCTAssertEqual(c.historyDays, rules.historyDays)
+        XCTAssertEqual(c.sceneMilestones, rules.sceneMilestones)
         XCTAssertEqual(c.missPolicy, "quarter")
         XCTAssertEqual(rules.missPolicy, .quarter)
         XCTAssertEqual([30, 22, 16, 12, 9, 3, 2, 1].map(rules.afterMiss), [22, 16, 12, 9, 6, 2, 1, 0])

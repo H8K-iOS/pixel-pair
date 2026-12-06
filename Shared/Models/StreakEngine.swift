@@ -151,9 +151,14 @@ extension PetEngine {
         }
     }
 
-    /// Следующая веха (для «ещё 2 дня до подарка»).
+    /// Следующая веха вещи (подарок на выбор).
     static func nextMilestone(_ streak: StreakState, rules: StreakRules = .current) -> Int? {
         rules.milestones.first { $0 > streak.best }
+    }
+
+    /// Следующая веха любого подарка: вещи или сцены (для «ещё 2 дня до подарка»).
+    static func nextRewardMilestone(_ streak: StreakState, rules: StreakRules = .current) -> Int? {
+        (rules.milestones + rules.sceneMilestones).filter { $0 > streak.best }.min()
     }
 
     /// Забрать подарок. Кто первый, тот и выбирает: второй запрос за ту же веху отклоняется.

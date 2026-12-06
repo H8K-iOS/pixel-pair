@@ -86,4 +86,15 @@ final class MockBackendTests: XCTestCase {
         backend.unlockAllAccessories()
         XCTAssertEqual(backend.server?.wardrobe.unlocked.count, AccessoryCatalog.all.count)
     }
+
+    func testSceneDebug() async throws {
+        _ = try await backend.joinPair(code: "K7M2QX", myName: "Макс")
+        backend.partnerChangesScene()
+        XCTAssertEqual(backend.server?.sceneId, "room", "других сцен ещё нет")
+        backend.addStreakDays(10)
+        XCTAssertEqual(backend.server?.streak.best, 10)
+        backend.partnerChangesScene()
+        XCTAssertEqual(backend.server?.sceneId, "garden")
+        XCTAssertEqual(backend.server?.lastLookChange?.by, .partner)
+    }
 }
