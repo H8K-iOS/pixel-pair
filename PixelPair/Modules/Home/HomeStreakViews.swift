@@ -32,6 +32,10 @@ struct ThreadChip: View {
 
 /// Вешалка в углу комнаты: вход в гардероб (D18).
 struct HangerButton: View {
+    /// Есть неполученный подарок за веху: красная точка.
+    var hasGift: Bool = false
+    /// Ночная комната тёмная: вешалка светлая.
+    var onDark: Bool = false
     let action: () -> Void
 
     private static let sprite = PixelSprite(rows: [
@@ -48,13 +52,18 @@ struct HangerButton: View {
 
     var body: some View {
         Button(action: action) {
-            PixelSpriteView(sprite: Self.sprite, palette: SpritePalette(colors: [.outline: Palette.ink]))
+            PixelSpriteView(sprite: Self.sprite, palette: SpritePalette(colors: [.outline: onDark ? Color.white.opacity(0.8) : Palette.ink]))
                 .frame(width: 24, height: 16)
+                .overlay(alignment: .topTrailing) {
+                    if hasGift {
+                        Circle().fill(Palette.heart).frame(width: 8, height: 8).offset(x: 4, y: -4)
+                    }
+                }
                 .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Гардероб")
+        .accessibilityLabel(hasGift ? "Гардероб, есть подарок" : "Гардероб")
     }
 }
 

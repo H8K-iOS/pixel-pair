@@ -97,7 +97,9 @@ struct HomeView: View {
                         }
                     }
                     .overlay(alignment: .topTrailing) {
-                        HangerButton(action: viewModel.openWardrobe)
+                        HangerButton(hasGift: viewModel.hasPendingRewards,
+                                     onDark: viewModel.isNight(now: now) && viewModel.isPetWithMe,
+                                     action: viewModel.openWardrobe)
                             .padding(Space.xs)
                     }
                 if viewModel.isWaitingForPartner {
@@ -161,18 +163,6 @@ struct HomeView: View {
                     .contentTransition(.numericText(countsDown: true))
             }
             Spacer()
-            Button(action: viewModel.openWardrobe) {
-                Image(systemName: "hanger")
-                    .font(.title3)
-                    .frame(width: 44, height: 44)
-                    .overlay(alignment: .topTrailing) {
-                        // Есть неполученный подарок за веху ниточки.
-                        if viewModel.hasPendingRewards {
-                            Circle().fill(Palette.heart).frame(width: 9, height: 9).offset(x: -6, y: 8)
-                        }
-                    }
-            }
-            .accessibilityLabel(viewModel.hasPendingRewards ? "Гардероб, есть подарок" : "Гардероб")
             Button(action: viewModel.openSettings) {
                 Image(systemName: "gearshape.fill")
                     .font(.title3)
