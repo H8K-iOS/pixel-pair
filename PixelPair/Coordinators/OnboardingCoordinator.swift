@@ -45,11 +45,22 @@ final class OnboardingCoordinator: Coordinator {
 
     private func showInvite(species: PetSpecies, petName: String) {
         let viewModel = InvitePartnerViewModel(service: container.pairingService, species: species, petName: petName)
-        viewModel.onCreated = { [weak self] state in self?.container.petSync.activate(with: state) }
+        viewModel.onCreated = { [weak self, weak viewModel] state in
+            guard let self, let viewModel else { return }
+            self.container.petSync.activate(with: state)
+            self.showInviteCode(viewModel: viewModel)
+        }
         viewModel.onFinish = { [weak self] in
             self?.showPermissions(petName: petName, species: species, partnerName: "")
         }
         let controller = HostingController(rootView: InvitePartnerView(viewModel: viewModel))
+        navigationController.pushViewController(controller, animated: true)
+    }
+
+    /// Код пары отдельным экраном. Клавиатуру закрываем до перехода, назад не пускаем: пара уже есть.
+    private func showInviteCode(viewModel: InvitePartnerViewModel) {
+        navigationController.view.endEditing(true)
+        let controller = HostingController(rootView: InviteCodeView(viewModel: viewModel), hidesBackButton: true)
         navigationController.pushViewController(controller, animated: true)
     }
 

@@ -23,11 +23,12 @@ final class HostingController<Content: View>: UIHostingController<Content> {
     private let hidesNavigationBar: Bool
     private let keyboardDismisser = KeyboardDismisser()
 
-    init(rootView: Content, title: String? = nil, hidesNavigationBar: Bool = false) {
+    init(rootView: Content, title: String? = nil, hidesNavigationBar: Bool = false, hidesBackButton: Bool = false) {
         self.hidesNavigationBar = hidesNavigationBar
         super.init(rootView: rootView)
         self.title = title
         navigationItem.largeTitleDisplayMode = .never
+        navigationItem.hidesBackButton = hidesBackButton
     }
 
     required init?(coder aDecoder: NSCoder) {

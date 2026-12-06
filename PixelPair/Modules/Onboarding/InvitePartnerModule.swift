@@ -73,20 +73,16 @@ final class InvitePartnerViewModel: ObservableObject {
     }
 }
 
-/// Экраны А3 «Как тебя зовут?» и А4 «Позови партнёра» (лукбук). Один экран с двумя состояниями:
-/// пока пары нет — имя, после создания — код и приглашение.
+/// Экран А3 «Как тебя зовут?». После создания пары координатор открывает отдельный
+/// экран А4 с кодом (`InviteCodeView`). Раньше оба состояния были одним экраном с подменой
+/// содержимого при открытой клавиатуре, и переход дёргался.
 struct InvitePartnerView: View {
     @ObservedObject var viewModel: InvitePartnerViewModel
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Space.l) {
-                if let code = viewModel.code {
-                    invite(code: code)
-                } else {
-                    nameStep
-                }
-
+                nameStep
                 if case .failed(let message) = viewModel.state {
                     Text(message)
                         .font(Typo.caption)
@@ -94,32 +90,20 @@ struct InvitePartnerView: View {
                 }
             }
             .padding(Space.l)
-            .animation(.snappy, value: viewModel.code)
         }
         .scrollDismissesKeyboard(.interactively)
         .safeAreaInset(edge: .bottom) {
-            VStack(spacing: Space.s) {
-                if viewModel.code != nil {
-                    ShareLink(item: viewModel.shareText) {
-                        Text("Отправить приглашение")
-                    }
-                    .buttonStyle(PixelButtonStyle())
-                    Button("Дальше") { viewModel.finishTapped() }
-                        .buttonStyle(PixelButtonStyle(kind: .secondary))
+            Button {
+                viewModel.createTapped()
+            } label: {
+                if viewModel.state == .loading {
+                    ProgressView().tint(.white)
                 } else {
-                    Button {
-                        viewModel.createTapped()
-                    } label: {
-                        if viewModel.state == .loading {
-                            ProgressView().tint(.white)
-                        } else {
-                            Text("Дальше")
-                        }
-                    }
-                    .buttonStyle(PixelButtonStyle())
-                    .disabled(!viewModel.canCreate)
+                    Text("Дальше")
                 }
             }
+            .buttonStyle(PixelButtonStyle())
+            .disabled(!viewModel.canCreate)
             .padding(Space.l)
             .background(Palette.paper)
         }
@@ -144,6 +128,36 @@ struct InvitePartnerView: View {
                 .onSubmit { if viewModel.canCreate { viewModel.createTapped() } }
                 .ppCard()
         }
+    }
+}
+
+/// Экран А4 «Позови партнёра»: код пары и приглашение. Отдельный экран, назад не вернуться:
+/// пара уже создана.
+struct InviteCodeView: View {
+    @ObservedObject var viewModel: InvitePartnerViewModel
+
+    var body: some View {
+        ScrollView {
+            if let code = viewModel.code {
+                invite(code: code)
+                    .padding(Space.l)
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            VStack(spacing: Space.s) {
+                ShareLink(item: viewModel.shareText) {
+                    Text("Отправить приглашение")
+                }
+                .buttonStyle(PixelButtonStyle())
+                Button("Дальше") { viewModel.finishTapped() }
+                    .buttonStyle(PixelButtonStyle(kind: .secondary))
+            }
+            .padding(Space.l)
+            .background(Palette.paper)
+        }
+        .font(Typo.body)
+        .foregroundStyle(Palette.ink)
+        .background(Palette.paper.ignoresSafeArea())
     }
 
     private func invite(code: String) -> some View {
