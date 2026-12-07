@@ -108,7 +108,7 @@ struct HomeView: View {
                         HangerButton(hasGift: viewModel.hasPendingRewards,
                                      onDark: viewModel.isNight(now: now),
                                      action: viewModel.openWardrobe)
-                            .padding(Space.xs)
+                            .padding(.trailing, Space.s)
                     }
                 if viewModel.isWaitingForPartner {
                     waitingCard
