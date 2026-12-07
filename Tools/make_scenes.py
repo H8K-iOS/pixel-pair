@@ -8,6 +8,10 @@
 
 Запуск:  python3 Tools/make_scenes.py
 
+Три варианта на сцену: day (светлая тема), dark (тёмная тема днём: приглушённый вечерний свет,
+без звёзд) и night (ночь по расписанию сна пары, общая для обеих тем). Остров и экран блокировки
+всегда тёмные и берут dark днём.
+
 Сцена — статичная картинка, без таймеров: небо полосами, горизонт и земля построчно,
 реквизит (окно, солнце, пальма…) маленькими сетками. Размер в пикселях сцены зависит
 от поверхности (остров, экран блокировки, виджет, комната), поэтому реквизит ставится по долям
@@ -77,6 +81,17 @@ SCENES = [
                 {"g": "plant", "x": 0.88, "at": "ground", "detail": 0},
             ],
         },
+        "dark": {
+            "sky": ["#3A3046", "#41364F"], "horizon": ["#4A3D57", "#524462"],
+            "ground": ["#5A4A63", "#52435B", "#493B52"], "stars": 0,
+            "pal": {"k": "#7A6FA8", "f": "#6E5A7E", "p": "#8A5442", "g": "#4E8058", "G": "#3A6646"},
+            "props": [
+                {"g": "window", "x": 0.2, "at": "sky", "y": 1, "detail": 0},
+                {"g": "picture", "x": 0.55, "at": "sky", "y": 2, "detail": 1},
+                {"g": "lamp", "x": 0.62, "at": "ground", "detail": 1},
+                {"g": "plant", "x": 0.88, "at": "ground", "detail": 0},
+            ],
+        },
         "night": {
             "sky": ["#2D2843", "#332D4C"], "horizon": ["#3A3352", "#41395B"],
             "ground": ["#4A3F5E", "#43395A", "#3B3250"], "stars": 0,
@@ -95,6 +110,18 @@ SCENES = [
             "ground": ["#8ED07A", "#79BD66", "#6AA85A"], "stars": 0,
             "props": [
                 {"g": "sun", "x": 0.85, "at": "sky", "y": 1, "detail": 0},
+                {"g": "cloud", "x": 0.35, "at": "sky", "y": 1, "detail": 1},
+                {"g": "bush", "x": 0.1, "at": "ground", "detail": 0},
+                {"g": "flower", "x": 0.7, "at": "ground", "detail": 1},
+                {"g": "flowerY", "x": 0.78, "at": "ground", "detail": 1},
+            ],
+        },
+        "dark": {
+            "sky": ["#4B4E7A", "#6C5F88"], "horizon": ["#3F6B52"],
+            "ground": ["#4E7F58", "#447350", "#3B6646"], "stars": 0,
+            "pal": {"y": "#FFB86B", "w": "#C9C2E0", "g": "#3F6B52", "G": "#2F5440", "r": "#C25A78"},
+            "props": [
+                {"g": "sun", "x": 0.85, "at": "sky", "y": 2, "detail": 0},
                 {"g": "cloud", "x": 0.35, "at": "sky", "y": 1, "detail": 1},
                 {"g": "bush", "x": 0.1, "at": "ground", "detail": 0},
                 {"g": "flower", "x": 0.7, "at": "ground", "detail": 1},
@@ -125,6 +152,16 @@ SCENES = [
                 {"g": "palm", "x": 0.1, "at": "ground", "detail": 0},
             ],
         },
+        "dark": {
+            "sky": ["#3E4A7A", "#7A5E8A"], "horizon": ["#2F5C86", "#3A6C96", "#6C8FB4"],
+            "ground": ["#9C8664", "#8F7A59", "#826E4F"], "stars": 0,
+            "pal": {"y": "#FFB86B", "w": "#C9C2E0", "g": "#3A6650", "t": "#5E4636"},
+            "props": [
+                {"g": "sun", "x": 0.82, "at": "sky", "y": 2, "detail": 0},
+                {"g": "cloud", "x": 0.45, "at": "sky", "y": 1, "detail": 1},
+                {"g": "palm", "x": 0.1, "at": "ground", "detail": 0},
+            ],
+        },
         "night": {
             "sky": ["#121833", "#1B2447"], "horizon": ["#1E3A5F", "#24476F", "#3D5E86"],
             "ground": ["#6B5E4A", "#615440", "#574B39"], "stars": 0.01,
@@ -140,6 +177,18 @@ SCENES = [
         "day": {
             "sky": ["#BFE3FF", "#E3F3FF"], "horizon": [],
             "ground": ["#C46B52", "#B35F4A", "#9E5240"], "stars": 0,
+            "props": [
+                {"g": "cloud", "x": 0.55, "at": "sky", "y": 1, "detail": 1},
+                {"g": "house1", "x": 0.12, "at": "ground", "detail": 0},
+                {"g": "house3", "x": 0.26, "at": "ground", "detail": 1},
+                {"g": "house2", "x": 0.74, "at": "ground", "detail": 1},
+                {"g": "house1", "x": 0.9, "at": "ground", "detail": 0},
+            ],
+        },
+        "dark": {
+            "sky": ["#353B6B", "#5A4C7E"], "horizon": [],
+            "ground": ["#7A4A47", "#6C4140", "#5E3838"], "stars": 0,
+            "pal": {"c": "#3E4672", "l": "#FFD34D", "a": "#4E5684", "w": "#B9B2D6"},
             "props": [
                 {"g": "cloud", "x": 0.55, "at": "sky", "y": 1, "detail": 1},
                 {"g": "house1", "x": 0.12, "at": "ground", "detail": 0},
@@ -212,6 +261,7 @@ def write_swift():
         lines.append(f"        SceneArt(id: {swift_str(s['id'])}, title: {swift_str(s['title'])}, index: {i},")
         lines.append(f"                 access: {access}, keyline: {color(s['keyline'])},")
         lines.append(f"                 day: {swift_variant(s['day'])},")
+        lines.append(f"                 dark: {swift_variant(s['dark'])},")
         lines.append(f"                 night: {swift_variant(s['night'])}),")
     lines += ["    ]", "}", ""]
     path = os.path.join(ROOT, "Shared", "Sprites", "SceneLibrary+Data.swift")
