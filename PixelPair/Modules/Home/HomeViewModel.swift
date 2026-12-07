@@ -408,7 +408,7 @@ final class HomeViewModel: ObservableObject {
     }
 
     /// «примерно через 2 ч», «примерно через 40 мин».
-    static func waitText(_ interval: TimeInterval) -> String {
+    nonisolated static func waitText(_ interval: TimeInterval) -> String {
         let minutes = Int((interval / 60).rounded(.up))
         if minutes >= 60 {
             let hours = Int((Double(minutes) / 60).rounded())
