@@ -5,6 +5,7 @@ import {
   applyAction,
   DEFAULT_SCENE,
   DEFAULT_SLEEP,
+  isFull,
   isSceneUnlocked,
   isValidSchedule,
   newStreak,
@@ -118,6 +119,8 @@ export async function processEvent(
     switch (event.type) {
       case "action":
         if (!event.action || !ACTIONS.includes(event.action)) return reject();
+        // Сытого питомца не кормят (лимит кормления): ничего не меняется, жест не засчитан.
+        if (event.action === "feed" && isFull(pet, at)) return reject();
         pet = applyAction(pet, event.action, event.byUid, at, eventId);
         gesture();
         break;

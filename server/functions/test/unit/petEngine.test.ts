@@ -6,6 +6,10 @@ import {
   applyAction,
   autoVisitId,
   DEFAULT_SLEEP,
+  FULL_SATIETY,
+  isFull,
+  SATIETY_LOSS_PER_HOUR,
+  timeUntilCanFeed,
   isSceneUnlocked,
   SCENES,
   nextMilestone,
@@ -143,6 +147,20 @@ describe("ниточка по общим векторам", () => {
       expect(pendingMilestones(streak, isUnlocked)).toEqual(v.pending);
       expect(nextMilestone(streak)).toBe(v.next);
       for (const [m, options] of Object.entries(v.options)) expect(rewardOptions(Number(m), isUnlocked)).toEqual(options);
+    });
+  }
+});
+
+describe("лимит кормления по общим векторам", () => {
+  it("константы совпадают с iOS", () => {
+    expect(vectors.constants.fullSatiety).toBe(FULL_SATIETY);
+    expect(vectors.constants.satietyLossPerHour).toBe(SATIETY_LOSS_PER_HOUR);
+  });
+  for (const v of vectors.feeding) {
+    it(v.name, () => {
+      const subject = pet({ satiety: v.satiety, updatedAt: new Date(v.updatedAt) });
+      expect(isFull(subject, new Date(v.now))).toBe(v.full);
+      expect(Math.round(timeUntilCanFeed(subject, new Date(v.now)) / 1000)).toBe(v.waitSeconds);
     });
   }
 });
