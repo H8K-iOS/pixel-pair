@@ -20,6 +20,13 @@ struct HomeView: View {
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
         .onAppear { viewModel.refresh() }
+        .alert("Животик полный",
+               isPresented: Binding(get: { viewModel.overfedNote != nil },
+                                    set: { if !$0 { viewModel.overfedNote = nil } })) {
+            Button("Понятно", role: .cancel) {}
+        } message: {
+            Text(viewModel.overfedNote ?? "")
+        }
         .alert("Dynamic Island",
                isPresented: Binding(get: { viewModel.islandError != nil },
                                     set: { if !$0 { viewModel.islandError = nil } })) {
