@@ -137,8 +137,8 @@ struct PetWidgetView: View {
                     .monospacedDigit()
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)
-            case .away(let partnerName, let endsAt):
-                Text("\(pet.name) в гостях: \(partnerName)")
+            case .away(_, let endsAt):
+                Text("\(pet.name) в гостях")
                     .font(Typo.display(15))
                     .lineLimit(2)
                     .minimumScaleFactor(0.85)
@@ -209,7 +209,7 @@ struct PetWidgetView: View {
     private var placeTitle: String {
         switch place {
         case .withMe: return "у тебя"
-        case .away(let partnerName, _): return "в гостях: \(partnerName)"
+        case .away: return "в гостях"
         case .waiting: return "ждёт партнёра"
         case nil: return ""
         }
@@ -310,9 +310,9 @@ struct PetWidgetView: View {
                 switch place {
                 case .withMe(let endsAt):
                     Text("\(pet.name) у тебя").font(Typo.bodyBold)
-                    (Text("ещё ") + VisitUI.timer(until: endsAt)).font(Typo.small).monospacedDigit()
-                case .away(let partnerName, let endsAt):
-                    Text("\(pet.name) в гостях: \(partnerName)").font(Typo.bodyBold)
+                    Text("до \(VisitUI.clock(endsAt))").font(Typo.small).monospacedDigit()
+                case .away(_, let endsAt):
+                    Text("\(pet.name) в гостях").font(Typo.bodyBold)
                     Text("вернётся в \(VisitUI.clock(endsAt))").font(Typo.small)
                 case .waiting:
                     Text(pet.name).font(Typo.bodyBold)
