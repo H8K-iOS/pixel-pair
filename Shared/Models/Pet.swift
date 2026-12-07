@@ -35,7 +35,7 @@ enum PetAction: String, Codable, CaseIterable, Hashable, Sendable {
         switch self {
         case .feed: return "Ням!"
         case .pet: return "Мрр!"
-        case .missYou: return "Отправлено"
+        case .missYou: return "Скучаю"
         }
     }
 
