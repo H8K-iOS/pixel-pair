@@ -37,6 +37,10 @@ struct PetActivityAttributes: ActivityAttributes {
         var emotionCount: Int = 0
         /// Эмоцию прислал партнёр (для подписи «Аня любит тебя»).
         var emotionFromPartner: Bool = false
+        /// Эмоция, которую я только что отправил (новее последнего действия): подпись
+        /// «"Люблю" отправлено: Макс», а не «Скучаю».
+        var sentEmotion: PetEmotion? = nil
+        var sentEmotionCount: Int = 0
         /// Одежда (D14): слой поверх питомца.
         var outfitHead: AccessoryID? = nil
         var outfitNeck: AccessoryID? = nil
@@ -74,6 +78,10 @@ extension PetActivityAttributes.ContentState {
         if isLeaving { return "\(petName) идёт в гости: \(partnerName)" }
         if emotionFromPartner, let info = emotion?.info {
             return info.caption(partnerName: partnerName, count: emotionCount)
+        }
+        if let info = sentEmotion?.info {
+            let times = sentEmotionCount > 1 ? " ×\(sentEmotionCount)" : ""
+            return "«\(info.title)» отправлено: \(partnerName)\(times)"
         }
         guard let lastAction else { return nil }
         let event = PetEvent(action: lastAction, by: lastActionByPartner ? .partner : .me,
@@ -121,6 +129,11 @@ extension PetActivityAttributes.ContentState {
         emotion = shown?.emotion
         emotionCount = shown?.count ?? 0
         emotionFromPartner = shown.map { $0.by == .partner && $0.emotion.info?.source == .partner } ?? false
+        if let mine = pet.activeEmotion, mine.by == .me, mine.isActive(at: now),
+           mine.emotion.info?.source == .partner, recent.map({ mine.at >= $0.at }) ?? true {
+            sentEmotion = mine.emotion
+            sentEmotionCount = mine.count
+        }
         outfitHead = pet.outfit?.head
         outfitNeck = pet.outfit?.neck
         species = pet.species
@@ -130,7 +143,7 @@ extension PetActivityAttributes.ContentState {
     private enum CodingKeys: String, CodingKey {
         case mood, satiety, love, visitStartedAtUnix, visitEndsAtUnix, isNight, lastAction, lastActionByPartner, missYouCount
         case isLeaving, spot, previousSpot, facingLeft
-        case emotion, emotionCount, emotionFromPartner, outfitHead, outfitNeck, species, sceneId
+        case emotion, emotionCount, emotionFromPartner, sentEmotion, sentEmotionCount, outfitHead, outfitNeck, species, sceneId
     }
 
     init(from decoder: Decoder) throws {
@@ -154,6 +167,8 @@ extension PetActivityAttributes.ContentState {
         emotion = try? c.decodeIfPresent(PetEmotion.self, forKey: .emotion)
         emotionCount = (try? c.decodeIfPresent(Int.self, forKey: .emotionCount)) ?? 0
         emotionFromPartner = (try? c.decodeIfPresent(Bool.self, forKey: .emotionFromPartner)) ?? false
+        sentEmotion = try? c.decodeIfPresent(PetEmotion.self, forKey: .sentEmotion)
+        sentEmotionCount = (try? c.decodeIfPresent(Int.self, forKey: .sentEmotionCount)) ?? 0
         outfitHead = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitHead)
         outfitNeck = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitNeck)
         species = try? c.decodeIfPresent(PetSpecies.self, forKey: .species)
@@ -178,6 +193,8 @@ extension PetActivityAttributes.ContentState {
         try c.encodeIfPresent(emotion, forKey: .emotion)
         try c.encode(emotionCount, forKey: .emotionCount)
         try c.encode(emotionFromPartner, forKey: .emotionFromPartner)
+        try c.encodeIfPresent(sentEmotion, forKey: .sentEmotion)
+        try c.encode(sentEmotionCount, forKey: .sentEmotionCount)
         try c.encodeIfPresent(outfitHead, forKey: .outfitHead)
         try c.encodeIfPresent(outfitNeck, forKey: .outfitNeck)
         try c.encodeIfPresent(species, forKey: .species)
