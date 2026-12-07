@@ -197,8 +197,7 @@ struct SettingsView: View {
                 ForEach(viewModel.sendableEmotions) { info in
                     Button { viewModel.toggleFavorite(info.emotion) } label: {
                         HStack(spacing: Space.s) {
-                            PetSpriteView(species: viewModel.pet.species, mood: .happy, emotion: info.emotion)
-                                .frame(width: 32, height: 32)
+                            EmotionIcon(emotion: info.emotion, size: 32)
                             Text(info.title)
                             Spacer()
                             if let place = viewModel.favoritePlace(info.emotion) {

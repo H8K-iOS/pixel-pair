@@ -528,6 +528,17 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
 .sc-ward button.locked { color: var(--muted); }
 .sc-ward .sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: 8px; overflow: hidden; }
 .sc-ward .sc-cv { width: 100%; height: 56px; }
+
+/* ===== Значки эмоций (EmotionIcon.swift) ===== */
+.emo-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+.emo-ic canvas, .widget .emo-ic canvas { width: 50% !important; height: 50% !important; flex: none; margin: 0; image-rendering: pixelated; }
+.emo-ic.miss { background: rgba(255,79,109,.14); color: var(--heart); font-size: 14px; font-weight: 700; }
+.emo-btn { border: 0; padding: 0; background: none; cursor: pointer; display: inline-grid; }
+.emo-btn .emo-ic { width: 32px; height: 32px; }
+.emo-btn.sm .emo-ic { width: 30px; height: 30px; }
+.emo-legend { display: flex; flex-wrap: wrap; gap: 14px; }
+.emo-legend figure { margin: 0; display: grid; justify-items: center; gap: 4px; font-size: 13px; }
+.emo-legend .emo-ic { width: 44px; height: 44px; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -805,7 +816,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div style="display:flex;justify-content:space-between;align-items:flex-start">
             <div>
               <h3>Мурка</h3>
-              <p style="font-size:14px">у тебя ещё <b class="visit-left" data-left="8040">2:14</b></p>
+              <p style="font-size:14px">гостит у тебя до 17:00</p>
             </div>
             <span class="gear" aria-hidden="true">⚙</span>
           </div>
@@ -887,7 +898,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       </div>
     </div>
     <ul class="notes">
-      <li><b>У меня.</b> Таймер «у тебя ещё 2:14» под именем и полоска визита. Главная кнопка экрана (коралловая) — «Отправить в гости: Макс». «Скучаю» здесь вторичная, потому что Мурка уже у тебя.</li>
+      <li><b>У меня.</b> Подпись «гостит у тебя до 17:00» под именем, без обратного отсчёта и полоска визита. Главная кнопка экрана (коралловая) — «Отправить в гости: Макс». «Скучаю» здесь вторичная, потому что Мурка уже у тебя.</li>
       <li><b>У партнёра.</b> Комната пустая, на полу следы к двери, в углу открытка «Мурка в гостях: Макс». Главная кнопка — «Скучаю». «Покормить» и «Погладить» неактивны, причина подписана под ними (D4: это бонус).</li>
       <li><b>Передача.</b> Уход: кот идёт к двери справа и исчезает, затем карточка «Мурка идёт в гости: Макс». Приход: кот входит слева. В приложении это плавная анимация 1,6 с. В острове — переход <code>.push</code>, потому что система не двигает рамки (урок из CLAUDE.md).</li>
     </ul>
@@ -915,7 +926,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div class="island island-expanded visit">
             <div>
               <div class="name">Мурка</div>
-              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+              <div class="mood">гостит у тебя до 17:00</div>
             </div>
             <button class="pill-btn" type="button" aria-label="Отправить в гости: Макс"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground">
@@ -970,7 +981,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <div class="lock-banner">
           <canvas class="px" width="12" height="12" style="width:56px;height:56px" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
           <div class="text">
-            <div><b>Мурка</b> <span style="opacity:.6">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></span></div>
+            <div><b>Мурка</b> <span style="opacity:.6">гостит у тебя до 17:00</span></div>
             <span>Макс скучает по тебе</span>
             <div class="visit-bar dark"><i style="width:44%"></i></div>
           </div>
@@ -997,7 +1008,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div class="widget small">
             <canvas class="px" width="12" height="12" data-sp="cat" data-mood="idle" data-fps="1"></canvas>
             <b>Мурка</b>
-            <span class="w-sub">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></span>
+            <span class="w-sub">гостит у тебя до 17:00</span>
           </div>
           <div class="widget small away">
             <div class="w-away"><svg class="paw"><use href="#i-paw"/></svg><svg class="paw" style="margin-top:10px"><use href="#i-paw"/></svg></div>
@@ -1051,7 +1062,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div class="island island-expanded visit">
             <div>
               <div class="name">Мурка</div>
-              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+              <div class="mood">гостит у тебя до 17:00</div>
             </div>
             <button class="pill-btn" type="button" aria-label="Отправить в гости: Макс"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="sad" data-fps="1"></canvas></div>
@@ -1080,7 +1091,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div class="island island-expanded visit night">
             <div>
               <div class="name">Мурка спит</div>
-              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+              <div class="mood">гостит у тебя до 17:00</div>
             </div>
             <button class="pill-btn" type="button" aria-label="Отправить в гости: Макс"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="sleeping" data-fps="1"></canvas></div>
@@ -1325,7 +1336,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div style="display:flex;justify-content:space-between;align-items:flex-start">
             <div>
               <h3>Мурка</h3>
-              <p style="font-size:14px">у тебя ещё <b class="visit-left" data-left="8040">2:14</b></p>
+              <p style="font-size:14px">гостит у тебя до 17:00</p>
             </div>
             <span class="gear" aria-hidden="true">⚙</span>
           </div>
@@ -1374,7 +1385,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           <div class="island island-expanded visit">
             <div>
               <div class="name">Мурка</div>
-              <div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div>
+              <div class="mood">гостит у тебя до 17:00</div>
             </div>
             <button class="pill-btn" type="button" aria-label="Отправить в гости: Аня"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground"><canvas class="px" width="12" height="12" style="width:34px;height:34px;left:40%" data-sp="cat" data-mood="idle" data-fps="1"></canvas></div>
@@ -1482,6 +1493,11 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
 
     <h3 class="sub">Эмоции на всех видах</h3>
     <div class="acc-table-wrap"><table class="acc-table emo-table" id="st-emo"></table></div>
+    <h3 class="sub">Значки эмоций на кнопках</h3>
+    <div class="emo-legend" id="emo-legend"></div>
+    <ul class="notes">
+      <li><b>Кнопки эмоций — значок самой эмоции, а не мордочка питомца:</b> на 30 pt мордочки с разными лицами неразличимы. Пиксельный рисунок 8×8 в сплошном цветном круге, у каждой эмоции свой силуэт и цвет. «Скучаю» — розовое сердце на полупрозрачном круге, поэтому с «Люблю» не путается. Так в острове, на экране блокировки, в виджете, в ряду эмоций приложения и в настройках.</li>
+    </ul>
     <ul class="notes">
       <li><b>От партнёра:</b> Люблю (глаза-сердечки и сердечко над головой справа), Обнимаю (глаза-дуги, лапки скрещены на груди), Чмок (подмигивает, рот-трубочка, сердечко у рта), Ха-ха (<code>&gt; &lt;</code>, рот открыт, плечи подпрыгивают), Удачи (решительные брови, лапка вверх).</li>
       <li><b>Сам:</b> Радость встречи (обе лапки вверх, прыжок), Зевает (глаза в одну строку, рот «о», осел на пиксель), Ого (круглые глаза, рот «о», макушка на пиксель выше).</li>
@@ -1493,7 +1509,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       <div class="screen-wrap">
         <div class="device" style="gap:10px">
           <div style="display:flex;justify-content:space-between;align-items:flex-start">
-            <div><h3>Мурка</h3><p style="font-size:14px">у тебя ещё <b class="visit-left" data-left="8040">2:14</b></p></div>
+            <div><h3>Мурка</h3><p style="font-size:14px">гостит у тебя до 17:00</p></div>
             <span class="gear" aria-hidden="true">⚙</span>
           </div>
           <div class="card room">
@@ -1504,12 +1520,12 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           </div>
           <div class="visit-bar"><i style="width:44%"></i></div>
           <div class="emo-pop" role="menu" aria-label="Эмоции">
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|missing|"></canvas><i>Скучаю</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|love|"></canvas><i>Люблю</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|hug|"></canvas><i>Обнимаю</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|kiss|"></canvas><i>Чмок</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|laugh|"></canvas><i>Ха-ха</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|cheer|"></canvas><i>Удачи</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic miss" aria-hidden="true">♥</span><i>Скучаю</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="love" aria-hidden="true"></span><i>Люблю</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="hug" aria-hidden="true"></span><i>Обнимаю</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="kiss" aria-hidden="true"></span><i>Чмок</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="laugh" aria-hidden="true"></span><i>Ха-ха</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="cheer" aria-hidden="true"></span><i>Удачи</i></button>
           </div>
           <div class="home-actions split">
             <button class="btn secondary" type="button"><svg><use href="#i-feed"/></svg>Покормить</button>
@@ -1614,13 +1630,13 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <p class="label">У Макса: развёрнутый остров</p>
         <div class="view">
           <div class="island island-expanded visit">
-            <div><div class="name">Мурка</div><div class="mood">у тебя ещё <span class="visit-left" data-left="8040">2:14</span></div></div>
+            <div><div class="name">Мурка</div><div class="mood">гостит у тебя до 17:00</div></div>
             <button class="pill-btn" type="button" aria-label="Отправить в гости: Аня"><svg width="12" height="12"><use href="#i-send"/></svg>В гости</button>
             <div class="playground"><canvas class="st-px" width="12" height="12" data-st="cat|love|scarf" style="position:absolute;bottom:0;left:40%;width:34px;height:34px"></canvas></div>
             <div class="bottom-row">
               <span class="caption">Аня любит тебя</span>
               <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
-              <button class="round-btn sm fav" type="button" aria-label="Люблю"><canvas class="st-px" width="12" height="12" data-st="cat|love|" style="width:18px;height:18px"></canvas></button>
+              <button class="emo-btn sm" type="button" aria-label="Люблю"><span class="emo-ic" data-emo="love" aria-hidden="true"></span></button>
             </div>
           </div>
         </div>
@@ -1639,8 +1655,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
               <span style="font-size:14px">Аня обнимает тебя</span>
               <div style="display:flex;gap:8px">
                 <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
-                <button class="round-btn fav" type="button" aria-label="Люблю"><canvas class="st-px" width="12" height="12" data-st="cat|love|" style="width:20px;height:20px"></canvas></button>
-                <button class="round-btn fav" type="button" aria-label="Обнимаю"><canvas class="st-px" width="12" height="12" data-st="cat|hug|" style="width:20px;height:20px"></canvas></button>
+                <button class="emo-btn" type="button" aria-label="Люблю"><span class="emo-ic" data-emo="love" aria-hidden="true"></span></button>
+                <button class="emo-btn" type="button" aria-label="Обнимаю"><span class="emo-ic" data-emo="hug" aria-hidden="true"></span></button>
               </div>
             </div>
           </div>
@@ -2097,7 +2113,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     const add = (node, label) => { const s = el("div", "sc-surf"); s.append(node, el("span", "", label)); wrap.append(s); };
     // Развёрнутый остров: окошко ~294×36pt, пиксель сцены 3pt.
     const isl = el("div", "sc-island"); isl.style.setProperty("--kl", scene.keyline);
-    isl.append(el("div", "top", `<div><b>Мурка</b><small>${night ? "спит · у тебя ещё 6:40" : "у тебя ещё 2:14"}</small></div><span class="pill">В гости</span>`));
+    isl.append(el("div", "top", `<div><b>Мурка</b><small>${night ? "спит · гостит у тебя до 9:40" : "гостит у тебя до 17:00"}</small></div><span class="pill">В гости</span>`));
     const win = el("div", "win"); win.append(sceneCanvas(scene, always, 98, 12, 0), pet(sp, night, 34, "42%")); isl.append(win);
     isl.append(el("div", "bottom", `<span>${night ? "Утром Мурка расскажет, кто скучал" : "Аня любит тебя"}</span><i class="rb">♥</i>${night ? "" : '<i class="rb" style="color:#fff">☺</i>'}`));
     add(isl, "Развёрнутый остров, обводка под сцену");
@@ -2108,7 +2124,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     add(lock, "Экран блокировки");
     // Малый виджет.
     const ws = el("div", "sc-wsmall" + (mode === "dark" ? " dk" : "")); const w1 = el("div", "win"); w1.append(sceneCanvas(scene, mode, 34, 22, 0), pet(sp, night, 52, "calc(50% - 26px)"));
-    ws.append(w1, el("b", "", "Мурка"), el("small", "", night ? "спит до 7:00" : "у тебя ещё 2:14")); add(ws, "Малый виджет");
+    ws.append(w1, el("b", "", "Мурка"), el("small", "", night ? "спит до 7:00" : "гостит у тебя до 17:00")); add(ws, "Малый виджет");
     // Средний виджет.
     const wm = el("div", "sc-wmed" + (mode === "dark" ? " dk" : "")); const w2 = el("div", "win"); w2.append(sceneCanvas(scene, mode, 32, 33, 1), pet(sp, night, 72, "calc(50% - 36px)"));
     wm.append(w2, el("div", "col", `<b>Мурка</b><small>${night ? "Мурка спит до утра" : "Аня обнимает тебя"}</small><small>♥ ☺ ☺ · ниточка 12</small>`)); add(wm, "Средний виджет");
@@ -2144,5 +2160,35 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     b.append(el("span", "", i > 1 ? `🔒 За ${days(scene.access)} вместе` : scene.title));
     ward.append(b);
   });
+})();
+</script>
+<script>
+(() => {
+  // Те же сетки и цвета, что EmotionIcon.swift.
+  const EMO_ICONS = {
+    love: { bg: "#E0405E", fg: "#FFFFFF", rows: ["......c.", ".cc.cc.c", "ccccccc.", "ccccccc.", ".ccccc..", "..ccc...", "...c....", "........"], title: "Люблю" },
+    hug: { bg: "#F5A623", fg: "#FFFFFF", rows: ["c......c", "c.c..c.c", "c.cccc.c", "c..cc..c", "cc....cc", ".cccccc.", "........", "........"], title: "Обнимаю" },
+    kiss: { bg: "#B84DD6", fg: "#FFFFFF", rows: ["........", "........", ".cc..cc.", "cccccccc", "cccccccc", ".cccccc.", "..cccc..", "........"], title: "Чмок" },
+    laugh: { bg: "#FFD34D", fg: "#2B2238", rows: ["..cccc..", ".c....c.", "c.c..c.c", "c......c", "c.cccc.c", "c..cc..c", ".c....c.", "..cccc.."], title: "Ха-ха" },
+    cheer: { bg: "#22B68C", fg: "#FFFFFF", rows: ["...cc...", "...cc...", "cccccccc", ".cccccc.", "..cccc..", ".cc..cc.", "cc....cc", "........"], title: "Удачи" },
+  };
+  const fill = el => {
+    const A = EMO_ICONS[el.dataset.emo]; if (!A) return;
+    el.style.background = A.bg;
+    const c = document.createElement("canvas"); c.width = c.height = 8;
+    const x = c.getContext("2d"); x.fillStyle = A.fg;
+    A.rows.forEach((row, y) => [...row].forEach((ch, i) => { if (ch === "c") x.fillRect(i, y, 1, 1); }));
+    el.append(c);
+  };
+  const legend = document.getElementById("emo-legend");
+  const miss = document.createElement("figure");
+  miss.innerHTML = '<span class="emo-ic miss" aria-hidden="true">♥</span><figcaption>Скучаю</figcaption>';
+  legend.append(miss);
+  for (const [k, A] of Object.entries(EMO_ICONS)) {
+    const f = document.createElement("figure");
+    f.innerHTML = `<span class="emo-ic" data-emo="${k}" aria-hidden="true"></span><figcaption>${A.title}</figcaption>`;
+    legend.append(f);
+  }
+  document.querySelectorAll(".emo-ic[data-emo]").forEach(fill);
 })();
 </script>

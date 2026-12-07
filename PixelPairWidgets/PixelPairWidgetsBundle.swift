@@ -46,10 +46,8 @@ struct EmotionIntentButton: View {
 
     var body: some View {
         Button(intent: SendEmotionIntent(emotion)) {
-            PetSpriteView(species: species, mood: .happy, emotion: emotion)
-                .frame(width: size * 0.56, height: size * 0.56)
-                .frame(width: size, height: size)
-                .background(Circle().fill(tint.opacity(0.14)))
+            // Значок самой эмоции, а не мордочка питомца: на 30 pt мордочки неразличимы.
+            EmotionIcon(emotion: emotion, size: size)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(emotion.info?.title ?? "Эмоция")
