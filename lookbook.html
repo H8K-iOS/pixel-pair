@@ -528,6 +528,17 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
 .sc-ward button.locked { color: var(--muted); }
 .sc-ward .sc-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: 8px; overflow: hidden; }
 .sc-ward .sc-cv { width: 100%; height: 56px; }
+
+/* ===== Значки эмоций (EmotionIcon.swift) ===== */
+.emo-ic { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; }
+.emo-ic canvas, .widget .emo-ic canvas { width: 50% !important; height: 50% !important; flex: none; margin: 0; image-rendering: pixelated; }
+.emo-ic.miss { background: rgba(255,79,109,.14); color: var(--heart); font-size: 14px; font-weight: 700; }
+.emo-btn { border: 0; padding: 0; background: none; cursor: pointer; display: inline-grid; }
+.emo-btn .emo-ic { width: 32px; height: 32px; }
+.emo-btn.sm .emo-ic { width: 30px; height: 30px; }
+.emo-legend { display: flex; flex-wrap: wrap; gap: 14px; }
+.emo-legend figure { margin: 0; display: grid; justify-items: center; gap: 4px; font-size: 13px; }
+.emo-legend .emo-ic { width: 44px; height: 44px; }
 </style>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -1482,6 +1493,11 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
 
     <h3 class="sub">Эмоции на всех видах</h3>
     <div class="acc-table-wrap"><table class="acc-table emo-table" id="st-emo"></table></div>
+    <h3 class="sub">Значки эмоций на кнопках</h3>
+    <div class="emo-legend" id="emo-legend"></div>
+    <ul class="notes">
+      <li><b>Кнопки эмоций — значок самой эмоции, а не мордочка питомца:</b> на 30 pt мордочки с разными лицами неразличимы. Пиксельный рисунок 8×8 в сплошном цветном круге, у каждой эмоции свой силуэт и цвет. «Скучаю» — розовое сердце на полупрозрачном круге, поэтому с «Люблю» не путается. Так в острове, на экране блокировки, в виджете, в ряду эмоций приложения и в настройках.</li>
+    </ul>
     <ul class="notes">
       <li><b>От партнёра:</b> Люблю (глаза-сердечки и сердечко над головой справа), Обнимаю (глаза-дуги, лапки скрещены на груди), Чмок (подмигивает, рот-трубочка, сердечко у рта), Ха-ха (<code>&gt; &lt;</code>, рот открыт, плечи подпрыгивают), Удачи (решительные брови, лапка вверх).</li>
       <li><b>Сам:</b> Радость встречи (обе лапки вверх, прыжок), Зевает (глаза в одну строку, рот «о», осел на пиксель), Ого (круглые глаза, рот «о», макушка на пиксель выше).</li>
@@ -1504,12 +1520,12 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
           </div>
           <div class="visit-bar"><i style="width:44%"></i></div>
           <div class="emo-pop" role="menu" aria-label="Эмоции">
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|missing|"></canvas><i>Скучаю</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|love|"></canvas><i>Люблю</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|hug|"></canvas><i>Обнимаю</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|kiss|"></canvas><i>Чмок</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|laugh|"></canvas><i>Ха-ха</i></button>
-            <button type="button" role="menuitem"><canvas class="st-px" width="12" height="12" data-st="cat|cheer|"></canvas><i>Удачи</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic miss" aria-hidden="true">♥</span><i>Скучаю</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="love" aria-hidden="true"></span><i>Люблю</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="hug" aria-hidden="true"></span><i>Обнимаю</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="kiss" aria-hidden="true"></span><i>Чмок</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="laugh" aria-hidden="true"></span><i>Ха-ха</i></button>
+            <button type="button" role="menuitem"><span class="emo-ic" data-emo="cheer" aria-hidden="true"></span><i>Удачи</i></button>
           </div>
           <div class="home-actions split">
             <button class="btn secondary" type="button"><svg><use href="#i-feed"/></svg>Покормить</button>
@@ -1620,7 +1636,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
             <div class="bottom-row">
               <span class="caption">Аня любит тебя</span>
               <button class="round-btn sm love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
-              <button class="round-btn sm fav" type="button" aria-label="Люблю"><canvas class="st-px" width="12" height="12" data-st="cat|love|" style="width:18px;height:18px"></canvas></button>
+              <button class="emo-btn sm" type="button" aria-label="Люблю"><span class="emo-ic" data-emo="love" aria-hidden="true"></span></button>
             </div>
           </div>
         </div>
@@ -1639,8 +1655,8 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
               <span style="font-size:14px">Аня обнимает тебя</span>
               <div style="display:flex;gap:8px">
                 <button class="round-btn love" type="button" aria-label="Скучаю"><svg><use href="#i-heart"/></svg></button>
-                <button class="round-btn fav" type="button" aria-label="Люблю"><canvas class="st-px" width="12" height="12" data-st="cat|love|" style="width:20px;height:20px"></canvas></button>
-                <button class="round-btn fav" type="button" aria-label="Обнимаю"><canvas class="st-px" width="12" height="12" data-st="cat|hug|" style="width:20px;height:20px"></canvas></button>
+                <button class="emo-btn" type="button" aria-label="Люблю"><span class="emo-ic" data-emo="love" aria-hidden="true"></span></button>
+                <button class="emo-btn" type="button" aria-label="Обнимаю"><span class="emo-ic" data-emo="hug" aria-hidden="true"></span></button>
               </div>
             </div>
           </div>
@@ -2144,5 +2160,35 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
     b.append(el("span", "", i > 1 ? `🔒 За ${days(scene.access)} вместе` : scene.title));
     ward.append(b);
   });
+})();
+</script>
+<script>
+(() => {
+  // Те же сетки и цвета, что EmotionIcon.swift.
+  const EMO_ICONS = {
+    love: { bg: "#E0405E", fg: "#FFFFFF", rows: ["......c.", ".cc.cc.c", "ccccccc.", "ccccccc.", ".ccccc..", "..ccc...", "...c....", "........"], title: "Люблю" },
+    hug: { bg: "#F5A623", fg: "#FFFFFF", rows: ["c......c", "c.c..c.c", "c.cccc.c", "c..cc..c", "cc....cc", ".cccccc.", "........", "........"], title: "Обнимаю" },
+    kiss: { bg: "#B84DD6", fg: "#FFFFFF", rows: ["........", "........", ".cc..cc.", "cccccccc", "cccccccc", ".cccccc.", "..cccc..", "........"], title: "Чмок" },
+    laugh: { bg: "#FFD34D", fg: "#2B2238", rows: ["..cccc..", ".c....c.", "c.c..c.c", "c......c", "c.cccc.c", "c..cc..c", ".c....c.", "..cccc.."], title: "Ха-ха" },
+    cheer: { bg: "#22B68C", fg: "#FFFFFF", rows: ["...cc...", "...cc...", "cccccccc", ".cccccc.", "..cccc..", ".cc..cc.", "cc....cc", "........"], title: "Удачи" },
+  };
+  const fill = el => {
+    const A = EMO_ICONS[el.dataset.emo]; if (!A) return;
+    el.style.background = A.bg;
+    const c = document.createElement("canvas"); c.width = c.height = 8;
+    const x = c.getContext("2d"); x.fillStyle = A.fg;
+    A.rows.forEach((row, y) => [...row].forEach((ch, i) => { if (ch === "c") x.fillRect(i, y, 1, 1); }));
+    el.append(c);
+  };
+  const legend = document.getElementById("emo-legend");
+  const miss = document.createElement("figure");
+  miss.innerHTML = '<span class="emo-ic miss" aria-hidden="true">♥</span><figcaption>Скучаю</figcaption>';
+  legend.append(miss);
+  for (const [k, A] of Object.entries(EMO_ICONS)) {
+    const f = document.createElement("figure");
+    f.innerHTML = `<span class="emo-ic" data-emo="${k}" aria-hidden="true"></span><figcaption>${A.title}</figcaption>`;
+    legend.append(f);
+  }
+  document.querySelectorAll(".emo-ic[data-emo]").forEach(fill);
 })();
 </script>

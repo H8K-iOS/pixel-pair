@@ -93,13 +93,16 @@ struct EmotionPicker: View {
     var body: some View {
         HStack(spacing: 2) {
             cell(title: PetAction.missYou.title, isSent: false, action: onMissYou) {
+                // Как в острове: розовое сердце на полупрозрачном круге, эмоции — на сплошном цветном.
                 Image(systemName: "heart.fill")
-                    .font(.system(size: 20, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(Palette.heart)
+                    .frame(width: 30, height: 30)
+                    .background(Circle().fill(Palette.heart.opacity(0.14)))
             }
             ForEach(emotions) { info in
                 cell(title: info.title, isSent: sent == info.emotion, action: { onSend(info.emotion) }) {
-                    PetSpriteView(species: species, mood: .happy, emotion: info.emotion)
+                    EmotionIcon(emotion: info.emotion, size: 30)
                 }
             }
         }
