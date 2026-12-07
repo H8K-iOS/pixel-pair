@@ -13,6 +13,8 @@ export const HAPPY_LOVE = 0.8;
 export const VISIT_MS = 4 * 3600 * 1000;
 export const SATIETY_LOSS_PER_HOUR = 0.04;
 export const LOVE_LOSS_PER_HOUR = 0.02;
+/** Сытость, с которой питомца больше не кормят (как PetEngine.fullSatiety). */
+export const FULL_SATIETY = 0.9;
 
 export const SLEEP_STEP_MINUTES = 15;
 export const SLEEP_MIN_MINUTES = 4 * 60;
@@ -135,6 +137,18 @@ export function decayed(pet: EnginePet, now: Date): EnginePet {
     love: clamp(pet.love - hours * LOVE_LOSS_PER_HOUR),
     updatedAt: new Date(Math.max(now.getTime(), pet.updatedAt.getTime())),
   };
+}
+
+/** Питомец сыт: кормить нельзя, событие feed отклоняется и жестом не считается. */
+export function isFull(pet: EnginePet, now: Date): boolean {
+  return decayed(pet, now).satiety >= FULL_SATIETY;
+}
+
+/** Через сколько миллисекунд снова можно покормить (как PetEngine.timeUntilCanFeed). */
+export function timeUntilCanFeed(pet: EnginePet, now: Date): number {
+  const satiety = decayed(pet, now).satiety;
+  if (satiety < FULL_SATIETY) return 0;
+  return ((satiety - FULL_SATIETY) / SATIETY_LOSS_PER_HOUR) * 3_600_000 + 60_000;
 }
 
 export function applyAction(pet: EnginePet, action: PetAction, by: string, now: Date, newEventId: string): EnginePet {

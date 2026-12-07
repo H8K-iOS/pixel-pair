@@ -185,6 +185,8 @@ enum PetEngine {
         let at = min(event.at, now)
         switch event.kind {
         case .action(let action):
+            // Сытого питомца не кормят: событие отклоняется и жестом для ниточки не считается.
+            if action == .feed, isFull(state.pet, now: at, sleep: state.sleepSchedule) { return nil }
             var result = apply(action, by: role, to: state, now: at, calendar: calendar)
             result = noteGesture(result, by: role, at: at)
             result.pet.mood = resolvedMood(result.pet, now: at, sleep: state.sleepSchedule, calendar: calendar)

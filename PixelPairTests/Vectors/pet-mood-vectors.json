@@ -1,6 +1,6 @@
 {
   "comment": "Общие тест-векторы настроения питомца. Их читают XCTest (PetMoodVectorTests) и тесты Cloud Functions (server/functions). Меняешь правила в PetEngine — меняй и здесь, и в server/functions/src/petEngine.ts.",
-  "version": 5,
+  "version": 6,
   "constants": {
     "reactionMinutes": 10,
     "repeatWindowMinutes": 10,
@@ -39,7 +39,9 @@
       "garden": 10,
       "beach": 21,
       "roof": 40
-    }
+    },
+    "fullSatiety": 0.9,
+    "satietyLossPerHour": 0.04
   },
   "mood": [
     {
@@ -1183,6 +1185,48 @@
       "options": {
         "200": []
       }
+    }
+  ],
+  "feeding": [
+    {
+      "name": "0.95 — сыт, ждать 1 ч 15 мин + минута",
+      "satiety": 0.95,
+      "updatedAt": "2026-12-01T09:00:00Z",
+      "now": "2026-12-01T09:00:00Z",
+      "full": true,
+      "waitSeconds": 4560
+    },
+    {
+      "name": "ровно 0.9 — сыт",
+      "satiety": 0.9,
+      "updatedAt": "2026-12-01T09:00:00Z",
+      "now": "2026-12-01T09:00:00Z",
+      "full": true,
+      "waitSeconds": 60
+    },
+    {
+      "name": "0.89 — можно кормить",
+      "satiety": 0.89,
+      "updatedAt": "2026-12-01T09:00:00Z",
+      "now": "2026-12-01T09:00:00Z",
+      "full": false,
+      "waitSeconds": 0
+    },
+    {
+      "name": "1.0 два часа назад — уже 0.92, сыт",
+      "satiety": 1.0,
+      "updatedAt": "2026-12-01T07:00:00Z",
+      "now": "2026-12-01T09:00:00Z",
+      "full": true,
+      "waitSeconds": 1860
+    },
+    {
+      "name": "1.0 три часа назад — 0.88, можно",
+      "satiety": 1.0,
+      "updatedAt": "2026-12-01T06:00:00Z",
+      "now": "2026-12-01T09:00:00Z",
+      "full": false,
+      "waitSeconds": 0
     }
   ]
 }

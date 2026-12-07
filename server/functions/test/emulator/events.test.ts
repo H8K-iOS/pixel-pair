@@ -189,6 +189,19 @@ describe("события и визиты", () => {
     expect(await processEvent(db, pairId, "dragon", minutes(3))).toBe("rejected");
   });
 
+  it("сытого питомца не кормят: отклонено, жест не засчитан", async () => {
+    await db.collection("pairs").doc(pairId).update({ "pet.satiety": 0.95, "pet.updatedAt": Timestamp.fromDate(minutes(0)) });
+    await addEvent("feed", { type: "action", action: "feed", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "feed", minutes(1))).toBe("rejected");
+    const p = await pair();
+    expect(p.pet.satiety).toBe(0.95);
+    expect(p.streak?.openDays ?? []).toEqual([]);
+
+    await db.collection("pairs").doc(pairId).update({ "pet.satiety": 0.5 });
+    await addEvent("feed2", { type: "action", action: "feed", byUid: "anya", clientAt: Timestamp.fromDate(minutes(2)) });
+    expect(await processEvent(db, pairId, "feed2", minutes(2))).toBe("applied");
+  });
+
   it("чужой uid и распущенная пара — rejected", async () => {
     await addEvent("stranger", { type: "action", action: "feed", byUid: "olya", clientAt: Timestamp.fromDate(minutes(1)) });
     expect(await processEvent(db, pairId, "stranger", minutes(1))).toBe("rejected");
