@@ -130,9 +130,9 @@ private struct IslandLook {
                                emotion: state.emotion, outfit: state.outfit)
     }
 
-    /// «у тебя ещё 2:14:07» или «визит окончен».
+    /// «гостит у тебя до 22:50» или «визит окончен». Без бегущих секунд: мягче, чем обратный отсчёт.
     var statusLine: Text {
-        isOver ? Text("визит окончен") : Text("у тебя ещё ") + VisitUI.timer(until: state.visitEndsAt)
+        isOver ? Text("визит окончен") : Text("гостит у тебя до \(VisitUI.clock(state.visitEndsAt))")
     }
 
     var caption: String {

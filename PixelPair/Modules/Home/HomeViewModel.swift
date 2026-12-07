@@ -86,7 +86,8 @@ final class HomeViewModel: ObservableObject {
         case .active:
             guard let endsAt else { return subtitle }
             if isPetWithMe {
-                return "у тебя ещё \(VisitUI.shortRemaining(until: endsAt, now: now))"
+                // Без обратного отсчёта: «у тебя ещё 3:44» звучало как таймер до чего-то плохого.
+                return "гостит у тебя до \(VisitUI.clock(endsAt))"
             }
             return "в гостях: \(partnerName), до \(VisitUI.clock(endsAt))"
         }

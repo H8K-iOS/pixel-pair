@@ -132,7 +132,7 @@ struct PetWidgetView: View {
             switch place {
             case .withMe(let endsAt):
                 Text(pet.name).font(Typo.display(16))
-                (Text("у тебя ещё ") + VisitUI.timer(until: endsAt))
+                Text("гостит у тебя до \(VisitUI.clock(endsAt))")
                     .font(Typo.small)
                     .monospacedDigit()
                     .foregroundStyle(Palette.muted)
