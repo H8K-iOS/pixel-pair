@@ -34,8 +34,6 @@ struct ThreadChip: View {
 struct HangerButton: View {
     /// Есть неполученный подарок за веху: красная точка.
     var hasGift: Bool = false
-    /// Ночная комната тёмная: вешалка светлая.
-    var onDark: Bool = false
     let action: () -> Void
 
     private static let sprite = PixelSprite(rows: [
@@ -52,11 +50,18 @@ struct HangerButton: View {
 
     var body: some View {
         Button(action: action) {
-            PixelSpriteView(sprite: Self.sprite, palette: SpritePalette(colors: [.outline: onDark ? Color.white.opacity(0.8) : Palette.ink]))
-                .frame(width: 24, height: 16)
+            PixelSpriteView(sprite: Self.sprite, palette: SpritePalette(colors: [.outline: Palette.ink]))
+                .frame(width: 22, height: 14)
+                // Свой фон, как у чипа ниточки: вешалка читается на любой сцене и в обеих темах.
+                .frame(width: 36, height: 36)
+                .background(Circle().fill(Palette.paper))
+                .overlay(Circle().stroke(Palette.ink, lineWidth: 2))
                 .overlay(alignment: .topTrailing) {
                     if hasGift {
-                        Circle().fill(Palette.heart).frame(width: 8, height: 8).offset(x: 4, y: -4)
+                        Circle().fill(Palette.heart)
+                            .frame(width: 11, height: 11)
+                            .overlay(Circle().stroke(Palette.paper, lineWidth: 2))
+                            .offset(x: 2, y: -2)
                     }
                 }
                 .frame(width: 44, height: 44)

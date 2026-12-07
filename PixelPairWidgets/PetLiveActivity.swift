@@ -217,7 +217,7 @@ private struct IslandPlayground: View {
         .frame(width: step * 4 + size, height: 36)
         // Сцена — окошко под дорожкой: края острова и кнопки остаются на чёрном.
         .background {
-            SceneView(scene: scene, isNight: isNight, pixel: 3, detail: 0)
+            SceneView(scene: scene, isNight: isNight, forceDark: true, pixel: 3, detail: 0)
                 .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 .allowsHitTesting(false)
         }
@@ -286,7 +286,7 @@ private struct LockScreenPetView: View {
         // Сцена на весь фон, справа под текстом затемнение: белый текст читается и днём.
         .background {
             ZStack {
-                SceneView(scene: state.scene, isNight: state.isNight || state.mood == .sleeping, pixel: 4)
+                SceneView(scene: state.scene, isNight: state.isNight || state.mood == .sleeping, forceDark: true, pixel: 4)
                 LinearGradient(stops: [.init(color: Palette.night.opacity(0), location: 0),
                                        .init(color: Palette.night.opacity(0.15), location: 0.22),
                                        .init(color: Palette.night.opacity(0.82), location: 0.42),

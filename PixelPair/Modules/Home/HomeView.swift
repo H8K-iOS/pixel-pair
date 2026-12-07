@@ -98,9 +98,7 @@ struct HomeView: View {
                         }
                     }
                     .overlay(alignment: .topTrailing) {
-                        HangerButton(hasGift: viewModel.hasPendingRewards,
-                                     onDark: viewModel.isNight(now: now),
-                                     action: viewModel.openWardrobe)
+                        HangerButton(hasGift: viewModel.hasPendingRewards, action: viewModel.openWardrobe)
                             .padding(Space.xs)
                     }
                 if viewModel.isWaitingForPartner {

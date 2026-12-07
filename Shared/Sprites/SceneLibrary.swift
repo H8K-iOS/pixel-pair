@@ -37,8 +37,16 @@ struct SceneArt: Identifiable, Hashable, Sendable {
     let access: Access
     /// Обводка острова (`keylineTint`).
     let keyline: UInt32
+    /// Светлая тема днём.
     let day: Variant
+    /// Тёмная тема днём: приглушённый вечерний свет, без звёзд. Остров и экран блокировки — всегда он.
+    let dark: Variant
+    /// Ночь по расписанию сна пары, общая для обеих тем.
     let night: Variant
+
+    func variant(night isNight: Bool, dark isDark: Bool) -> Variant {
+        isNight ? night : (isDark ? dark : day)
+    }
 
     var keylineColor: Color { Color(hex: keyline) }
 }
@@ -76,8 +84,9 @@ enum SceneLibrary {
     private static let starColor: UInt32 = 0xFFF7D6
 
     /// Сетка цветов W×H (nil — прозрачно). Алгоритм один в один как `sceneGrid` в лукбуке.
-    static func render(_ scene: SceneArt, night: Bool, width: Int, height: Int, detail: Int) -> [[UInt32?]] {
-        let v = night ? scene.night : scene.day
+    static func render(_ scene: SceneArt, night: Bool, dark: Bool = false,
+                       width: Int, height: Int, detail: Int) -> [[UInt32?]] {
+        let v = scene.variant(night: night, dark: dark)
         let w = max(width, 1), h = max(height, 1)
         var grid = Array(repeating: Array<UInt32?>(repeating: nil, count: w), count: h)
         let groundRows = v.ground.count
@@ -129,16 +138,21 @@ enum SceneLibrary {
 struct SceneView: View {
     let scene: SceneArt
     var isNight: Bool = false
+    /// Тёмный вариант днём. nil — по теме iPhone (`colorScheme`). Остров и экран блокировки передают true.
+    var forceDark: Bool? = nil
     /// Размер пикселя сцены в pt: 3 в острове, 4 в виджетах и на экране блокировки, 5 в комнате.
     var pixel: CGFloat = 4
     /// 0 — без мелочей (остров), 1 — всё.
     var detail: Int = 1
 
+    @Environment(\.colorScheme) private var colorScheme
+
     var body: some View {
+        let dark = forceDark ?? (colorScheme == .dark)
         Canvas(opaque: true, rendersAsynchronously: false) { context, size in
             let w = Int((size.width / pixel).rounded(.up))
             let h = Int((size.height / pixel).rounded(.up))
-            let grid = SceneLibrary.render(scene, night: isNight, width: w, height: h, detail: detail)
+            let grid = SceneLibrary.render(scene, night: isNight, dark: dark, width: w, height: h, detail: detail)
             let top = size.height - CGFloat(h) * pixel
             for (y, row) in grid.enumerated() {
                 var x = 0
