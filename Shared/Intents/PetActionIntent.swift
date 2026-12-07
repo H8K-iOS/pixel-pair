@@ -43,6 +43,8 @@ struct PetActionIntent: LiveActivityIntent {
 
         // Оптимистично: питомец реагирует сразу, сервер подтвердит позже.
         let now = Date()
+        // Сытого питомца не кормим и из острова или виджета: переест.
+        if action == .feed, PetEngine.isFull(pair.pet, now: now, sleep: pair.sleepSchedule) { return .result() }
         let event = SyncEvent(kind: .action(action), at: now)
         guard let updated = PetEngine.apply(event, by: .me, to: pair, now: now) else { return .result() }
         pair = updated

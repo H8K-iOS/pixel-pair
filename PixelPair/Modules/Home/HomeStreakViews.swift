@@ -34,6 +34,8 @@ struct ThreadChip: View {
 struct HangerButton: View {
     /// Есть неполученный подарок за веху: красная точка.
     var hasGift: Bool = false
+    /// Не используется: плашка сама контрастна. Оставлено для совместимости вызова.
+    var onDark: Bool = false
     let action: () -> Void
 
     private static let sprite = PixelSprite(rows: [
@@ -49,23 +51,30 @@ struct HangerButton: View {
     ])
 
     var body: some View {
+        // Плашка как у ниточки: свой фон и обводка, поэтому видна на любой сцене и в любой теме.
+        // (Раньше вешалка рисовалась цветом текста и пропадала на светлой стене в тёмной теме.)
         Button(action: action) {
-            PixelSpriteView(sprite: Self.sprite, palette: SpritePalette(colors: [.outline: Palette.ink]))
-                .frame(width: 22, height: 14)
-                // Свой фон, как у чипа ниточки: вешалка читается на любой сцене и в обеих темах.
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(Palette.paper))
-                .overlay(Circle().stroke(Palette.ink, lineWidth: 2))
-                .overlay(alignment: .topTrailing) {
-                    if hasGift {
-                        Circle().fill(Palette.heart)
-                            .frame(width: 11, height: 11)
-                            .overlay(Circle().stroke(Palette.paper, lineWidth: 2))
-                            .offset(x: 2, y: -2)
-                    }
+            HStack(spacing: 6) {
+                PixelSpriteView(sprite: Self.sprite, palette: SpritePalette(colors: [.outline: Palette.ink]))
+                    .frame(width: 18, height: 12)
+                Text("Гардероб")
+                    .font(Typo.smallBold)
+            }
+            .foregroundStyle(Palette.ink)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .background(Capsule().fill(Palette.paper))
+            .overlay(Capsule().stroke(Palette.ink, lineWidth: 2))
+            .overlay(alignment: .topTrailing) {
+                if hasGift {
+                    Circle().fill(Palette.heart)
+                        .frame(width: 10, height: 10)
+                        .overlay(Circle().stroke(Palette.paper, lineWidth: 2))
+                        .offset(x: 3, y: -3)
                 }
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
+            }
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(hasGift ? "Гардероб, есть подарок" : "Гардероб")

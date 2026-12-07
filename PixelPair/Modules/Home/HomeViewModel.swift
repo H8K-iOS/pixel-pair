@@ -395,8 +395,26 @@ final class HomeViewModel: ObservableObject {
         petSync.refresh()
     }
 
+    /// Окошко «питомец уже сыт», если пытаются кормить слишком часто.
+    @Published var overfedNote: String?
+
     func perform(_ action: PetAction) {
+        if action == .feed, PetEngine.isFull(pet, sleep: state.sleepSchedule) {
+            let wait = PetEngine.timeUntilCanFeed(pet, sleep: state.sleepSchedule)
+            overfedNote = "Ещё кусочек, и \(pet.name) переест. Можно снова покормить \(Self.waitText(wait))."
+            return
+        }
         petSync.perform(action)
+    }
+
+    /// «примерно через 2 ч», «примерно через 40 мин».
+    nonisolated static func waitText(_ interval: TimeInterval) -> String {
+        let minutes = Int((interval / 60).rounded(.up))
+        if minutes >= 60 {
+            let hours = Int((Double(minutes) / 60).rounded())
+            return "примерно через \(hours) ч"
+        }
+        return "примерно через \(max(minutes, 5)) мин"
     }
 
     func sendToPartner() {

@@ -9,6 +9,8 @@ enum PetEngine {
     // MARK: Константы
 
     static let satietyLossPerHour = 0.04
+    /// Выше этой сытости питомец «сыт»: кормить нельзя, чтобы не переел.
+    static let fullSatiety = 0.9
     static let loveLossPerHour = 0.02
     /// Сколько держится реакция на действие, прежде чем питомец вернётся к обычному настроению.
     static let reactionDuration: TimeInterval = 10 * 60
@@ -221,4 +223,20 @@ enum PetEngine {
     }
 
     private static func clamp(_ value: Double) -> Double { min(1, max(0, value)) }
+}
+
+// MARK: - Сытость
+
+extension PetEngine {
+    /// Питомец сыт: кормление не засчитывается («переест»).
+    static func isFull(_ pet: Pet, now: Date = .now, sleep: SleepSchedule = .default) -> Bool {
+        decayed(pet, now: now, sleep: sleep).satiety >= fullSatiety
+    }
+
+    /// Через сколько снова можно покормить (сытость упадёт ниже порога).
+    static func timeUntilCanFeed(_ pet: Pet, now: Date = .now, sleep: SleepSchedule = .default) -> TimeInterval {
+        let satiety = decayed(pet, now: now, sleep: sleep).satiety
+        guard satiety >= fullSatiety else { return 0 }
+        return (satiety - fullSatiety) / satietyLossPerHour * 3600 + 60
+    }
 }

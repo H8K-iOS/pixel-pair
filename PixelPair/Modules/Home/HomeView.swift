@@ -20,6 +20,13 @@ struct HomeView: View {
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
         .onAppear { viewModel.refresh() }
+        .alert("Животик полный",
+               isPresented: Binding(get: { viewModel.overfedNote != nil },
+                                    set: { if !$0 { viewModel.overfedNote = nil } })) {
+            Button("Понятно", role: .cancel) {}
+        } message: {
+            Text(viewModel.overfedNote ?? "")
+        }
         .alert("Dynamic Island",
                isPresented: Binding(get: { viewModel.islandError != nil },
                                     set: { if !$0 { viewModel.islandError = nil } })) {
@@ -98,8 +105,10 @@ struct HomeView: View {
                         }
                     }
                     .overlay(alignment: .topTrailing) {
-                        HangerButton(hasGift: viewModel.hasPendingRewards, action: viewModel.openWardrobe)
-                            .padding(Space.xs)
+                        HangerButton(hasGift: viewModel.hasPendingRewards,
+                                     onDark: viewModel.isNight(now: now),
+                                     action: viewModel.openWardrobe)
+                            .padding(.trailing, Space.s)
                     }
                 if viewModel.isWaitingForPartner {
                     waitingCard
@@ -275,6 +284,9 @@ struct HomeView: View {
 
     private func actionButton(_ action: PetAction) -> some View {
         let isRecent = viewModel.recentAction == action
+        // «Скучаю» не превращается в «Отправлено»: его жмут снова и снова, кнопка остаётся
+        // «Скучаю», а сердечко подпрыгивает на каждое нажатие. Счётчик ×N уже есть в подписи.
+        let keepsLabel = action == .missYou
         return Button {
             if action == .missYou, didLongPressMissYou {
                 didLongPressMissYou = false
@@ -283,10 +295,10 @@ struct HomeView: View {
             viewModel.perform(action)
         } label: {
             HStack(spacing: Space.s) {
-                Image(systemName: isRecent ? "checkmark" : action.symbol)
+                Image(systemName: isRecent && !keepsLabel ? "checkmark" : action.symbol)
                     .contentTransition(.symbolEffect(.replace))
                     .symbolEffect(.bounce, value: isRecent ? viewModel.pet.lastEvent : nil)
-                Text(isRecent ? action.doneTitle : action.title)
+                Text(isRecent && !keepsLabel ? action.doneTitle : action.title)
                     .font(Typo.captionBold)
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
@@ -297,7 +309,7 @@ struct HomeView: View {
         .buttonStyle(PixelButtonStyle(kind: kind(for: action, isRecent: isRecent)))
         .disabled(!viewModel.isActionEnabled(action))
         .animation(.snappy, value: isRecent)
-        .accessibilityValue(isRecent ? "Сделано" : "")
+        .accessibilityValue(isRecent ? (keepsLabel ? "Отправлено" : "Сделано") : "")
         .accessibilityHint(action == .missYou && viewModel.canSendEmotion ? "Долгое нажатие открывает эмоции" : "")
     }
 
