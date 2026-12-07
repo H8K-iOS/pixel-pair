@@ -58,7 +58,7 @@ struct EmotionInfo: Hashable, Sendable, Identifiable {
 
     var id: String { emotion.rawValue }
 
-    /// «Аня любит тебя», «Аня смеётся ×2».
+    /// «Аня любит тебя», «Аня радуется ×2».
     func caption(partnerName: String, count: Int = 1) -> String {
         partnerCaption.replacingOccurrences(of: "{partner}", with: partnerName) + (count > 1 ? " ×\(count)" : "")
     }
@@ -83,7 +83,7 @@ enum EmotionCatalog {
         EmotionInfo(emotion: .kiss, source: .partner, title: "Чмок", symbol: "mouth.fill",
                     partnerCaption: "{partner} шлёт чмок", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .laugh, source: .partner, title: "Ха-ха", symbol: "face.smiling.inverse",
-                    partnerCaption: "{partner} смеётся", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
+                    partnerCaption: "{partner} радуется", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .cheer, source: .partner, title: "Удачи", symbol: "hand.thumbsup.fill",
                     partnerCaption: "{partner} желает удачи", fallbackMood: .happy, hasArt: true, duration: receivedDuration),
         EmotionInfo(emotion: .joy, source: .own, title: "Радость встречи", symbol: "sparkles",

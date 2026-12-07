@@ -135,7 +135,7 @@ final class HomeViewModel: ObservableObject {
         PetEngine.displayedEmotion(pet, now: now, sleep: state.sleepSchedule)
     }
 
-    /// Подпись полученной эмоции: «Аня любит тебя», «Аня смеётся ×2». Для своих эмоций — `nil`.
+    /// Подпись полученной эмоции: «Аня любит тебя», «Аня радуется ×2». Для своих эмоций — `nil`.
     func emotionNote(now: Date = .now) -> String? {
         guard let emotion = PetEngine.receivedEmotion(pet, now: now, sleep: state.sleepSchedule),
               let info = emotion.emotion.info else { return nil }
