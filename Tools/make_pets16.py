@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""
+Питомцы 16×16, стиль B (три четверти): сетки 7 видов и кадры всего поведения
+(6 настроений, прогулка, 8 эмоций). Единственный источник для новых моделек.
+
+Пока это проба для лукбука: приложение рисует питомцев 12×12 (SpriteLibrary.swift).
+При переносе в приложение этот файл станет источником для Swift и шрифтов острова,
+как Tools/make_scenes.py для сцен.
+
+Запуск:  python3 Tools/make_pets16.py
+Результат: данные в lookbook.html между маркерами PETS16-DATA (раздел «Питомцы 16×16»).
+
+Символы сетки: o контур, b тело, s тень/пятна, w светлое (живот, мордочка), p розовый,
+e глаз, h блик, t слеза, r сердечко, y искорка, z «Z» сна, . прозрачно.
+"""
+import json
+import os
+import re
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+CAT = [
+    "................",
+    "...o.........o..",
+    "..obo.......obo.",
+    "..opbo.....obpo.",
+    "..oppboooooobppo",
+    ".obbbbsbbsbbbbbo",
+    ".osbbbbsbbsbbbbo",
+    ".obbbbbehbbbehbo",
+    ".osbbbbeebbbeebo",
+    ".osbbpbbbwppwpbo",
+    "..osbbbbbwowwbo.",
+    "o..oosbbbbbbboo.",
+    "oo..osbbbwwwbo..",
+    "obo.osbbbwwwbo..",
+    ".obbosbbbbbbbbo.",
+    "..oooobbooobbo..",
+]
+
+AXO = [
+    "................",
+    "................",
+    "................",
+    "ss...........s..",
+    ".ss..oooooooss..",
+    "..ssobbbbbbbbo..",
+    "sssobbbbbbbbbbo.",
+    "..sobbbbehbbehbo",
+    "sssobbbbeebbeebo",
+    "..ssobpbbbbbbpbo",
+    ".....osbbbooobo.",
+    "oo....oobbbbbo..",
+    "osoo..osbwwwbo..",
+    ".ossooosbwwwbbo.",
+    "..ossssbbbbbbbo.",
+    "....oooobboobbo.",
+]
+
+PANDA = [
+    "................",
+    "..oo.......oo...",
+    ".osso.....osso..",
+    ".ossoooooooosso.",
+    "..obbbbbbbbbbbo.",
+    ".obbbbbbbbbbbbbo",
+    ".obbbbssbbbbssbo",
+    ".obbbsehsbbsehso",
+    ".obbbseesbbseeso",
+    ".obpbbssbobbssbo",
+    "..obbbbbbbbpbbo.",
+    "...oosbbbbbboo..",
+    "..osssbwwwwsso..",
+    ".ossssbwwwwssso.",
+    "..osssbbbbbsso..",
+    "...ooooo.oooo...",
+]
+
+
+TQ = {'cat': CAT, 'axolotl': AXO, 'panda': PANDA}
+
+BUNNY = [
+    ".....oo...oo....",
+    "....obpo.obpo...",
+    "....obpo.obpo...",
+    "....obpo.obpo...",
+    "...oobpoooobpoo.",
+    "..obbbbbbbbbbbo.",
+    ".osbbbbbbbbbbbbo",
+    ".obbbbbehbbbehbo",
+    ".osbbbbeebbbeebo",
+    ".osbbpbbbwppwpbo",
+    "..osbbbbbwowwbo.",
+    ".oo.osbbbbbbboo.",
+    "owwo.osbbwwwbo..",
+    "owwoosbbbwwwbo..",
+    ".oo.osbbbbbbbbo.",
+    "....oobbooobbo..",
+]
+
+DOG = [
+    "................",
+    "................",
+    "................",
+    "...ooooooooooo..",
+    "..obbbbbbbbbbbo.",
+    ".ossbbbbbbbbsso.",
+    "osssbbbbbbbbssso",
+    "osssbbbehbbbehso",
+    "osssbbbeebbbeeso",
+    ".ossbpbbwwwwwpo.",
+    "..osbbbbwwoowwo.",
+    "o..oobbbbwwwoo..",
+    "oo..osbbbwwwbo..",
+    "obo.osbbbwwwbo..",
+    ".obbosbbbbbbbbo.",
+    "..oooobbooobbo..",
+]
+
+PENGUIN = [
+    "................",
+    "................",
+    "......oooooo....",
+    ".....obbbbbbo...",
+    "....obbbbbbbbo..",
+    "...obbbwwwwwbbo.",
+    "..obbwwwwwwwwbo.",
+    "..obbwwehwwwehbo",
+    "..obbwweewwweebo",
+    "..obbwpwwssswpbo",
+    "..obbwwwwwwswwbo",
+    "...obbwwwwwwwbo.",
+    "..obbbwwwwwwbbo.",
+    ".obbbbwwwwwwbbo.",
+    "..obbbwwwwwwbo..",
+    "...osso...osso..",
+]
+
+FROG = [
+    "................",
+    ".....ooo...ooo..",
+    "....obbbo.obbbo.",
+    "....obeho.obeho.",
+    "....obeeo.obeeo.",
+    "...obbbbbbbbbbbo",
+    "..obbbbbbbbbbbbo",
+    ".obbbbbbbbbbbbbo",
+    ".obpbbbbbbbbbpbo",
+    ".osbbobbbbbbobbo",
+    "..osbboooooobbo.",
+    "...oosbbbbbbboo.",
+    "....osbwwwwwbo..",
+    "...osbbwwwwwbbo.",
+    "..osbbbbbbbbbbo.",
+    "..oooobboooobbo.",
+]
+
+TQ.update({"bunny": BUNNY, "dog": DOG, "penguin": PENGUIN, "frog": FROG})
+
+
+INK = "#2B2238"
+PAL = {
+    "bunny": {"b": "#F7F3F8", "s": "#D8CCE0", "w": "#FFFFFF", "p": "#F28CA8"},
+    "dog": {"b": "#C08D5D", "s": "#6B4529", "w": "#F6E3CC", "p": "#F28CA8"},
+    "penguin": {"b": "#33405F", "s": "#F29A3A", "w": "#FFFFFF", "p": "#F28CA8"},
+    "frog": {"b": "#7CC46A", "s": "#4E8E44", "w": "#EAF7C9", "p": "#F28CA8"},
+    "cat": {"b": "#F5A65B", "s": "#C97A3A", "w": "#FFF6EC", "p": "#F28CA8"},
+    "axolotl": {"b": "#F7C3D4", "s": "#E9709A", "w": "#FFF1F6", "p": "#E0507E"},
+    "panda": {"b": "#F4F2EC", "s": "#3E3550", "w": "#FFFFFF", "p": "#F28CA8"},
+}
+COMMON = {"o": INK, "e": INK, "h": "#FFFFFF", "t": "#6EC6FF", "r": "#FF4F6D", "y": "#FFD34D", "z": "#A39CB0"}
+
+# Якоря лица в сетке стиля B: глаза 2×2 (строки 7–8), фон под глазом, чем рисовать «линии» глаз,
+# рот (строка, центр), фон под ртом, щёки, строка нижнего края головы для «вдоха».
+FACE = {
+    "bunny": dict(eyes=(7, 12), bg="b", line="e", mouth=(10, 10), mbg="w", blush=[(9, 5), (9, 13)], head=10, z=(0, 0)),
+    "dog": dict(eyes=(7, 12), bg="b", line="e", mouth=(11, 10), mbg="w", blush=[(9, 5), (9, 13)], head=11),
+    "penguin": dict(eyes=(7, 12), bg="w", line="e", mouth=(11, 10), mbg="w", blush=[(9, 6), (9, 13)], head=11, z=(0, 0)),
+    "frog": dict(eyes=(6, 12), bg="b", line="e", mouth=(10, 8), mbg="b", blush=[(8, 3), (8, 13)], head=10, er=3, z=(0, 0), heart=(0, 1)),
+    "cat": dict(eyes=(7, 12), bg="b", line="e", mouth=(10, 10), mbg="w", blush=[(9, 5), (9, 13)], head=11),
+    "axolotl": dict(eyes=(8, 12), bg="b", line="e", mouth=(10, 11), mbg="b", blush=[(9, 6), (9, 13)], head=10),
+    "panda": dict(eyes=(6, 12), bg="s", line="h", mouth=(10, 9), mbg="b", blush=[(9, 3), (10, 11)], head=11),
+}
+def er(sp):
+    """Верхняя строка глаз: у лягушонка глаза в бугорках сверху."""
+    return FACE[sp].get("er", 7)
+
+
+def grid(sp):
+    return [list(r) for r in TQ[sp]]
+
+
+def put(g, y, x, ch):
+    if 0 <= y < 16 and 0 <= x < 16:
+        g[y][x] = ch
+
+
+def eyes(g, sp, kind, look=0):
+    f = FACE[sp]
+    for c in f["eyes"]:
+        for dy in (0, 1):
+            for dx in (0, 1):
+                put(g, er(sp) + dy, c + dx, f["bg"])
+        L = f["line"]
+        if kind == "open":
+            put(g, er(sp), c, "e"); put(g, er(sp), c + 1, "h"); put(g, er(sp) + 1, c, "e"); put(g, er(sp) + 1, c + 1, "e")
+            if sp == "panda":
+                put(g, er(sp), c, "h"); put(g, er(sp), c + 1, "e"); put(g, er(sp) + 1, c, "e"); put(g, er(sp) + 1, c + 1, "e")
+        elif kind == "look":  # взгляд в сторону: блик смещается
+            hx = c + (1 if look > 0 else 0)
+            for dy in (0, 1):
+                for dx in (0, 1):
+                    put(g, er(sp) + dy, c + dx, "e")
+            put(g, er(sp), hx, "h")
+        elif kind == "closed":  # моргание, сон
+            put(g, er(sp) + 1, c, L); put(g, er(sp) + 1, c + 1, L)
+        elif kind == "happy":  # ^ ^
+            put(g, er(sp), c, L); put(g, er(sp), c + 1, L); put(g, er(sp) + 1, c - 1, L); put(g, er(sp) + 1, c + 2, L)
+        elif kind == "heart":  # сердечки 3×3 вместо глаз
+            for dy, row in enumerate(["r.r", "rrr", ".r."]):
+                for dx, ch in enumerate(row):
+                    if ch == "r":
+                        put(g, er(sp) - 1 + dy, c + dx, "r")
+        elif kind == "wide":  # удивление: глаза целиком, без блика
+            for dy in (0, 1):
+                for dx in (0, 1):
+                    put(g, er(sp) + dy, c + dx, "e")
+            put(g, er(sp), c + 1, "h")
+            put(g, er(sp) - 1, c, "e") if sp != "panda" else None
+        elif kind == "half":  # сонные
+            put(g, er(sp) + 1, c, L); put(g, er(sp) + 1, c + 1, L); put(g, er(sp), c, f["bg"])
+
+
+def mouth(g, sp, kind):
+    r, c = FACE[sp]["mouth"]
+    if kind == "open":
+        put(g, r, c, "o"); put(g, r, c + 1, "o"); put(g, r + 1, c, "p"); put(g, r + 1, c + 1, "o")
+    elif kind == "round":
+        put(g, r, c, "o"); put(g, r + 1, c, "o")
+    elif kind == "smile":
+        put(g, r, c - 1, "o"); put(g, r + 1, c, "o"); put(g, r, c + 1, "o")
+    elif kind == "kiss":
+        put(g, r, c, "p"); put(g, r + 1, c, "p")
+    elif kind == "chew":
+        put(g, r, c, "o"); put(g, r, c + 1, "p")
+
+
+def blush(g, sp):
+    for y, x in FACE[sp]["blush"]:
+        put(g, y, x, "p")
+
+
+def breathe(g, sp):
+    """«Вдох»: голова (строки 0..head) опускается на пиксель."""
+    h = FACE[sp]["head"]
+    for y in range(h, 0, -1):
+        g[y] = g[y - 1][:]
+    g[0] = ["."] * 16
+
+
+def mirror(g):
+    return [row[::-1] for row in g]
+
+
+def tear(g, sp, step):
+    c = FACE[sp]["eyes"][0]
+    put(g, er(sp) + 2 + step, c, "t")
+
+
+def heart_above(g, x=13, y=0):
+    for dy, row in enumerate([".r.r.", "rrrrr", ".rrr.", "..r.."][:3]):
+        pass
+    put(g, y, x, "r"); put(g, y, x + 2, "r"); put(g, y + 1, x, "r"); put(g, y + 1, x + 1, "r"); put(g, y + 1, x + 2, "r"); put(g, y + 2, x + 1, "r")
+
+
+def zz(g, step, sp="cat"):
+    """«Z» 3×3 над головой, на втором кадре выше и левее."""
+    ay, ax = FACE[sp].get("z", (0, 7))
+    y0, x0 = (ay, ax) if step % 2 else (ay, ax + 1)
+    for dy, row in enumerate(["zzzz", "..z.", ".z..", "zzzz"]):
+        for dx, ch in enumerate(row):
+            if ch == "z" and 0 <= y0 + dy < 16 and g[y0 + dy][x0 + dx] == ".":
+                put(g, y0 + dy, x0 + dx, "z")
+
+
+def sparkle(g, y, x):
+    for dy, dx in [(0, 0), (-1, 0), (1, 0), (0, -1), (0, 1)]:
+        if 0 <= y + dy < 16 and 0 <= x + dx < 16 and g[y + dy][x + dx] == ".":
+            put(g, y + dy, x + dx, "y")
+
+
+def step_feet(g, sp, phase):
+    """Шаг: передние и задние лапы меняются местами по высоте."""
+    if phase % 2 == 0:
+        return
+    # поднимаем каждую вторую «лапу»: строка 15 сдвигается на пиксель вперёд
+    row = g[15][:]
+    g[15] = ["."] + row[:-1]
+    g[15] = [ch if ch in ".o" else "o" for ch in g[15]]
+
+
+def _unused_paw_up(g, sp):
+    """Поднятая лапа: «Удачи», «Радость»."""
+    x = {"cat": 14, "axolotl": 14, "panda": 14}[sp]
+    put(g, 10, x, "o"); put(g, 11, x, "b"); put(g, 11, x + 1, "o"); put(g, 12, x, "b"); put(g, 9, x, "o")
+
+
+def hug_arms(g, sp):
+    """Лапки обнимают грудку: полоса тела с контуром поверх живота."""
+    body = "s" if sp == "panda" else "b"
+    xs = [x for x in range(5, 16) if g[12][x] in "w"] or [8, 9, 10, 11]
+    x0, x1 = min(xs) - 1, max(xs) + 1
+    for x in range(x0, x1 + 1):
+        put(g, 12, x, "o")
+        put(g, 13, x, body)
+    put(g, 13, x0, "o"); put(g, 13, x1, "o")
+
+
+# ---------- сценарии: 4 кадра на состояние ----------
+def frames(sp, state):
+    out = []
+    for f in range(4):
+        g = grid(sp)
+        dy = 0
+        if state == "idle":
+            eyes(g, sp, "closed" if f == 3 else "open")
+            if f in (1, 2):
+                breathe(g, sp)
+        elif state == "happy":
+            eyes(g, sp, "happy"); mouth(g, sp, "smile"); blush(g, sp)
+            dy = -1 if f % 2 else 0
+        elif state == "eating":
+            eyes(g, sp, "happy"); mouth(g, sp, "chew" if f % 2 else "open")
+        elif state == "sleeping":
+            eyes(g, sp, "closed"); zz(g, f, sp)
+            if f >= 2:
+                breathe(g, sp)
+        elif state == "sad":
+            eyes(g, sp, "open"); tear(g, sp, f % 2)
+        elif state == "missing":
+            eyes(g, sp, "look", look=1 if f < 2 else -1); mouth(g, sp, "round")
+        elif state == "walk":
+            eyes(g, sp, "open"); step_feet(g, sp, f)
+            if f >= 2:
+                g = mirror(g)
+        elif state == "love":
+            eyes(g, sp, "heart"); blush(g, sp)
+            if f % 2:
+                hy, hx = FACE[sp].get("heart", (0, 13))
+                heart_above(g, hx, hy)
+        elif state == "hug":
+            eyes(g, sp, "happy"); blush(g, sp); hug_arms(g, sp)
+        elif state == "kiss":
+            eyes(g, sp, "open"); mouth(g, sp, "kiss"); blush(g, sp)
+            fl = FACE[sp]["eyes"][0]
+            for dx in (0, 1):
+                put(g, er(sp), fl + dx, FACE[sp]["bg"]); put(g, er(sp) + 1, fl + dx, FACE[sp]["line"])
+            if f % 2:
+                r, c = FACE[sp]["mouth"]
+                put(g, r - 1, min(15, c + 3), "r")
+        elif state == "laugh":
+            eyes(g, sp, "happy"); mouth(g, sp, "open"); blush(g, sp)
+            dy = -1 if f % 2 else 0
+        elif state == "cheer":
+            eyes(g, sp, "open"); mouth(g, sp, "smile")
+            sparkle(g, 1, 8) if f % 2 else sparkle(g, 2, 1)
+        elif state == "joy":
+            eyes(g, sp, "happy"); mouth(g, sp, "open"); blush(g, sp)
+            dy = -1 if f % 2 else 0
+            if f % 2:
+                sparkle(g, 1, 8)
+        elif state == "sleepy":
+            eyes(g, sp, "half"); mouth(g, sp, "round" if f < 2 else "open")
+            if f % 2:
+                breathe(g, sp)
+        elif state == "surprised":
+            eyes(g, sp, "wide"); mouth(g, sp, "round")
+            dy = -1 if f in (1, 2) else 0
+        out.append((g, dy))
+    return out
+
+
+STATES = [
+    ("idle", "Спокоен"), ("happy", "Счастлив"), ("eating", "Кушает"), ("sleeping", "Спит"),
+    ("sad", "Грустит"), ("missing", "Скучает"), ("walk", "Прогулка"),
+    ("love", "Люблю"), ("hug", "Обнимаю"), ("kiss", "Чмок"), ("laugh", "Ха-ха"),
+    ("cheer", "Удачи"), ("joy", "Радость встречи"), ("sleepy", "Зевает"), ("surprised", "Ого"),
+]
+SPECIES = [("cat", "Котик"), ("axolotl", "Аксолотль"), ("panda", "Панда")]
+NEW = [("bunny", "Зайка"), ("dog", "Пёсик"), ("penguin", "Пингвин"), ("frog", "Лягушонок")]
+
+
+
+
+def export():
+    """Кадры для лукбука: {вид: {состояние: [[строки, сдвиг по y], ...4 кадра]}}."""
+    species = SPECIES + NEW
+    out = {"palettes": {sp: {**COMMON, **PAL[sp]} for sp, _ in species},
+           "species": [[sp, name] for sp, name in species],
+           "states": [[st, title] for st, title in STATES],
+           "frames": {}}
+    for sp, _ in species:
+        out["frames"][sp] = {}
+        for st, _ in STATES:
+            out["frames"][sp][st] = [["".join(r) for r in g] + [dy] for g, dy in frames(sp, st)]
+    return out
+
+
+def write_lookbook():
+    path = os.path.join(ROOT, "lookbook.html")
+    html = open(path, encoding="utf-8").read()
+    block = ("/* PETS16-DATA: сгенерировано Tools/make_pets16.py */ const P16 = "
+             + json.dumps(export(), ensure_ascii=False, separators=(",", ":")) + "; /* /PETS16-DATA */")
+    new, n = re.subn(r"/\* PETS16-DATA:.*?/\* /PETS16-DATA \*/", lambda _: block, html, flags=re.S)
+    if not n:
+        raise SystemExit("lookbook.html: маркер PETS16-DATA не найден")
+    open(path, "w", encoding="utf-8").write(new)
+    print(path)
+
+
+if __name__ == "__main__":
+    for name, g in TQ.items():
+        assert len(g) == 16 and all(len(r) == 16 for r in g), name
+    write_lookbook()
