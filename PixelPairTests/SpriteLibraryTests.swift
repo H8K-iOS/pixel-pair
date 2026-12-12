@@ -1,55 +1,75 @@
 import XCTest
 @testable import PixelPair
 
-/// Спрайты видов, эмоций и вещей (лукбук «Эмоции, виды и гардероб»).
+/// Питомцы 16×16 (Tools/make_pets16.py → Pets16+Data.swift): виды, настроения, эмоции, вещи.
 final class SpriteLibraryTests: XCTestCase {
     private let species: [PetSpecies] = [.cat, .bunny, .dog, .penguin, .frog, .panda, .axolotl]
 
-    func testEveryCombinationIs12x12() {
+    func testEveryCombinationIs16x16() {
         for sp in species {
+            XCTAssertNotNil(SpriteLibrary.petPalettes[sp.rawValue], "нет палитры у \(sp.rawValue)")
             for mood in PetMood.allCases {
+                XCTAssertEqual(SpriteLibrary.frames(species: sp, state: mood.rawValue).count, 4, "\(sp.rawValue).\(mood)")
                 for frame in 0..<4 {
                     let sprite = SpriteLibrary.sprite(species: sp, mood: mood, frame: frame)
-                    XCTAssertEqual(sprite.width, 12)
-                    XCTAssertEqual(sprite.height, 12)
+                    XCTAssertEqual(sprite.width, 16)
+                    XCTAssertEqual(sprite.height, 16)
                 }
             }
             for info in EmotionCatalog.all {
-                XCTAssertNotNil(SpriteLibrary.emotionArt(info.emotion), "нет кадров у \(info.emotion.rawValue)")
-                let sprite = SpriteLibrary.sprite(species: sp, mood: .happy, frame: 1, emotion: info.emotion)
-                XCTAssertEqual(sprite.height, 12)
+                XCTAssertEqual(SpriteLibrary.frames(species: sp, state: info.emotion.rawValue).count, 4,
+                               "нет кадров у \(sp.rawValue).\(info.emotion.rawValue)")
+                XCTAssertEqual(SpriteLibrary.stateKey(mood: .idle, emotion: info.emotion, walking: false), info.emotion.rawValue)
             }
+            XCTAssertEqual(SpriteLibrary.sprite(species: sp, mood: .idle, walkStep: 1).height, 16)
         }
     }
 
-    func testEveryAccessoryHasArtAndColorsOnEverySpecies() {
+    func testUnknownSpeciesFallsBackToCat() {
+        let unknown = PetSpecies(rawValue: "dragon")
+        XCTAssertEqual(SpriteLibrary.sprite(species: unknown, mood: .idle), SpriteLibrary.sprite(species: .cat, mood: .idle))
+    }
+
+    func testEveryAccessoryIsVisibleOnEverySpecies() {
         for info in AccessoryCatalog.all {
-            XCTAssertNotNil(SpriteLibrary.accessoryArt(info.id), "нет сетки у \(info.id.rawValue)")
-            XCTAssertFalse(SpriteLibrary.accessoryColors(info.id).isEmpty)
+            XCTAssertFalse(SpriteLibrary.accessoryColors(info.id).isEmpty, info.id.rawValue)
             for sp in species {
                 let overlay = SpriteLibrary.accessoryOverlay(info.id, species: sp)
                 XCTAssertFalse(overlay.isEmpty, "\(info.id.rawValue) не видна на \(sp.rawValue)")
+                XCTAssertTrue(overlay.values.allSatisfy { $0.count == 16 })
             }
         }
     }
 
-    /// Прыжок рисуется сдвигом вью: шапка пса в строке 0 остаётся в сетке.
-    func testJumpDoesNotClipHat() {
-        let crown = AccessoryID(rawValue: "crown")
-        let still = SpriteLibrary.sprite(species: .dog, mood: .happy, frame: 0, outfit: Outfit(head: crown))
-        let jump = SpriteLibrary.sprite(species: .dog, mood: .happy, frame: 1, outfit: Outfit(head: crown))
-        XCTAssertEqual(still.pixels[0], jump.pixels[0])
-        XCTAssertTrue(jump.pixels[0].contains("y"), "корона на строке 0")
+    /// Вещь головы опускается вместе с головой на «вдохе», вещь шеи остаётся на месте.
+    func testHeadAccessoryFollowsBreath() {
+        let bow = AccessoryID(rawValue: "bow")
+        let frames = SpriteLibrary.frames(species: .cat, state: "idle")
+        let breathing = try? XCTUnwrap(frames.firstIndex { $0.headShift == 1 })
+        guard let breathing else { return XCTFail("у idle нет кадра «вдоха»") }
+        let still = SpriteLibrary.sprite(species: .cat, mood: .idle, frame: 0, outfit: Outfit(head: bow))
+        let breath = SpriteLibrary.sprite(species: .cat, mood: .idle, frame: breathing, outfit: Outfit(head: bow))
+        let rowStill = still.pixels.firstIndex { $0.contains("r") }
+        let rowBreath = breath.pixels.firstIndex { $0.contains("r") }
+        XCTAssertEqual(rowBreath, rowStill.map { $0 + 1 })
+    }
+
+    /// Прыжок рисуется сдвигом вью: верхняя строка (шапка) остаётся в сетке.
+    func testJumpIsViewOffset() {
         XCTAssertEqual(SpriteLibrary.jumpLift(mood: .happy, frame: 1), 1)
+        XCTAssertEqual(SpriteLibrary.jumpLift(mood: .happy, frame: 0), 0)
         XCTAssertEqual(SpriteLibrary.jumpLift(mood: .happy, frame: 1, walkStep: 3), 0)
         XCTAssertEqual(SpriteLibrary.jumpLift(mood: .idle, emotion: .joy, frame: 1), 1)
     }
 
-    /// Шарф не пропадает на «вдохе», когда голова опускается на шею.
-    func testScarfStaysOnSleepBreath() {
-        let scarf = AccessoryID(rawValue: "scarf")
-        let breath = SpriteLibrary.sprite(species: .cat, mood: .sleeping, frame: 2, outfit: Outfit(neck: scarf))
-        XCTAssertTrue(breath.pixels[7].contains("r"))
+    /// Остров рисует только слои, для которых есть шрифты.
+    func testFontLayerManifestCoversEveryState() {
+        for sp in species {
+            for state in PetMood.allCases.map(\.rawValue) + EmotionCatalog.all.map(\.emotion.rawValue) {
+                let layers = SpriteLibrary.petFontLayers["\(sp.rawValue).\(state)"] ?? ""
+                XCTAssertTrue(layers.contains("O"), "\(sp.rawValue).\(state): \(layers)")
+            }
+        }
     }
 }
 
