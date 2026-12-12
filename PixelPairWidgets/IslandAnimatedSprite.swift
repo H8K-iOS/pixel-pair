@@ -85,20 +85,23 @@ struct IslandAnimatedSprite: View {
         self.size = size
     }
 
-    private static let moodLayers: [(name: String, color: PixelColor)] = [
-        ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("T", .tear), ("O", .outline),
-    ]
-    /// У эмоций нет слёз, зато есть красное сердечко (`EMOTION_LAYERS` в make_sprite_fonts.py).
-    private static let emotionLayers: [(name: String, color: PixelColor)] = [
-        ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("O", .outline), ("R", .red),
+    /// Буква шрифтового слоя → цвет (`LAYERS` в Tools/make_pets16.py).
+    static let layerColors: [Character: PixelColor] = [
+        "O": .outline, "B": .body, "S": .shade, "W": .belly, "P": .blush,
+        "T": .tear, "H": .highlight, "R": .red, "Y": .yellow, "Z": .sleepZ,
     ]
 
-    /// Слои питомца: имя шрифта и цвет.
+    /// Слои питомца: имя шрифта и цвет. Только слои, в которых у состояния есть пиксели
+    /// (`SpriteLibrary.petFontLayers`): остальных файлов нет.
     private var petLayers: [(font: String, color: PixelColor)] {
-        if let emotion, emotion.info != nil {
-            return Self.emotionLayers.map { (SpriteFonts.name(species: species, emotion: emotion, layer: $0.name), $0.color) }
+        let art = PetSpecies(rawValue: SpriteLibrary.artSpecies(species))
+        let state = SpriteLibrary.stateKey(mood: mood, emotion: emotion, walking: false)
+        let letters = SpriteLibrary.petFontLayers["\(art.rawValue).\(state)"] ?? ""
+        return letters.compactMap { letter in
+            guard let color = Self.layerColors[letter] else { return nil }
+            let name = "PPSprite-\(SpriteFonts.upperFirst(art.rawValue))-\(SpriteFonts.upperFirst(state))-\(letter)"
+            return (name, color)
         }
-        return Self.moodLayers.map { (SpriteFonts.name(species: species, mood: mood, layer: $0.name), $0.color) }
     }
 
     /// Слои вещей: по цвету на слой, вещь головы поверх вещи шеи.
@@ -106,8 +109,9 @@ struct IslandAnimatedSprite: View {
         guard emotion == nil, SpriteFonts.dressedMoods.contains(mood) else { return [] }
         return [outfit.neck, outfit.head].compactMap { $0 }.flatMap { id -> [(font: String, color: PixelColor)] in
             guard id.info?.fits(species) == true else { return [] }
+            let art = PetSpecies(rawValue: SpriteLibrary.artSpecies(species))
             return SpriteLibrary.accessoryColors(id).map {
-                (SpriteFonts.name(accessory: id, species: species, mood: mood, layer: String($0.rawValue).uppercased()), $0)
+                (SpriteFonts.name(accessory: id, species: art, mood: mood, layer: String($0.rawValue).uppercased()), $0)
             }
         }
     }
@@ -117,7 +121,7 @@ struct IslandAnimatedSprite: View {
         let accessories = accessoryLayers
         // Вещь без своих шрифтов просто не рисуется в острове: питомец важнее.
         let shownAccessories = SpriteFonts.registerAll(accessories.map(\.font)) ? accessories : []
-        if SpriteFonts.animatedMoods.contains(mood), SpriteFonts.registerAll(pet.map(\.font)) {
+        if SpriteFonts.animatedMoods.contains(mood), !pet.isEmpty, SpriteFonts.registerAll(pet.map(\.font)) {
             let palette = SpriteLibrary.palette(for: species)
             // Отсчёт от полуночи: единицы секунд таймера = секунды текущего времени.
             let start = Calendar.current.startOfDay(for: .now)
@@ -161,8 +165,8 @@ struct IslandWalkSprite: View {
         case leading = "L"
         case trailing = "T"
 
-        /// Ширина зоны в пикселях спрайта. Совпадает с ZONE_WIDTH в make_walk_fonts.py.
-        var pixels: CGFloat { self == .leading ? 28 : 20 }
+        /// Ширина зоны в пикселях спрайта 16×16. Совпадает с ZONE_WIDTH в make_walk_fonts.py.
+        var pixels: CGFloat { self == .leading ? 37 : 27 }
 
         static let allNames: [Zone] = [.leading, .trailing]
     }
@@ -187,14 +191,15 @@ struct IslandWalkSprite: View {
     let species: PetSpecies
     let mood: PetMood
     let zone: Zone
-    /// Высота спрайта в pt (12 пикселей спрайта).
+    /// Высота спрайта в pt (16 пикселей спрайта).
     let height: CGFloat
 
+    /// Слои прогулки: `LAYERS` в make_walk_fonts.py.
     private static let layers: [(name: String, color: PixelColor)] = [
-        ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("O", .outline),
+        ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("H", .highlight), ("O", .outline),
     ]
 
-    var width: CGFloat { zone.pixels * height / 12 }
+    var width: CGFloat { zone.pixels * height / CGFloat(SpriteLibrary.size) }
 
     var body: some View {
         let palette = SpriteLibrary.palette(for: species)

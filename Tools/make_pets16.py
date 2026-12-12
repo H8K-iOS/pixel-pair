@@ -7,8 +7,13 @@
 При переносе в приложение этот файл станет источником для Swift и шрифтов острова,
 как Tools/make_scenes.py для сцен.
 
+Это единственный источник питомцев: из него генерируются лукбук, данные Swift и шрифты острова.
+
 Запуск:  python3 Tools/make_pets16.py
-Результат: данные в lookbook.html между маркерами PETS16-DATA (раздел «Питомцы 16×16»).
+         pip install fonttools && python3 Tools/make_sprite_fonts.py && python3 Tools/make_walk_fonts.py \
+             && python3 Tools/make_accessory_fonts.py
+Результат: данные в lookbook.html между маркерами PETS16-DATA (раздел «Питомцы 16×16»),
+           Shared/Sprites/Pets16+Data.swift (кадры, палитры, слои шрифтов, вещи на каждом виде).
 
 Символы сетки: o контур, b тело, s тень/пятна, w светлое (живот, мордочка), p розовый,
 e глаз, h блик, t слеза, r сердечко, y искорка, z «Z» сна, . прозрачно.
@@ -250,8 +255,12 @@ def blush(g, sp):
         put(g, y, x, "p")
 
 
+_BREATHED = [False]
+
+
 def breathe(g, sp):
     """«Вдох»: голова (строки 0..head) опускается на пиксель."""
+    _BREATHED[0] = True
     h = FACE[sp]["head"]
     for y in range(h, 0, -1):
         g[y] = g[y - 1][:]
@@ -318,10 +327,16 @@ def hug_arms(g, sp):
 
 # ---------- сценарии: 4 кадра на состояние ----------
 def frames(sp, state):
+    return [(g, dy) for g, dy, _ in frames_meta(sp, state)]
+
+
+def frames_meta(sp, state):
+    """Кадры с отметкой «вдоха» (голова опущена на пиксель): по ней вещи головы двигаются вместе с ней."""
     out = []
     for f in range(4):
         g = grid(sp)
         dy = 0
+        _BREATHED[0] = False
         if state == "idle":
             eyes(g, sp, "closed" if f == 3 else "open")
             if f in (1, 2):
@@ -376,7 +391,7 @@ def frames(sp, state):
         elif state == "surprised":
             eyes(g, sp, "wide"); mouth(g, sp, "round")
             dy = -1 if f in (1, 2) else 0
-        out.append((g, dy))
+        out.append((g, dy, 1 if _BREATHED[0] else 0))
     return out
 
 
@@ -390,6 +405,140 @@ SPECIES = [("cat", "Котик"), ("axolotl", "Аксолотль"), ("panda", "
 NEW = [("bunny", "Зайка"), ("dog", "Пёсик"), ("penguin", "Пингвин"), ("frog", "Лягушонок")]
 
 
+
+
+# ---------- вещи (D14) на сетке 16×16 ----------
+# Вещи головы ставятся на макушку: (строка, на которой стоит низ вещи; центр по x).
+# Точки крепления — предварительные (ios-architect), ui-designer может поправить.
+HAT_ANCHOR = {
+    "cat": (3, 9), "axolotl": (3, 8), "panda": (2, 8), "bunny": (3, 8),
+    "dog": (2, 9), "penguin": (1, 9), "frog": (4, 9),
+}
+# Шапки: строки снизу вверх ставятся на якорь; right — сбоку («цветочек за ухом»).
+HATS = {
+    "bow": (["r...r", "rrprr"], False),
+    "flower": (["ry", "rr"], True),
+    "beanie": ([".cc.", "rrrr"], False),
+    "partyHat": ([".r.", "yry"], False),
+    "crown": (["y..y", "yrry"], False),
+}
+NECK = ("scarf", "bowtie", "bandana")
+ACCESSORIES = list(HATS) + ["glasses"] + list(NECK)
+ACCESSORY_SLOT = {**{a: "head" for a in HATS}, "glasses": "head", **{a: "neck" for a in NECK}}
+
+
+def accessory_grid(sp, acc):
+    """Пиксели вещи на сетке 16×16 в обычной позе вида (без «вдоха» и прыжка)."""
+    g = [["."] * 16 for _ in range(16)]
+    base = TQ[sp]
+    if acc in HATS:
+        rows, right = HATS[acc]
+        y0, cx = HAT_ANCHOR[sp]
+        x0 = cx + 2 if right else cx - len(rows[0]) // 2
+        for i, row in enumerate(rows):
+            for j, ch in enumerate(row):
+                if ch != ".":
+                    put(g, y0 - (len(rows) - 1 - i), x0 + j, ch)
+    elif acc == "glasses":
+        top = er(sp)
+        cols = FACE[sp]["eyes"]
+        for c in cols:  # оправа вокруг глаза 2×2, сами глаза остаются видны
+            for y in range(top - 1, top + 3):
+                for x in range(c - 1, c + 3):
+                    if y in (top - 1, top + 2) or x in (c - 1, c + 2):
+                        put(g, y, x, "n")
+        for x in range(cols[0] + 3, cols[1] - 1):  # перемычка
+            put(g, top, x, "n")
+    else:
+        neck = FACE[sp]["head"] + 1
+        cells = [x for x, ch in enumerate(base[neck]) if ch not in ".o"]
+        x0, x1 = min(cells), max(cells)
+        cx = (x0 + x1) // 2
+        if acc == "scarf":
+            for x in range(x0, x1 + 1):
+                put(g, neck, x, "r")
+            put(g, neck + 1, min(x1, cx + 2), "r")
+        elif acc == "bowtie":
+            for x in (cx - 2, cx - 1, cx, cx + 1, cx + 2):
+                put(g, neck, x, "n")
+            put(g, neck + 1, cx - 2, "n"); put(g, neck + 1, cx + 2, "n")
+        elif acc == "bandana":
+            for x in range(x0, x1 + 1):
+                put(g, neck, x, "g")
+            for x in (cx - 1, cx, cx + 1):
+                put(g, neck + 1, x, "g")
+            put(g, neck + 2, cx, "g")
+    return g
+
+
+def accessory_frames(sp, acc, state):
+    """4 кадра вещи с тем же движением, что у питомца: «вдох» опускает вещь головы, прыжок поднимает всё."""
+    out = []
+    for _, dy, b in frames_meta(sp, state):
+        base = accessory_grid(sp, acc)
+        shift = b if ACCESSORY_SLOT[acc] == "head" else 0
+        g = [["."] * 16 for _ in range(16)]
+        for y in range(16):
+            for x in range(16):
+                if base[y][x] != "." and 0 <= y + shift < 16:
+                    g[y + shift][x] = base[y][x]
+        out.append((g, dy))
+    return out
+
+
+# Шрифтовые слои: символы сетки → имя слоя. Глаз рисуется цветом контура.
+LAYERS = {"O": "oe", "B": "b", "S": "s", "W": "w", "P": "p", "T": "t", "H": "h", "R": "r", "Y": "y", "Z": "z"}
+STATE_FONT_NAME = {st: st[0].upper() + st[1:] for st, _ in STATES}
+
+
+def layers_used(frame_list):
+    chars = {ch for g, _ in frame_list for row in g for ch in row}
+    return "".join(name for name, cs in LAYERS.items() if any(c in chars for c in cs))
+
+
+def write_swift():
+    species = [sp for sp, _ in SPECIES + NEW]
+    lines = [
+        "// Сгенерировано Tools/make_pets16.py — не правь руками, меняй данные там и перезапусти.",
+        "// swiftlint:disable all",
+        "",
+        "extension SpriteLibrary {",
+        "    /// Кадры питомцев 16×16: «вид.состояние» → 4 кадра. dy — сдвиг всего спрайта (−1 прыжок),",
+        "    /// headShift — голова опущена на пиксель («вдох»), с ней двигаются вещи головы.",
+        "    static let petFrames: [String: [PetFrame]] = [",
+    ]
+    for sp in species:
+        for st, _ in STATES:
+            lines.append(f'        "{sp}.{st}": [')
+            for g, dy, b in frames_meta(sp, st):
+                rows = ", ".join('"' + "".join(r) + '"' for r in g)
+                lines.append(f"            PetFrame(rows: [{rows}], dy: {dy}, headShift: {b}),")
+            lines.append("        ],")
+    lines += ["    ]", "",
+              "    /// Шрифтовые слои острова, в которых у состояния есть пиксели (остальных файлов нет).",
+              "    static let petFontLayers: [String: String] = ["]
+    for sp in species:
+        for st, _ in STATES:
+            lines.append(f'        "{sp}.{st}": "{layers_used(frames(sp, st))}",')
+    lines += ["    ]", "",
+              "    /// Цвета: «вид» → символ сетки → RGB.",
+              "    static let petPalettes: [String: [Character: UInt32]] = ["]
+    for sp in species:
+        pal = {**COMMON, **PAL[sp]}
+        items = ", ".join(f'"{k}": 0x{v.lstrip("#").upper()}' for k, v in sorted(pal.items()))
+        lines.append(f'        "{sp}": [{items}],')
+    lines += ["    ]", "",
+              "    /// Вещи на каждом виде в обычной позе: «вид.вещь» → строка → 16 символов («.» — пусто).",
+              "    static let accessoryGrids: [String: [Int: String]] = ["]
+    for sp in species:
+        for acc in ACCESSORIES:
+            g = accessory_grid(sp, acc)
+            rows = ", ".join(f'{y}: "{"".join(r)}"' for y, r in enumerate(g) if any(c != "." for c in r))
+            lines.append(f'        "{sp}.{acc}": [{rows}],')
+    lines += ["    ]", "}", ""]
+    path = os.path.join(ROOT, "Shared", "Sprites", "Pets16+Data.swift")
+    open(path, "w", encoding="utf-8").write("\n".join(lines))
+    print(path)
 
 
 def export():
@@ -422,3 +571,4 @@ if __name__ == "__main__":
     for name, g in TQ.items():
         assert len(g) == 16 and all(len(r) == 16 for r in g), name
     write_lookbook()
+    write_swift()

@@ -482,16 +482,8 @@ struct PetRoomView: View {
                               outfit: outfit)
                     .frame(width: spriteSize, height: spriteSize)
                     .scaleEffect(x: walks && !goingRight ? -1 : 1, y: 1)
-                    // Во сне тихо дышит: раз в 2 секунды поднимается на «пиксель» спрайта.
-                    .offset(y: mood == .sleeping && emotion == nil && Int(t) % 2 == 1 ? -spriteSize / 12 : 0)
+                    // Дыхание во сне и «Z» теперь в самих кадрах питомца 16×16 (Tools/make_pets16.py).
                     .position(x: x + spriteSize / 2, y: size.height - 10 - spriteSize / 2)
-
-                if mood == .sleeping {
-                    Text("z Z")
-                        .font(Typo.display(22))
-                        .foregroundStyle(isDark ? Color.white.opacity(0.6) : Palette.muted)
-                        .position(x: size.width / 2 + spriteSize / 2, y: size.height - spriteSize - 20)
-                }
             }
         }
     }

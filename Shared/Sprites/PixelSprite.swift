@@ -9,6 +9,10 @@ enum PixelColor: Character, CaseIterable {
     case blush = "p"
     case eye = "e"
     case tear = "t"
+    /// Блик в глазу (питомцы 16×16).
+    case highlight = "h"
+    /// «Z» сна над головой.
+    case sleepZ = "z"
     // Цвета вещей и эмоций (сердечко «Люблю», бантик, очки).
     case red = "r"
     case yellow = "y"
@@ -119,7 +123,8 @@ struct PetSpriteView: View {
     var outfit: Outfit = Outfit()
 
     var body: some View {
-        let lift = SpriteLibrary.jumpLift(mood: mood, emotion: emotion, frame: frame, walkStep: walkStep)
+        let lift = SpriteLibrary.jumpLift(mood: mood, emotion: emotion, frame: frame, walkStep: walkStep,
+                                          species: species)
         PixelSpriteView(
             sprite: SpriteLibrary.sprite(species: species, mood: mood, frame: frame, walkStep: walkStep,
                                          emotion: emotion, outfit: outfit),
