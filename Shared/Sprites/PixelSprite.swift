@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 
 /// Символ в текстовой сетке спрайта и его роль.
 enum PixelColor: Character, CaseIterable {
@@ -24,6 +25,18 @@ enum PixelColor: Character, CaseIterable {
 struct SpritePalette {
     let colors: [PixelColor: Color]
     func color(_ key: PixelColor) -> Color { colors[key] ?? .clear }
+
+    /// Для тонированных виджетов и экрана блокировки (`widgetRenderingMode` не `.fullColor`).
+    /// Там система красит всё одним цветом и оставляет только прозрачность, поэтому роли
+    /// различаются альфой: контур и глаза сплошные, тело полупрозрачное, пузо почти прозрачное,
+    /// блик — дырка в глазу. Иначе питомец сливается в силуэт без лица.
+    static let monochrome = SpritePalette(colors: [
+        .outline: .white, .eye: .white, .body: .white.opacity(0.32), .shade: .white.opacity(0.5),
+        .belly: .white.opacity(0.12), .blush: .white.opacity(0.5), .tear: .white.opacity(0.7),
+        .highlight: .clear, .sleepZ: .white.opacity(0.8),
+        .red: .white.opacity(0.85), .yellow: .white.opacity(0.7), .green: .white.opacity(0.75),
+        .navy: .white.opacity(0.95), .cream: .white.opacity(0.3),
+    ])
 }
 
 /// Спрайт как сетка символов: `.` — прозрачно, остальные символы из `PixelColor`.
@@ -122,13 +135,15 @@ struct PetSpriteView: View {
     /// Что надето (D14).
     var outfit: Outfit = Outfit()
 
+    @Environment(\.widgetRenderingMode) private var renderingMode
+
     var body: some View {
         let lift = SpriteLibrary.jumpLift(mood: mood, emotion: emotion, frame: frame, walkStep: walkStep,
                                           species: species)
         PixelSpriteView(
             sprite: SpriteLibrary.sprite(species: species, mood: mood, frame: frame, walkStep: walkStep,
                                          emotion: emotion, outfit: outfit),
-            palette: SpriteLibrary.palette(for: species)
+            palette: renderingMode == .fullColor ? SpriteLibrary.palette(for: species) : .monochrome
         )
         // Прыжок — сдвиг на пиксель спрайта, а не сетки: верхняя строка (уши, шапка) не обрезается.
         .visualEffect { content, proxy in

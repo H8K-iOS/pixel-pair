@@ -118,12 +118,6 @@ private struct IslandLook {
     /// Любимая эмоция рядом со «Скучаю». Ночью только тихое «Скучаю»: эмоции копятся до утра (D12).
     var favoriteEmotion: PetEmotion? { isNight ? nil : FavoriteEmotions.list(1).first }
 
-    /// Прогулка по свёрнутому острову: без эмоции и без одежды.
-    var walks: Bool {
-        IslandWalkSprite.walks(species: state.species(context.attributes), mood: state.mood,
-                               emotion: state.emotion, outfit: state.outfit)
-    }
-
     /// «гостит у тебя до 22:50» или «визит окончен». Без бегущих секунд: мягче, чем обратный отсчёт.
     var statusLine: Text {
         isOver ? Text("визит окончен") : Text("гостит у тебя до \(VisitUI.clock(state.visitEndsAt))")

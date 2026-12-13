@@ -1,9 +1,23 @@
+import UIKit
 import XCTest
 @testable import PixelPair
 
 /// Питомцы 16×16 (Tools/make_pets16.py → Pets16+Data.swift): виды, настроения, эмоции, вещи.
 final class SpriteLibraryTests: XCTestCase {
     private let species: [PetSpecies] = [.cat, .bunny, .dog, .penguin, .frog, .panda, .axolotl]
+
+    /// Тонированный виджет: у каждой роли есть цвет, контур и глаз сплошные, тело прозрачнее контура.
+    func testMonochromePaletteKeepsFaceReadable() {
+        let mono = SpritePalette.monochrome
+        func alpha(_ key: PixelColor) -> CGFloat { UIColor(mono.color(key)).cgColor.alpha }
+        for key in PixelColor.allCases where key != .highlight {
+            XCTAssertNotNil(mono.colors[key], "\(key)")
+        }
+        XCTAssertEqual(alpha(.outline), 1, accuracy: 0.01)
+        XCTAssertEqual(alpha(.eye), 1, accuracy: 0.01)
+        XCTAssertLessThan(alpha(.body), alpha(.outline))
+        XCTAssertLessThan(alpha(.belly), alpha(.body))
+    }
 
     func testEveryCombinationIs16x16() {
         for sp in species {

@@ -3,15 +3,10 @@
 Питомцы 16×16, стиль B (три четверти): сетки 7 видов и кадры всего поведения
 (6 настроений, прогулка, 8 эмоций). Единственный источник для новых моделек.
 
-Пока это проба для лукбука: приложение рисует питомцев 12×12 (SpriteLibrary.swift).
-При переносе в приложение этот файл станет источником для Swift и шрифтов острова,
-как Tools/make_scenes.py для сцен.
-
 Это единственный источник питомцев: из него генерируются лукбук, данные Swift и шрифты острова.
 
 Запуск:  python3 Tools/make_pets16.py
-         pip install fonttools && python3 Tools/make_sprite_fonts.py && python3 Tools/make_walk_fonts.py \
-             && python3 Tools/make_accessory_fonts.py
+         pip install fonttools && python3 Tools/make_sprite_fonts.py && python3 Tools/make_accessory_fonts.py
 Результат: данные в lookbook.html между маркерами PETS16-DATA (раздел «Питомцы 16×16»),
            Shared/Sprites/Pets16+Data.swift (кадры, палитры, слои шрифтов, вещи на каждом виде).
 
