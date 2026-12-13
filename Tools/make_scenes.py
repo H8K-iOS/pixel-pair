@@ -8,8 +8,8 @@
 
 Запуск:  python3 Tools/make_scenes.py
 
-Три варианта на сцену: day (светлая тема), dark (тёмная тема днём: приглушённый вечерний свет,
-без звёзд) и night (ночь по расписанию сна пары, общая для обеих тем). Остров и экран блокировки
+Три варианта на сцену: day (светлая тема), dark (тёмная тема днём: «Закат» — золотой час,
+солнце садится за горизонт, тёплые окна и торшер, без звёзд; выбор пользователя 2026-12-13) и night (ночь по расписанию сна пары, общая для обеих тем). Остров и экран блокировки
 всегда тёмные и берут dark днём.
 
 Сцена — статичная картинка, без таймеров: небо полосами, горизонт и земля построчно,
@@ -65,6 +65,14 @@ PROPS = {
     "house1": ["ccccc", "clclc", "ccccc", "clclc", "ccccc", "clclc", "ccccc", "ccccc"],
     "house2": ["..a...", "..a...", "cccccc", "clcclc", "cccccc", "clcclc", "cccccc"],
     "house3": ["cccc", "clcc", "cccc", "cclc", "cccc", "clcc", "cccc", "cccc", "cccc"],
+    # Закат (dark): солнце наполовину за горизонтом, блики на воде, окно и торшер вечером, коврик.
+    # Солнце и блики стоят на земле с dy = -строк горизонта, чтобы лечь на линию горизонта при любой высоте.
+    "sunLow": [".yyyyy.", "yyyyyyy", "yyyyyyy"],
+    "glint": ["yy.yyy..yy"],
+    "glint2": [".y..yy.y."],
+    "windowSunset": ["fffffffff", "fkkkfkkkf", "fjjjfjjjf", "fffffffff", "fjjjfjjjf", "fqqqfqqqf", "fffffffff"],
+    "lampOn": ["..yyy..", ".yyyyy.", "yyyyyyy", "...f...", "...f...", "...f...", "..fff.."],
+    "rug": ["uuuuuuuuuuuuuuuuuu"],
 }
 
 # Сцены. access: "starter" или число дней ниточки (отдельные вехи от вещей, см. отчёт).
@@ -82,14 +90,16 @@ SCENES = [
             ],
         },
         "dark": {
-            "sky": ["#3A3046", "#41364F"], "horizon": ["#4A3D57", "#524462"],
-            "ground": ["#5A4A63", "#52435B", "#493B52"], "stars": 0,
-            "pal": {"k": "#7A6FA8", "f": "#6E5A7E", "p": "#8A5442", "g": "#4E8058", "G": "#3A6646"},
+            "sky": ["#4A3348", "#553A4E"], "horizon": ["#6A4352", "#734A58"],
+            "ground": ["#7A4E4A", "#6E4542", "#613C3A"], "stars": 0,
+            "pal": {"k": "#FFB38A", "j": "#FF8E72", "q": "#C9708A", "f": "#3E2A3C", "y": "#FFC97A",
+                    "p": "#8A4A3A", "g": "#5E8A55", "G": "#47703F", "u": "#8A4F63"},
             "props": [
-                {"g": "window", "x": 0.2, "at": "sky", "y": 1, "detail": 0},
+                {"g": "windowSunset", "x": 0.2, "at": "sky", "y": 1, "detail": 0},
                 {"g": "picture", "x": 0.55, "at": "sky", "y": 2, "detail": 1},
-                {"g": "lamp", "x": 0.62, "at": "ground", "detail": 1},
-                {"g": "plant", "x": 0.88, "at": "ground", "detail": 0},
+                {"g": "lampOn", "x": 0.74, "at": "ground", "detail": 1},
+                {"g": "plant", "x": 0.92, "at": "ground", "detail": 0},
+                {"g": "rug", "x": 0.5, "at": "ground", "dy": 2, "detail": 1},
             ],
         },
         "night": {
@@ -117,15 +127,15 @@ SCENES = [
             ],
         },
         "dark": {
-            "sky": ["#4B4E7A", "#6C5F88"], "horizon": ["#3F6B52"],
-            "ground": ["#4E7F58", "#447350", "#3B6646"], "stars": 0,
-            "pal": {"y": "#FFB86B", "w": "#C9C2E0", "g": "#3F6B52", "G": "#2F5440", "r": "#C25A78"},
+            "sky": ["#5B4A8B", "#9A5E8E", "#E07A6E", "#F2A66B"], "horizon": ["#4A6B4E"],
+            "ground": ["#3F6446", "#375A3F", "#2F4E37"], "stars": 0,
+            "pal": {"y": "#FFD58A", "w": "#F4C7B0", "g": "#4A6B4E", "G": "#3A5940", "r": "#D9667E"},
             "props": [
-                {"g": "sun", "x": 0.85, "at": "sky", "y": 2, "detail": 0},
-                {"g": "cloud", "x": 0.35, "at": "sky", "y": 1, "detail": 1},
+                {"g": "sunLow", "x": 0.9, "at": "ground", "dy": -1, "detail": 0},
+                {"g": "cloud", "x": 0.3, "at": "sky", "y": 3, "detail": 1},
                 {"g": "bush", "x": 0.1, "at": "ground", "detail": 0},
                 {"g": "flower", "x": 0.7, "at": "ground", "detail": 1},
-                {"g": "flowerY", "x": 0.78, "at": "ground", "detail": 1},
+                {"g": "flowerY", "x": 0.77, "at": "ground", "detail": 1},
             ],
         },
         "night": {
@@ -153,12 +163,14 @@ SCENES = [
             ],
         },
         "dark": {
-            "sky": ["#3E4A7A", "#7A5E8A"], "horizon": ["#2F5C86", "#3A6C96", "#6C8FB4"],
-            "ground": ["#9C8664", "#8F7A59", "#826E4F"], "stars": 0,
-            "pal": {"y": "#FFB86B", "w": "#C9C2E0", "g": "#3A6650", "t": "#5E4636"},
+            "sky": ["#4E4A86", "#8A5C8E", "#D9707A", "#F29C6B"], "horizon": ["#7A5C8A", "#5E4C80", "#4A4276"],
+            "ground": ["#C99A74", "#B88A68", "#A67B5C"], "stars": 0,
+            "pal": {"y": "#FFD58A", "w": "#F4C7B0", "g": "#3B3050", "t": "#3B3050"},
             "props": [
-                {"g": "sun", "x": 0.82, "at": "sky", "y": 2, "detail": 0},
-                {"g": "cloud", "x": 0.45, "at": "sky", "y": 1, "detail": 1},
+                {"g": "sunLow", "x": 0.8, "at": "ground", "dy": -3, "detail": 0},
+                {"g": "glint", "x": 0.8, "at": "ground", "dy": -2, "detail": 1},
+                {"g": "glint2", "x": 0.8, "at": "ground", "dy": -1, "detail": 1},
+                {"g": "cloud", "x": 0.4, "at": "sky", "y": 4, "detail": 1},
                 {"g": "palm", "x": 0.1, "at": "ground", "detail": 0},
             ],
         },
@@ -186,11 +198,11 @@ SCENES = [
             ],
         },
         "dark": {
-            "sky": ["#353B6B", "#5A4C7E"], "horizon": [],
-            "ground": ["#7A4A47", "#6C4140", "#5E3838"], "stars": 0,
-            "pal": {"c": "#3E4672", "l": "#FFD34D", "a": "#4E5684", "w": "#B9B2D6"},
+            "sky": ["#4A3F7A", "#8A5A8A", "#E0806E"], "horizon": [],
+            "ground": ["#6E3E46", "#62373F", "#552F37"], "stars": 0,
+            "pal": {"c": "#3E3358", "l": "#FFC46B", "a": "#3E3358", "w": "#F4C7B0"},
             "props": [
-                {"g": "cloud", "x": 0.55, "at": "sky", "y": 1, "detail": 1},
+                {"g": "cloud", "x": 0.55, "at": "sky", "y": 3, "detail": 1},
                 {"g": "house1", "x": 0.12, "at": "ground", "detail": 0},
                 {"g": "house3", "x": 0.26, "at": "ground", "detail": 1},
                 {"g": "house2", "x": 0.74, "at": "ground", "detail": 1},
@@ -217,7 +229,7 @@ def check():
     for name, rows in PROPS.items():
         assert len({len(r) for r in rows}) == 1, f"неровная сетка {name}"
     for scene in SCENES:
-        for variant in ("day", "night"):
+        for variant in ("day", "dark", "night"):
             for prop in scene[variant]["props"]:
                 assert prop["g"] in PROPS, prop
 
