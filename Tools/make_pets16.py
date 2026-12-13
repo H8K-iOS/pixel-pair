@@ -435,6 +435,12 @@ HEAD_ANCHOR = {
 ANCHOR_OVERRIDES = {
     # У панды строка 15 — только контур стоп, лапы на строке 14 тёмные: левая с 4, правая с 11.
     "panda": {"pawLeft": (0, 1), "pawRight": (0, 8)},
+    # «вид@вариант» — только для варианта вещи. У пингвина лоб тёмно-синий, как очки, а ниже уже
+    # глаза-сердечки: очки подняты на макушку, на контур головы, там их видно.
+    # Аксолотль и лягушонок: передняя лапа на столбце 12, вещь в лапках уходила бы за край кадра.
+    "axolotl": {"pawRight": (0, -1)},
+    "frog": {"pawRight": (0, -1)},
+    "penguin@forehead": {"eyeLeft": (-3, 0), "eyeRight": (-3, 0)},
 }
 
 
@@ -541,7 +547,7 @@ ITEMS = {
         band("eyeLeft", "eyeRight", "n", (3, -2)),  # перемычка
     ]], variants={
         # D21: пока у питомца эмоция, очки на лбу, чтобы глаза эмоции читались.
-        # Временный арт ios-architect: те же очки на 3 строки выше глаз. ui-designer заменит.
+        # У пингвина очки на макушке (поправка «penguin@forehead» в ANCHOR_OVERRIDES).
         "forehead": dict(anchor="face", frames=[[
             art("eyeLeft", ["nhnn", "nnnn"], (3, 1)), art("eyeRight", ["nhnn", "nnnn"], (3, 1)),
             band("eyeLeft", "eyeRight", "n", (3, -2), dy=-3),
@@ -559,23 +565,24 @@ ITEMS = {
         [art("back", WING, (5, 2))],
         [art("back", WING, (6, 2))],  # взмах: крыло на пиксель выше
     ]),
-    # В лапках: вещь у передней лапы, низ на строку выше лап. Шагает вместе с лапами.
+    # В лапках: вещь в передней лапе, сбоку от груди (не закрывает рот в эмоциях), низ на строку
+    # выше лап. Шагает вместе с лапами.
     "iceCream": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", [".pp.", "phpp", "yoyy", ".yy."], (4, 2)),
+        art("pawRight", [".pp.", "phpp", "yoyy", ".yy."], (4, -1)),
     ]]),
     "lollipop": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", [".rr.", "rhrr", ".rr.", "..z."], (4, 2)),
+        art("pawRight", [".rr.", "rhrr", ".rr.", "..z."], (4, -1)),
     ]]),
     # Какао: пар над кружкой меняется (2 кадра).
     "cocoa": dict(slot="paws", anchor="pawRight", frames=[
-        [art("pawRight", ["..z..", "occo.", "orroo", "orro."], (4, 2))],
-        [art("pawRight", [".z...", "occo.", "orroo", "orro."], (4, 2))],
+        [art("pawRight", ["..z.", "cccc", "rrrr", "rrr."], (4, -1))],
+        [art("pawRight", [".z..", "cccc", "rrrr", "rrr."], (4, -1))],
     ]),
     "daisy": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", [".p.p.", "ppypp", ".ppp.", "..g.."], (4, 2)),
+        art("pawRight", [".pp.", "pyyp", ".pp.", "..g."], (4, -1)),
     ]]),
     "valentine": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", ["rr.rr", "rhrrr", ".rrr.", "..r.."], (4, 2)),
+        art("pawRight", ["r.r", "rrr", ".r."], (3, -1)),
     ]]),
 }
 # Названия для лукбука; в приложении названия живут в каталоге (AccessoryCatalog).
@@ -611,6 +618,8 @@ def compile_item(sp, acc, variant=None):
     """Вещь на виде: главный якорь и кадры (top, left, rows) относительно него. Это же уходит в Swift."""
     item = ITEMS[acc] if variant is None else {**ITEMS[acc], **ITEMS[acc]["variants"][variant]}
     a = base_anchors(sp)
+    if variant:  # поправка варианта «вид@вариант» двигает части вещи относительно главного якоря
+        a = _shift(dict(a), ANCHOR_OVERRIDES.get(f"{sp}@{variant}", {}))
     ay, ax = a[item["anchor"]]
     out = []
     for parts in item["frames"]:
@@ -773,6 +782,14 @@ def export():
         "frames": {sp: {acc: [["".join(r) for r in g] for g, _ in accessory_frames(sp, acc, "idle")]
                         for acc in ACCESSORIES} for sp, _ in species},
     }
+    # Варианты вещей (D21): показываем в эмоции «Ха-ха», ключ «вещь@вариант».
+    for sp, _ in species:
+        for acc in ACCESSORIES:
+            for v in ITEMS[acc].get("variants", {}):
+                out["acc"]["frames"][sp][f"{acc}@{v}"] = [
+                    ["".join(r) for r in g] for g, _ in accessory_frames(sp, acc, "laugh", v)]
+    out["acc"]["variants"] = [[f"{acc}@{v}", f"{ITEM_TITLES[acc]} во время эмоции", "laugh"]
+                              for acc in ACCESSORIES for v in ITEMS[acc].get("variants", {})]
     return out
 
 
