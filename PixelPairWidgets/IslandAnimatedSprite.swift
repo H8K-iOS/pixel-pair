@@ -67,13 +67,15 @@ enum SpriteFonts {
 /// Получается цикл из 10 кадров по 1 кадру в секунду.
 /// Каждый цвет спрайта — отдельный шрифт-слой, слои наложены друг на друга.
 /// Эмоция (D13) — свой набор шрифтов вместо настроения. Вещи (D14) — слои поверх питомца
-/// во всех настроениях и эмоциях.
+/// во всех настроениях и эмоциях. В тонированных виджетах — `SpritePalette.monochrome`.
 struct IslandAnimatedSprite: View {
     let species: PetSpecies
     let mood: PetMood
     var emotion: PetEmotion? = nil
     var outfit: Outfit = Outfit()
     let size: CGFloat
+
+    @Environment(\.widgetRenderingMode) private var renderingMode
 
     init(species: PetSpecies, mood: PetMood, emotion: PetEmotion? = nil, outfit: Outfit = Outfit(), size: CGFloat) {
         self.species = species
@@ -121,7 +123,7 @@ struct IslandAnimatedSprite: View {
         // Вещь без своих шрифтов просто не рисуется в острове: питомец важнее.
         let shownAccessories = SpriteFonts.registerAll(accessories.map(\.font)) ? accessories : []
         if SpriteFonts.animatedMoods.contains(mood), !pet.isEmpty, SpriteFonts.registerAll(pet.map(\.font)) {
-            let palette = SpriteLibrary.palette(for: species)
+            let palette = renderingMode == .fullColor ? SpriteLibrary.palette(for: species) : .monochrome
             // Отсчёт от полуночи: единицы секунд таймера = секунды текущего времени.
             let start = Calendar.current.startOfDay(for: .now)
             let range = start...start.addingTimeInterval(2 * 86_400)
