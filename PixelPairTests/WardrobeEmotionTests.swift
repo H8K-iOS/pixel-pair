@@ -38,7 +38,8 @@ final class WardrobeEmotionTests: XCTestCase {
         XCTAssertEqual(dressed.pet.outfit?.head, bow)
         XCTAssertEqual(dressed.lastLookChange?.added, bow)
         XCTAssertNil(PetEngine.setOutfit(Outfit(head: beanie), by: .me, to: state, at: noon), "шапочка за веху")
-        XCTAssertNil(PetEngine.setOutfit(Outfit(neck: bow), by: .me, to: state, at: noon), "не тот слот")
+        let moved = try XCTUnwrap(PetEngine.setOutfit(Outfit(neck: bow), by: .me, to: state, at: noon))
+        XCTAssertEqual(moved.pet.outfit, Outfit(head: bow), "вещь из чужого слота переезжает в свой")
     }
 
     func testRewardFirstClaimWinsAndSurprises() throws {
