@@ -3,11 +3,12 @@
 Шрифты вещей для Dynamic Island (docs/wardrobe-tech.md, раздел 4):
 PPAcc-<Вещь>-<Вид>-<Настроение>-<Цвет>.ttf.
 
-Вещь — отдельные слои поверх слоёв питомца, от того же таймера и с тем же движением:
-«вдох» опускает вещь головы на пиксель, прыжок поднимает всё. Только спокойные настроения
+Вещь — отдельные слои поверх слоёв питомца, от того же таймера. В каждом кадре она стоит на
+якоре части тела этого кадра (Tools/make_pets16.py: anchors, ITEMS, place), поэтому двигается
+вместе с телом: «вдох» опускает голову и шею, прыжок поднимает всё. Те же якоря и сетки
+уходят в Pets16+Data.swift, так что приложение, виджеты и остров рисуют вещь одинаково.
 Все настроения и эмоции, кроме прогулки: вещь не пропадает, когда питомец кушает, скучает
-или показывает эмоцию (раньше были только Idle, Happy, Sleeping, и после «Скучаю» вещь исчезала).
-Сетки вещей и точки крепления — в Tools/make_pets16.py.
+или показывает эмоцию.
 
 Запуск:  pip install fonttools && python3 Tools/make_accessory_fonts.py
 """
@@ -26,7 +27,7 @@ def main():
     for old in glob.glob(os.path.join(pf.OUT, "PPAcc-*.ttf")):
         os.remove(old)
     for acc in pets.ACCESSORIES:
-        colors = sorted({ch for row in pets.accessory_grid("cat", acc) for ch in row if ch != "."})
+        colors = pets.accessory_colors(acc)
         for sp, _ in pets.SPECIES + pets.NEW:
             for mood in MOODS:
                 frames10 = pf.ten(pets.accessory_frames(sp, acc, mood))

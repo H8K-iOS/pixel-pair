@@ -250,19 +250,22 @@ def blush(g, sp):
         put(g, y, x, "p")
 
 
-_BREATHED = [False]
+# Как двигается тело в текущем кадре: по этим отметкам считаются якоря вещей (anchors()).
+_MOTION = {}
 
 
 def breathe(g, sp):
-    """«Вдох»: голова (строки 0..head) опускается на пиксель."""
-    _BREATHED[0] = True
+    """«Вдох»: голова вместе с нижним контуром (строки 0..head) опускается на пиксель
+    и закрывает верхнюю строку тела. С головой опускаются якоря головы, лица и шеи."""
+    _MOTION["breath"] = 1
     h = FACE[sp]["head"]
-    for y in range(h, 0, -1):
+    for y in range(h + 1, 0, -1):
         g[y] = g[y - 1][:]
     g[0] = ["."] * 16
 
 
 def mirror(g):
+    _MOTION["mirrored"] = True
     return [row[::-1] for row in g]
 
 
@@ -297,6 +300,7 @@ def step_feet(g, sp, phase):
     """Шаг: передние и задние лапы меняются местами по высоте."""
     if phase % 2 == 0:
         return
+    _MOTION["step"] = 1
     # поднимаем каждую вторую «лапу»: строка 15 сдвигается на пиксель вперёд
     row = g[15][:]
     g[15] = ["."] + row[:-1]
@@ -326,12 +330,13 @@ def frames(sp, state):
 
 
 def frames_meta(sp, state):
-    """Кадры с отметкой «вдоха» (голова опущена на пиксель): по ней вещи головы двигаются вместе с ней."""
+    """Кадры и движение тела в каждом: (сетка, dy, {"breath": 0/1, "step": 0/1, "mirrored": bool})."""
     out = []
     for f in range(4):
         g = grid(sp)
         dy = 0
-        _BREATHED[0] = False
+        _MOTION.clear()
+        _MOTION.update(breath=0, step=0, mirrored=False)
         if state == "idle":
             eyes(g, sp, "closed" if f == 3 else "open")
             if f in (1, 2):
@@ -386,7 +391,7 @@ def frames_meta(sp, state):
         elif state == "surprised":
             eyes(g, sp, "wide"); mouth(g, sp, "round")
             dy = -1 if f in (1, 2) else 0
-        out.append((g, dy, 1 if _BREATHED[0] else 0))
+        out.append((g, dy, dict(_MOTION)))
     return out
 
 
@@ -402,83 +407,209 @@ NEW = [("bunny", "Зайка"), ("dog", "Пёсик"), ("penguin", "Пингви
 
 
 
-# ---------- вещи (D14) на сетке 16×16 ----------
-# Вещи головы ставятся на макушку: (строка, на которой стоит низ вещи; центр по x).
-# Точки крепления — предварительные (ios-architect), ui-designer может поправить.
-HAT_ANCHOR = {
+# ---------- вещи (D14): якоря частей тела и сетки вещей с точкой опоры ----------
+# Якорь — точка части тела в кадре: (строка, столбец) на сетке 16×16. Якоря каждого кадра генератор
+# считает сам: берёт обычную позу вида (base_anchors) и применяет то же движение, что и к телу в этом
+# кадре (вдох опускает голову и шею, шаг сдвигает лапы, прогулка отражает кадр). Прыжок (dy) сдвигает
+# кадр целиком, вещи вместе с ним, поэтому в якоря не входит.
+# Вещь — сетка с точкой опоры (pivot). Её рисуют так, чтобы pivot пришёлся на якорь кадра.
+# Одна шапка подходит всем видам: у видов разные только якоря.
+ANCHORS = ("head", "face", "eyeLeft", "eyeRight", "neck", "neckLeft", "neckRight",
+           "body", "back", "pawLeft", "pawRight")
+# Части, которые двигаются вместе: вещь может опираться на несколько якорей только одной группы.
+ANCHOR_GROUP = {
+    **{a: "head" for a in ("head", "face", "eyeLeft", "eyeRight", "neck", "neckLeft", "neckRight")},
+    "body": "body", "back": "body", "pawLeft": "paws", "pawRight": "paws",
+}
+
+# Макушка: строка, на которой стоит низ шапки, и центр по x. Единственный якорь, заданный руками.
+HEAD_ANCHOR = {
     "cat": (3, 9), "axolotl": (3, 8), "panda": (2, 8), "bunny": (3, 8),
     "dog": (2, 9), "penguin": (1, 9), "frog": (4, 9),
 }
-# Шапки: строки снизу вверх ставятся на якорь; right — сбоку («цветочек за ухом»).
-HATS = {
-    "bow": (["r...r", "rrprr"], False),
-    "flower": (["ry", "rr"], True),
-    "beanie": ([".cc.", "rrrr"], False),
-    "partyHat": ([".r.", "yry"], False),
-    "crown": (["y..y", "yrry"], False),
+
+# Поправки ui-designer, если автоматический якорь не подходит: «вид» или «вид.состояние» →
+# {якорь: (dy, dx)}, прибавляется к автоматическому. Поправка вида меняет и форму вещи
+# (например, ширину шарфа по neckLeft/neckRight). Поправка состояния сдвигает вещь целиком:
+# она действует на главный якорь вещи. Пример: "frog": {"neck": (0, 1)}, "dog.sleeping": {"head": (1, 0)}.
+ANCHOR_OVERRIDES = {}
+
+
+def _cells(row):
+    """Столбцы с заливкой (без контура и пустоты)."""
+    return [x for x, ch in enumerate(row) if ch not in ".o"]
+
+
+def _runs(row):
+    """Группы соседних клеток с заливкой: туловище, хвост, лапы."""
+    runs = []
+    for x in _cells(row):
+        if runs and x == runs[-1][-1] + 1:
+            runs[-1].append(x)
+        else:
+            runs.append([x])
+    return runs
+
+
+def _shift(a, offsets):
+    for name, (dy, dx) in offsets.items():
+        y, x = a[name]
+        a[name] = (y + dy, x + dx)
+    return a
+
+
+def base_anchors(sp):
+    """Якоря в обычной позе вида: из сетки вида и разметки лица FACE."""
+    g, f = TQ[sp], FACE[sp]
+    left, right = f["eyes"]
+    neck_y = f["head"] + 1  # первая строка тела под подбородком
+    neck = _cells(g[neck_y])
+    body_y = min(15, neck_y + 2)
+    body = max(_runs(g[body_y]), key=len)  # самая широкая заливка: туловище, а не хвост
+    paws_y = 15 if _cells(g[15]) else 14
+    paws = _runs(g[paws_y])
+    a = {
+        "head": HEAD_ANCHOR[sp],
+        "face": (er(sp), (left + right + 1) // 2),
+        "eyeLeft": (er(sp), left), "eyeRight": (er(sp), right),
+        "neck": (neck_y, (min(neck) + max(neck)) // 2),
+        "neckLeft": (neck_y, min(neck)), "neckRight": (neck_y, max(neck)),
+        "body": (body_y, (min(body) + max(body)) // 2), "back": (body_y, min(body)),
+        "pawLeft": (paws_y, paws[0][0]), "pawRight": (paws_y, paws[-1][0]),
+    }
+    return _shift(a, ANCHOR_OVERRIDES.get(sp, {}))
+
+
+def anchors(sp, state, motion):
+    """Якоря одного кадра: обычная поза + поправка состояния + движение тела в кадре."""
+    a = _shift(dict(base_anchors(sp)), ANCHOR_OVERRIDES.get(f"{sp}.{state}", {}))
+    out = {}
+    for name, (y, x) in a.items():
+        if ANCHOR_GROUP[name] == "head":
+            y += motion["breath"]
+        if ANCHOR_GROUP[name] == "paws":
+            x += motion["step"]
+        out[name] = (y, 15 - x if motion["mirrored"] else x)
+    return out
+
+
+# Части вещи. art: сетка и точка опоры (строка, столбец в сетке; может лежать вне сетки, как у
+# цветочка за ухом). band: полоса символа ch по строке первого якоря от одного якоря до другого,
+# с отступами pad, — так шарф берёт ширину шеи вида.
+def art(anchor, rows, pivot):
+    return ("art", anchor, rows, pivot)
+
+
+def band(start, end, ch, pad=(0, 0)):
+    return ("band", start, end, ch, pad)
+
+
+LENS = ["nnnn", "n..n", "n..n", "nnnn"]  # оправа вокруг глаза 2×2, сам глаз виден
+# slot — слот генератора: head, face, neck, back, paws (модель Outfit пока знает только head и neck,
+# очки там в слоте head). anchor — главный якорь. frames — 1, 2 или 4 кадра собственного движения
+# вещи: кадр вещи = кадр питомца % len(frames), поэтому цикл совпадает с 10 цифрами острова.
+ITEMS = {
+    "bow": dict(slot="head", anchor="head", frames=[[art("head", ["r...r", "rrprr"], (1, 2))]]),
+    "flower": dict(slot="head", anchor="head", frames=[[art("head", ["ry", "rr"], (1, -2))]]),
+    "beanie": dict(slot="head", anchor="head", frames=[[art("head", [".cc.", "rrrr"], (1, 2))]]),
+    "partyHat": dict(slot="head", anchor="head", frames=[[art("head", [".r.", "yry"], (1, 1))]]),
+    "crown": dict(slot="head", anchor="head", frames=[[art("head", ["y..y", "yrry"], (1, 2))]]),
+    "glasses": dict(slot="face", anchor="face", frames=[[
+        art("eyeLeft", LENS, (1, 1)), art("eyeRight", LENS, (1, 1)),
+        band("eyeLeft", "eyeRight", "n", (3, -2)),  # перемычка
+    ]]),
+    # Кончик шарфа колышется: два кадра.
+    "scarf": dict(slot="neck", anchor="neck", frames=[
+        [band("neckLeft", "neckRight", "r"), art("neck", ["r"], (-1, -2))],
+        [band("neckLeft", "neckRight", "r"), art("neck", ["r.", ".r"], (-1, -2))],
+    ]),
+    "bowtie": dict(slot="neck", anchor="neck", frames=[[art("neck", ["nnnnn", "n...n"], (0, 2))]]),
+    "bandana": dict(slot="neck", anchor="neck", frames=[[
+        band("neckLeft", "neckRight", "g"), art("neck", ["ggg", ".g."], (-1, 1)),
+    ]]),
 }
-NECK = ("scarf", "bowtie", "bandana")
-ACCESSORIES = list(HATS) + ["glasses"] + list(NECK)
-ACCESSORY_SLOT = {**{a: "head" for a in HATS}, "glasses": "head", **{a: "neck" for a in NECK}}
+ACCESSORIES = list(ITEMS)
+ACCESSORY_SLOT = {acc: item["slot"] for acc, item in ITEMS.items()}
 
 
-def accessory_grid(sp, acc):
-    """Пиксели вещи на сетке 16×16 в обычной позе вида (без «вдоха» и прыжка)."""
+def compile_item(sp, acc):
+    """Вещь на виде: главный якорь и кадры (top, left, rows) относительно него. Это же уходит в Swift."""
+    item = ITEMS[acc]
+    a = base_anchors(sp)
+    ay, ax = a[item["anchor"]]
+    out = []
+    for parts in item["frames"]:
+        px = {}
+        for part in parts:
+            if part[0] == "art":
+                _, name, rows, (py, pxv) = part
+                assert ANCHOR_GROUP[name] == ANCHOR_GROUP[item["anchor"]], (acc, name)
+                y0, x0 = a[name][0] - py, a[name][1] - pxv
+                for i, row in enumerate(rows):
+                    for j, ch in enumerate(row):
+                        if ch != ".":
+                            px[(y0 + i, x0 + j)] = ch
+            else:
+                _, start, end, ch, (p0, p1) = part
+                assert ANCHOR_GROUP[start] == ANCHOR_GROUP[end] == ANCHOR_GROUP[item["anchor"]], acc
+                y = a[start][0]
+                for x in range(a[start][1] + p0, a[end][1] + p1 + 1):
+                    px[(y, x)] = ch
+        ys, xs = [y for y, _ in px], [x for _, x in px]
+        top, left = min(ys), min(xs)
+        rows = [["."] * (max(xs) - left + 1) for _ in range(max(ys) - top + 1)]
+        for (y, x), ch in px.items():
+            rows[y - top][x - left] = ch
+        out.append((top - ay, left - ax, ["".join(r) for r in rows]))
+    assert len(out) in (1, 2, 4), acc
+    return {"anchor": item["anchor"], "frames": out}
+
+
+def place(compiled, anc, mirrored, index):
+    """Вещь в кадре: кадр вещи index % N, главный якорь кадра. Так же собирает Swift (SpriteLibrary)."""
+    top, left, rows = compiled["frames"][index % len(compiled["frames"])]
+    ay, ax = anc[compiled["anchor"]]
     g = [["."] * 16 for _ in range(16)]
-    base = TQ[sp]
-    if acc in HATS:
-        rows, right = HATS[acc]
-        y0, cx = HAT_ANCHOR[sp]
-        x0 = cx + 2 if right else cx - len(rows[0]) // 2
-        for i, row in enumerate(rows):
-            for j, ch in enumerate(row):
-                if ch != ".":
-                    put(g, y0 - (len(rows) - 1 - i), x0 + j, ch)
-    elif acc == "glasses":
-        top = er(sp)
-        cols = FACE[sp]["eyes"]
-        for c in cols:  # оправа вокруг глаза 2×2, сами глаза остаются видны
-            for y in range(top - 1, top + 3):
-                for x in range(c - 1, c + 3):
-                    if y in (top - 1, top + 2) or x in (c - 1, c + 2):
-                        put(g, y, x, "n")
-        for x in range(cols[0] + 3, cols[1] - 1):  # перемычка
-            put(g, top, x, "n")
-    else:
-        neck = FACE[sp]["head"] + 1
-        cells = [x for x, ch in enumerate(base[neck]) if ch not in ".o"]
-        x0, x1 = min(cells), max(cells)
-        cx = (x0 + x1) // 2
-        if acc == "scarf":
-            for x in range(x0, x1 + 1):
-                put(g, neck, x, "r")
-            put(g, neck + 1, min(x1, cx + 2), "r")
-        elif acc == "bowtie":
-            for x in (cx - 2, cx - 1, cx, cx + 1, cx + 2):
-                put(g, neck, x, "n")
-            put(g, neck + 1, cx - 2, "n"); put(g, neck + 1, cx + 2, "n")
-        elif acc == "bandana":
-            for x in range(x0, x1 + 1):
-                put(g, neck, x, "g")
-            for x in (cx - 1, cx, cx + 1):
-                put(g, neck + 1, x, "g")
-            put(g, neck + 2, cx, "g")
+    for i, row in enumerate(rows):
+        for j, ch in enumerate(row):
+            if ch != ".":
+                dx = left + j
+                put(g, ay + top + i, ax - dx if mirrored else ax + dx, ch)
     return g
 
 
+def accessory_grid(sp, acc):
+    """Вещь в обычной позе вида (без движения, первый кадр вещи)."""
+    still = dict(breath=0, step=0, mirrored=False)
+    return place(compile_item(sp, acc), anchors(sp, "idle", still), False, 0)
+
+
+def accessory_colors(acc):
+    """Символы цветов вещи во всех её кадрах: по ним строятся слои шрифтов PPAcc."""
+    return sorted({ch for _, _, rows in compile_item("cat", acc)["frames"] for row in rows for ch in row} - {"."})
+
+
 def accessory_frames(sp, acc, state):
-    """4 кадра вещи с тем же движением, что у питомца: «вдох» опускает вещь головы, прыжок поднимает всё."""
-    out = []
-    for _, dy, b in frames_meta(sp, state):
-        base = accessory_grid(sp, acc)
-        shift = b if ACCESSORY_SLOT[acc] == "head" else 0
-        g = [["."] * 16 for _ in range(16)]
-        for y in range(16):
-            for x in range(16):
-                if base[y][x] != "." and 0 <= y + shift < 16:
-                    g[y + shift][x] = base[y][x]
-        out.append((g, dy))
-    return out
+    """4 кадра вещи на якорях кадров питомца, со сдвигом прыжка dy."""
+    compiled = compile_item(sp, acc)
+    return [(place(compiled, anchors(sp, state, motion), motion["mirrored"], f), dy)
+            for f, (_, dy, motion) in enumerate(frames_meta(sp, state))]
+
+
+def check_anchors():
+    """Якоря двигаются вместе с телом: в спокойном состоянии контур под шапкой и подбородок над
+    шеей в каждом кадре те же, что в первом, если смотреть от якоря этого кадра."""
+    for sp in TQ:
+        meta = frames_meta(sp, "idle")
+        a0 = anchors(sp, "idle", meta[0][2])
+        for g, _, motion in meta[1:]:
+            a = anchors(sp, "idle", motion)
+            for name, dy in (("head", 1), ("neck", -1)):
+                (y0, x0), (y, x) = a0[name], a[name]
+                lo, hi = (a0["neckLeft"][1], a0["neckRight"][1]) if name == "neck" else (x0 - 2, x0 + 2)
+                before = "".join(meta[0][0][y0 + dy][lo:hi + 1])
+                after = "".join(g[y + dy][lo + x - x0:hi + x - x0 + 1])
+                assert before == after, f"{sp}: якорь {name} отстал от тела ({before} → {after})"
 
 
 # Шрифтовые слои: символы сетки → имя слоя. Глаз рисуется цветом контура.
@@ -498,16 +629,25 @@ def write_swift():
         "// swiftlint:disable all",
         "",
         "extension SpriteLibrary {",
+        "    /// Якоря частей тела (`ANCHORS` в make_pets16.py). В `PetFrame.anchors` по паре (строка, столбец)",
+        "    /// на якорь в этом порядке.",
+        "    enum Anchor: Int, CaseIterable {",
+        "        case " + ", ".join(ANCHORS),
+        "    }",
+        "",
         "    /// Кадры питомцев 16×16: «вид.состояние» → 4 кадра. dy — сдвиг всего спрайта (−1 прыжок),",
-        "    /// headShift — голова опущена на пиксель («вдох»), с ней двигаются вещи головы.",
+        "    /// mirrored — кадр отражён (прогулка), anchors — якоря вещей в этом кадре.",
         "    static let petFrames: [String: [PetFrame]] = [",
     ]
     for sp in species:
         for st, _ in STATES:
             lines.append(f'        "{sp}.{st}": [')
-            for g, dy, b in frames_meta(sp, st):
+            for g, dy, motion in frames_meta(sp, st):
                 rows = ", ".join('"' + "".join(r) + '"' for r in g)
-                lines.append(f"            PetFrame(rows: [{rows}], dy: {dy}, headShift: {b}),")
+                a = anchors(sp, st, motion)
+                pts = ", ".join(f"{a[n][0]}, {a[n][1]}" for n in ANCHORS)
+                lines.append(f"            PetFrame(rows: [{rows}], dy: {dy}, "
+                             f"mirrored: {'true' if motion['mirrored'] else 'false'}, anchors: [{pts}]),")
             lines.append("        ],")
     lines += ["    ]", "",
               "    /// Шрифтовые слои острова, в которых у состояния есть пиксели (остальных файлов нет).",
@@ -523,13 +663,15 @@ def write_swift():
         items = ", ".join(f'"{k}": 0x{v.lstrip("#").upper()}' for k, v in sorted(pal.items()))
         lines.append(f'        "{sp}": [{items}],')
     lines += ["    ]", "",
-              "    /// Вещи на каждом виде в обычной позе: «вид.вещь» → строка → 16 символов («.» — пусто).",
-              "    static let accessoryGrids: [String: [Int: String]] = ["]
+              "    /// Вещи на каждом виде: «вид.вещь» → главный якорь и кадры вещи. Кадр — сетка, левый верхний",
+              "    /// угол которой лежит на (top, left) от якоря кадра («.» — пусто). Кадр вещи = кадр питомца % N.",
+              "    static let accessoryArt: [String: AccessoryArt] = ["]
     for sp in species:
         for acc in ACCESSORIES:
-            g = accessory_grid(sp, acc)
-            rows = ", ".join(f'{y}: "{"".join(r)}"' for y, r in enumerate(g) if any(c != "." for c in r))
-            lines.append(f'        "{sp}.{acc}": [{rows}],')
+            c = compile_item(sp, acc)
+            fr = ", ".join(f"AccessoryFrame(top: {t}, left: {l}, rows: [{', '.join(chr(34) + r + chr(34) for r in rows)}])"
+                           for t, l, rows in c["frames"])
+            lines.append(f'        "{sp}.{acc}": AccessoryArt(anchor: .{c["anchor"]}, frames: [{fr}]),')
     lines += ["    ]", "}", ""]
     path = os.path.join(ROOT, "Shared", "Sprites", "Pets16+Data.swift")
     open(path, "w", encoding="utf-8").write("\n".join(lines))
@@ -565,5 +707,6 @@ def write_lookbook():
 if __name__ == "__main__":
     for name, g in TQ.items():
         assert len(g) == 16 and all(len(r) == 16 for r in g), name
+    check_anchors()
     write_lookbook()
     write_swift()
