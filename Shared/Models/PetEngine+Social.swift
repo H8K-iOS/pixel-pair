@@ -95,7 +95,9 @@ extension PetEngine {
     // MARK: Облик (D18)
 
     /// Надеть или снять вещи. Каждая вещь открыта, подходит к слоту и виду.
+    /// Вещь из чужого слота (очки в `head` от старой версии) сначала переезжает в свой.
     static func setOutfit(_ outfit: Outfit, by role: PartnerRole, to state: PairState, at date: Date) -> PairState? {
+        let outfit = outfit.normalized()
         for slot in AccessorySlot.allCases {
             guard let id = outfit[slot] else { continue }
             guard let info = id.info, info.slot == slot, info.fits(state.pet.species),

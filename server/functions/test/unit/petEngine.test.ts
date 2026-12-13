@@ -34,7 +34,11 @@ import {
   VISIT_MS,
   type EnginePet,
   type EngineVisit,
+  ACCESSORY_ACCESS,
+  MILESTONE_POOL,
+  poolMilestones,
 } from "../../src/petEngine.js";
+import { ACCESSORIES, normalizeOutfit, SLOTS } from "../../src/model.js";
 
 // Те же векторы читает XCTest (PixelPairTests/PetMoodVectorTests.swift).
 const vectorsPath = fileURLToPath(new URL("../../../../PixelPairTests/Vectors/pet-mood-vectors.json", import.meta.url));
@@ -222,4 +226,25 @@ describe("действия", () => {
   it("autoVisitId совпадает с iOS (Unix-секунды, отброс дробной части)", () => {
     expect(autoVisitId(new Date("2026-11-29T13:00:00.900Z"))).toBe("auto-1795957200");
   });
+});
+
+describe("каталог вещей по общим векторам", () => {
+  const catalog = vectors.accessories;
+  it("слоты и вещи совпадают с iOS", () => {
+    expect([...SLOTS]).toEqual(catalog.slots);
+    expect(Object.keys(ACCESSORIES).sort()).toEqual(catalog.items.map((i: { id: string }) => i.id).sort());
+    for (const item of catalog.items) {
+      expect(ACCESSORIES[item.id].slot, item.id).toBe(item.slot);
+      expect(ACCESSORY_ACCESS[item.id], item.id).toBe(item.access);
+    }
+    expect(MILESTONE_POOL).toEqual(
+      catalog.items.filter((i: { access: unknown }) => i.access === "milestone").map((i: { id: string }) => i.id));
+  });
+  it("каждой вещи пула — своя обычная веха, особые вехи не совпадают с вехами сцен", () => {
+    expect(poolMilestones()).toHaveLength(MILESTONE_POOL.length);
+    expect(poolMilestones().filter((m) => STREAK_RULES.sceneMilestones.includes(m))).toEqual([]);
+  });
+  for (const v of catalog.normalize) {
+    it(v.name, () => expect(normalizeOutfit(v.outfit)).toEqual(v.expected));
+  }
 });

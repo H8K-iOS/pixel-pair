@@ -44,6 +44,9 @@ struct PetActivityAttributes: ActivityAttributes {
         /// Одежда (D14): слой поверх питомца.
         var outfitHead: AccessoryID? = nil
         var outfitNeck: AccessoryID? = nil
+        var outfitFace: AccessoryID? = nil
+        var outfitBack: AccessoryID? = nil
+        var outfitPaws: AccessoryID? = nil
         /// Вид, если его сменили посреди визита (D18): атрибуты Live Activity не меняются.
         var species: PetSpecies? = nil
         /// Сцена пары. Меняется редко, но в состоянии, а не в атрибутах: иначе смена сцены
@@ -69,7 +72,9 @@ extension PetActivityAttributes.ContentState {
     /// Вид для отрисовки: из состояния, если менялся посреди визита, иначе из атрибутов.
     func species(_ attributes: PetActivityAttributes) -> PetSpecies { species ?? attributes.species }
 
-    var outfit: Outfit { Outfit(head: outfitHead, neck: outfitNeck) }
+    var outfit: Outfit {
+        Outfit(head: outfitHead, face: outfitFace, neck: outfitNeck, back: outfitBack, paws: outfitPaws).normalized()
+    }
 
     /// Сцена-фон острова и экрана блокировки.
     var scene: SceneArt { SceneLibrary.scene(id: sceneId) }
@@ -136,6 +141,9 @@ extension PetActivityAttributes.ContentState {
         }
         outfitHead = pet.outfit?.head
         outfitNeck = pet.outfit?.neck
+        outfitFace = pet.outfit?.face
+        outfitBack = pet.outfit?.back
+        outfitPaws = pet.outfit?.paws
         species = pet.species
         sceneId = pair.sceneId
     }
@@ -144,6 +152,7 @@ extension PetActivityAttributes.ContentState {
         case mood, satiety, love, visitStartedAtUnix, visitEndsAtUnix, isNight, lastAction, lastActionByPartner, missYouCount
         case isLeaving, spot, previousSpot, facingLeft
         case emotion, emotionCount, emotionFromPartner, sentEmotion, sentEmotionCount, outfitHead, outfitNeck, species, sceneId
+        case outfitFace, outfitBack, outfitPaws
     }
 
     init(from decoder: Decoder) throws {
@@ -171,6 +180,9 @@ extension PetActivityAttributes.ContentState {
         sentEmotionCount = (try? c.decodeIfPresent(Int.self, forKey: .sentEmotionCount)) ?? 0
         outfitHead = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitHead)
         outfitNeck = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitNeck)
+        outfitFace = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitFace)
+        outfitBack = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitBack)
+        outfitPaws = try? c.decodeIfPresent(AccessoryID.self, forKey: .outfitPaws)
         species = try? c.decodeIfPresent(PetSpecies.self, forKey: .species)
         sceneId = try? c.decodeIfPresent(String.self, forKey: .sceneId)
     }
@@ -197,6 +209,9 @@ extension PetActivityAttributes.ContentState {
         try c.encode(sentEmotionCount, forKey: .sentEmotionCount)
         try c.encodeIfPresent(outfitHead, forKey: .outfitHead)
         try c.encodeIfPresent(outfitNeck, forKey: .outfitNeck)
+        try c.encodeIfPresent(outfitFace, forKey: .outfitFace)
+        try c.encodeIfPresent(outfitBack, forKey: .outfitBack)
+        try c.encodeIfPresent(outfitPaws, forKey: .outfitPaws)
         try c.encodeIfPresent(species, forKey: .species)
         try c.encodeIfPresent(sceneId, forKey: .sceneId)
     }

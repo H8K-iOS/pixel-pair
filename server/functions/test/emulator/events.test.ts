@@ -158,6 +158,31 @@ describe("события и визиты", () => {
     expect((await pair()).pet.outfit).toBeNull();
   });
 
+  it("новые слоты: лицо, спина, лапки; старые очки из head переезжают в face", async () => {
+    await addEvent("all", { type: "setOutfit", head: "cap", face: "sunglasses", neck: "bell", paws: "cocoa",
+      byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "all", minutes(1))).toBe("applied");
+    expect((await pair()).pet.outfit).toEqual({ head: "cap", face: "sunglasses", neck: "bell", paws: "cocoa" });
+
+    // Неизвестная вещь и закрытый рюкзак отклоняются. Известная вещь не в своём слоте переезжает в свой.
+    await addEvent("unknown", { type: "setOutfit", paws: "tophat", byUid: "anya", clientAt: Timestamp.fromDate(minutes(2)) });
+    expect(await processEvent(db, pairId, "unknown", minutes(2))).toBe("rejected");
+    await addEvent("lockedBack", { type: "setOutfit", back: "backpack", byUid: "anya", clientAt: Timestamp.fromDate(minutes(3)) });
+    expect(await processEvent(db, pairId, "lockedBack", minutes(3))).toBe("rejected");
+
+    // Старый клиент шлёт очки в head: сервер кладёт их в face.
+    await db.collection("pairs").doc(pairId).update({ "wardrobe.unlocked": ["glasses"] });
+    await addEvent("old", { type: "setOutfit", head: "glasses", neck: "scarf", byUid: "max", clientAt: Timestamp.fromDate(minutes(4)) });
+    expect(await processEvent(db, pairId, "old", minutes(4))).toBe("applied");
+    expect((await pair()).pet.outfit).toEqual({ face: "glasses", neck: "scarf" });
+
+    // Старые данные с очками в head не теряются при смене вида.
+    await db.collection("pairs").doc(pairId).update({ "pet.outfit": { head: "glasses" } });
+    await addEvent("species", { type: "setSpecies", species: "frog", byUid: "max", clientAt: Timestamp.fromDate(minutes(5)) });
+    expect(await processEvent(db, pairId, "species", minutes(5))).toBe("applied");
+    expect((await pair()).pet.outfit).toEqual({ face: "glasses" });
+  });
+
   it("сцена: стартовая по умолчанию, открытая ниточкой — можно, закрытая — нет", async () => {
     expect((await pair()).sceneId).toBe("room");
     await addEvent("garden", { type: "setScene", sceneId: "garden", byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });

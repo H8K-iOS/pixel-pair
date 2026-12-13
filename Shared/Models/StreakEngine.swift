@@ -130,24 +130,32 @@ extension PetEngine {
 
     // MARK: Вехи и подарки (D19)
 
-    /// Из чего выбрать подарок за веху: 3, 7, 14, 30 — две из ещё закрытых вещей,
-    /// 50 — последняя закрытая, 100 — корона. Для 200 и 365 подарков пока нет.
-    static func rewardOptions(milestone: Int, wardrobe: Wardrobe) -> [AccessoryID] {
+    /// Из чего выбрать подарок за веху. Особая веха (100, 200, 365) — своя вещь каталога.
+    /// Обычная веха (`poolMilestones`) — две первые ещё закрытые вещи пула, последняя — все оставшиеся.
+    static func rewardOptions(milestone: Int, wardrobe: Wardrobe, rules: StreakRules = .current) -> [AccessoryID] {
         let exact = AccessoryCatalog.all.filter { $0.access == .exactMilestone(milestone) }.map(\.id)
         if !exact.isEmpty { return exact.filter { !wardrobe.contains($0) } }
+        let pool = poolMilestones(rules)
+        guard pool.contains(milestone) else { return [] }
         let remaining = AccessoryCatalog.milestonePool.filter { !wardrobe.contains($0) }
-        switch milestone {
-        case 3, 7, 14, 30: return Array(remaining.prefix(2))
-        case 50: return remaining
-        default: return []
-        }
+        return milestone == pool.last ? remaining : Array(remaining.prefix(2))
+    }
+
+    /// Обычные вехи: те, за которые нет особой вещи. Их столько же, сколько вещей в пуле,
+    /// поэтому каждая вещь пула достаётся паре ровно за одну веху.
+    static func poolMilestones(_ rules: StreakRules = .current) -> [Int] {
+        let special = Set(AccessoryCatalog.all.compactMap { info -> Int? in
+            if case .exactMilestone(let days) = info.access { return days }
+            return nil
+        })
+        return rules.milestones.filter { !special.contains($0) }
     }
 
     /// Вехи, за которые можно выбрать подарок: достигнуты по лучшему результату, не получены, подарок есть.
     static func pendingMilestones(_ streak: StreakState, wardrobe: Wardrobe, rules: StreakRules = .current) -> [Int] {
         rules.milestones.filter {
             $0 <= streak.best && !streak.claimedMilestones.contains($0)
-                && !rewardOptions(milestone: $0, wardrobe: wardrobe).isEmpty
+                && !rewardOptions(milestone: $0, wardrobe: wardrobe, rules: rules).isEmpty
         }
     }
 
@@ -165,7 +173,7 @@ extension PetEngine {
     static func claimReward(_ state: PairState, milestone: Int, accessory: AccessoryID, by role: PartnerRole,
                             at date: Date, rules: StreakRules = .current) -> PairState? {
         guard pendingMilestones(state.streak, wardrobe: state.wardrobe, rules: rules).contains(milestone),
-              rewardOptions(milestone: milestone, wardrobe: state.wardrobe).contains(accessory) else { return nil }
+              rewardOptions(milestone: milestone, wardrobe: state.wardrobe, rules: rules).contains(accessory) else { return nil }
         var result = state
         result.streak.claimedMilestones.append(milestone)
         result.streak.lastReward = RewardClaim(milestone: milestone, accessory: accessory, by: role, at: date)

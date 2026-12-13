@@ -68,9 +68,12 @@ enum SpriteLibrary {
         let current = list[index]
         var sprite = PixelSprite(rows: current.rows)
 
-        // Сначала шея, потом голова: шапка поверх шарфа. Вещь стоит на якоре этого кадра.
-        for id in [outfit.neck, outfit.head].compactMap({ $0 }) where id.info?.fits(species) == true {
-            sprite = sprite.overlaid(accessoryOverlay(id, species: species, frame: current, index: index))
+        // Вещь стоит на якоре этого кадра. Спина — под телом, остальное поверх в порядке
+        // `AccessorySlot.overBodyOrder`: шея, лицо, голова, лапки.
+        for slot in [AccessorySlot.back] + AccessorySlot.overBodyOrder {
+            guard let id = outfit[slot], id.info?.fits(species) == true else { continue }
+            let overlay = accessoryOverlay(id, species: species, frame: current, index: index)
+            sprite = slot.isUnderBody ? sprite.underlaid(overlay) : sprite.overlaid(overlay)
         }
         return sprite
     }
@@ -109,6 +112,11 @@ enum SpriteLibrary {
         return rows.mapValues { String($0) }
     }
 
+    /// Для вещи есть кадры на этом виде (данные из Tools/make_pets16.py).
+    static func hasArt(_ id: AccessoryID, species: PetSpecies) -> Bool {
+        accessoryArt["\(artSpecies(species)).\(id.rawValue)"] != nil
+    }
+
     /// Цвета вещи во всех её кадрах: по ним остров собирает слои шрифтов `PPAcc-…-<Цвет>`.
     static func accessoryColors(_ id: AccessoryID) -> [PixelColor] {
         guard let art = accessoryArt["cat.\(id.rawValue)"] else { return [] }
@@ -132,5 +140,6 @@ enum SpriteLibrary {
     /// Цвета вещей, которых нет в палитре вида.
     private static let accessoryPalette: [Character: UInt32] = [
         "r": 0xFF4F6D, "y": 0xFFD34D, "g": 0x22B68C, "n": 0x3B4A6B, "c": 0xFFF6EC,
+        "k": 0x8A5A3C, "q": 0xE8A75A, "m": 0x7FD8C0, "v": 0xB79CF2,
     ]
 }

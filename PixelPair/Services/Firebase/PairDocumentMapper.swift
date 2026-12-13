@@ -73,8 +73,12 @@ enum PairDocumentMapper {
             }
         }
         if let outfit = data["outfit"] as? [String: Any] {
-            let value = Outfit(head: (outfit["head"] as? String).map(AccessoryID.init(rawValue:)),
-                               neck: (outfit["neck"] as? String).map(AccessoryID.init(rawValue:)))
+            var value = Outfit()
+            for slot in AccessorySlot.allCases {
+                value[slot] = (outfit[slot.rawValue] as? String).map(AccessoryID.init(rawValue:))
+            }
+            // Старые пары: очки лежали в head, переезжают в face.
+            value = value.normalized()
             pet.outfit = value.isEmpty ? nil : value
         }
         if let event = data["lastEvent"] as? [String: Any],
@@ -113,8 +117,9 @@ enum PairDocumentMapper {
             return ["type": "sendEmotion", "emotion": emotion.rawValue, "byUid": myUid, "clientAt": event.at]
         case .setOutfit(let outfit):
             var fields: [String: Any] = ["type": "setOutfit", "byUid": myUid, "clientAt": event.at]
-            fields["head"] = outfit.head?.rawValue
-            fields["neck"] = outfit.neck?.rawValue
+            for slot in AccessorySlot.allCases {
+                fields[slot.rawValue] = outfit[slot]?.rawValue
+            }
             return fields
         case .setSpecies(let species):
             return ["type": "setSpecies", "species": species.rawValue, "byUid": myUid, "clientAt": event.at]

@@ -83,6 +83,10 @@ describe("события", () => {
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), { ...base, type: "sendEmotion", emotion: "hug" }));
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e2"), { ...base, type: "setOutfit", head: "bow" }));
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e3"), { ...base, type: "setOutfit" }));
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e3b"),
+      { ...base, type: "setOutfit", face: "sunglasses", back: "backpack", paws: "cocoa" }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e3c"), { ...base, type: "setOutfit", paws: 1 }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e3d"), { ...base, type: "setOutfit", tail: "bow" }));
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e4"),
       { ...base, type: "claimReward", milestone: 3, accessory: "bow" }));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "e5"), { ...base, type: "sendEmotion", emotion: 5 }));

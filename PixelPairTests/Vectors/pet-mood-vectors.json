@@ -1,6 +1,6 @@
 {
   "comment": "Общие тест-векторы настроения питомца. Их читают XCTest (PetMoodVectorTests) и тесты Cloud Functions (server/functions). Меняешь правила в PetEngine — меняй и здесь, и в server/functions/src/petEngine.ts.",
-  "version": 6,
+  "version": 7,
   "constants": {
     "reactionMinutes": 10,
     "repeatWindowMinutes": 10,
@@ -19,7 +19,9 @@
         14,
         30,
         50,
+        75,
         100,
+        150,
         200,
         365
       ],
@@ -1133,7 +1135,7 @@
       }
     },
     {
-      "name": "50 — последняя вещь, 100 — корона",
+      "name": "50 и 75 — по 1 из 2, 100 — корона",
       "best": 120,
       "claimed": [
         3,
@@ -1149,11 +1151,17 @@
       ],
       "pending": [
         50,
+        75,
         100
       ],
-      "next": 200,
+      "next": 150,
       "options": {
         "50": [
+          "backpack",
+          "bandana"
+        ],
+        "75": [
+          "backpack",
           "bandana"
         ],
         "100": [
@@ -1162,14 +1170,15 @@
       }
     },
     {
-      "name": "200 и 365 без подарков пока",
-      "best": 400,
+      "name": "150 — последняя вещь пула",
+      "best": 160,
       "claimed": [
         3,
         7,
         14,
         30,
         50,
+        75,
         100
       ],
       "unlocked": [
@@ -1177,13 +1186,89 @@
         "glasses",
         "partyHat",
         "bowtie",
+        "backpack",
         "bandana",
         "crown"
+      ],
+      "pending": [
+        150
+      ],
+      "next": 200,
+      "options": {
+        "150": [
+          "iceCream"
+        ]
+      }
+    },
+    {
+      "name": "200 — крылышки, 365 — венок",
+      "best": 400,
+      "claimed": [
+        3,
+        7,
+        14,
+        30,
+        50,
+        75,
+        100,
+        150
+      ],
+      "unlocked": [
+        "beanie",
+        "glasses",
+        "partyHat",
+        "bowtie",
+        "backpack",
+        "bandana",
+        "iceCream",
+        "crown"
+      ],
+      "pending": [
+        200,
+        365
+      ],
+      "next": null,
+      "options": {
+        "200": [
+          "wings"
+        ],
+        "365": [
+          "wreath"
+        ]
+      }
+    },
+    {
+      "name": "взятая вещь не предлагается снова",
+      "best": 400,
+      "claimed": [
+        3,
+        7,
+        14,
+        30,
+        50,
+        75,
+        100,
+        150,
+        200,
+        365
+      ],
+      "unlocked": [
+        "beanie",
+        "glasses",
+        "partyHat",
+        "bowtie",
+        "backpack",
+        "bandana",
+        "iceCream",
+        "crown",
+        "wings",
+        "wreath"
       ],
       "pending": [],
       "next": null,
       "options": {
-        "200": []
+        "150": [],
+        "365": []
       }
     }
   ],
@@ -1228,5 +1313,166 @@
       "full": false,
       "waitSeconds": 0
     }
-  ]
+  ],
+  "accessories": {
+    "comment": "Каталог вещей: AccessoryCatalog.swift и ACCESSORIES/ACCESSORY_ACCESS/MILESTONE_POOL в server/functions. access: starter, milestone (порядок — порядок пула) или номер особой вехи.",
+    "slots": [
+      "head",
+      "face",
+      "neck",
+      "back",
+      "paws"
+    ],
+    "items": [
+      {
+        "id": "bow",
+        "slot": "head",
+        "access": "starter"
+      },
+      {
+        "id": "flower",
+        "slot": "head",
+        "access": "starter"
+      },
+      {
+        "id": "cap",
+        "slot": "head",
+        "access": "starter"
+      },
+      {
+        "id": "sunglasses",
+        "slot": "face",
+        "access": "starter"
+      },
+      {
+        "id": "scarf",
+        "slot": "neck",
+        "access": "starter"
+      },
+      {
+        "id": "daisy",
+        "slot": "paws",
+        "access": "starter"
+      },
+      {
+        "id": "valentine",
+        "slot": "paws",
+        "access": "starter"
+      },
+      {
+        "id": "lollipop",
+        "slot": "paws",
+        "access": "starter"
+      },
+      {
+        "id": "cocoa",
+        "slot": "paws",
+        "access": "starter"
+      },
+      {
+        "id": "bell",
+        "slot": "neck",
+        "access": "starter"
+      },
+      {
+        "id": "beanie",
+        "slot": "head",
+        "access": "milestone"
+      },
+      {
+        "id": "glasses",
+        "slot": "face",
+        "access": "milestone"
+      },
+      {
+        "id": "partyHat",
+        "slot": "head",
+        "access": "milestone"
+      },
+      {
+        "id": "bowtie",
+        "slot": "neck",
+        "access": "milestone"
+      },
+      {
+        "id": "backpack",
+        "slot": "back",
+        "access": "milestone"
+      },
+      {
+        "id": "bandana",
+        "slot": "neck",
+        "access": "milestone"
+      },
+      {
+        "id": "iceCream",
+        "slot": "paws",
+        "access": "milestone"
+      },
+      {
+        "id": "crown",
+        "slot": "head",
+        "access": 100
+      },
+      {
+        "id": "wings",
+        "slot": "back",
+        "access": 200
+      },
+      {
+        "id": "wreath",
+        "slot": "head",
+        "access": 365
+      }
+    ],
+    "normalize": [
+      {
+        "name": "старые очки в head переезжают в face",
+        "outfit": {
+          "head": "glasses",
+          "neck": "scarf"
+        },
+        "expected": {
+          "face": "glasses",
+          "neck": "scarf"
+        }
+      },
+      {
+        "name": "face занят: очки из head снимаются",
+        "outfit": {
+          "head": "glasses",
+          "face": "sunglasses"
+        },
+        "expected": {
+          "face": "sunglasses"
+        }
+      },
+      {
+        "name": "всё на своих местах",
+        "outfit": {
+          "head": "cap",
+          "face": "glasses",
+          "neck": "bell",
+          "back": "wings",
+          "paws": "cocoa"
+        },
+        "expected": {
+          "head": "cap",
+          "face": "glasses",
+          "neck": "bell",
+          "back": "wings",
+          "paws": "cocoa"
+        }
+      },
+      {
+        "name": "неизвестная вещь остаётся, где лежит",
+        "outfit": {
+          "head": "tophat"
+        },
+        "expected": {
+          "head": "tophat"
+        }
+      }
+    ]
+  }
 }

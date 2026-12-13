@@ -224,7 +224,7 @@ export interface StreakRules {
 
 /** Числа правил меняются только здесь и в StreakRules.swift. */
 export const STREAK_RULES: StreakRules = {
-  milestones: [3, 7, 14, 30, 50, 100, 200, 365],
+  milestones: [3, 7, 14, 30, 50, 75, 100, 150, 200, 365],
   freezeEveryDays: 7,
   maxFreezes: 2,
   startFreezes: 1,
@@ -384,14 +384,25 @@ export function recordGesture(
   return result;
 }
 
-/** Из чего выбрать подарок за веху: 3, 7, 14, 30 — две закрытые вещи, 50 — последняя, 100 — корона. */
-export function rewardOptions(milestone: number, isUnlocked: (id: string) => boolean): string[] {
+/**
+ * Из чего выбрать подарок за веху. Особая веха (100, 200, 365) — своя вещь. Обычная веха — две первые
+ * ещё закрытые вещи пула, последняя обычная — все оставшиеся. Как PetEngine.rewardOptions в Swift.
+ */
+export function rewardOptions(
+  milestone: number, isUnlocked: (id: string) => boolean, rules: StreakRules = STREAK_RULES,
+): string[] {
   const exact = Object.entries(ACCESSORY_ACCESS).filter(([, a]) => a === milestone).map(([id]) => id);
   if (exact.length > 0) return exact.filter((id) => !isUnlocked(id));
+  const pool = poolMilestones(rules);
+  if (!pool.includes(milestone)) return [];
   const remaining = MILESTONE_POOL.filter((id) => !isUnlocked(id));
-  if ([3, 7, 14, 30].includes(milestone)) return remaining.slice(0, 2);
-  if (milestone === 50) return remaining;
-  return [];
+  return milestone === pool[pool.length - 1] ? remaining : remaining.slice(0, 2);
+}
+
+/** Обычные вехи — без особой вещи. Их столько же, сколько вещей в пуле. */
+export function poolMilestones(rules: StreakRules = STREAK_RULES): number[] {
+  const special = new Set(Object.values(ACCESSORY_ACCESS).filter((a): a is number => typeof a === "number"));
+  return rules.milestones.filter((m) => !special.has(m));
 }
 
 export function pendingMilestones(
@@ -399,7 +410,7 @@ export function pendingMilestones(
   rules: StreakRules = STREAK_RULES,
 ): number[] {
   return rules.milestones.filter(
-    (m) => m <= streak.best && !streak.claimedMilestones.includes(m) && rewardOptions(m, isUnlocked).length > 0,
+    (m) => m <= streak.best && !streak.claimedMilestones.includes(m) && rewardOptions(m, isUnlocked, rules).length > 0,
   );
 }
 
@@ -408,10 +419,12 @@ export function nextMilestone(streak: Pick<EngineStreak, "best">, rules: StreakR
 }
 
 /** Вещи для подарков за обычные вехи, в порядке выдачи (как AccessoryCatalog.milestonePool). */
-export const MILESTONE_POOL = ["beanie", "glasses", "partyHat", "bowtie", "bandana"];
+export const MILESTONE_POOL = ["beanie", "glasses", "partyHat", "bowtie", "backpack", "bandana", "iceCream"];
 /** Доступ к вещи: "starter" — открыта сразу, "milestone" — из пула, число — только за эту веху. */
 export const ACCESSORY_ACCESS: Record<string, "starter" | "milestone" | number> = {
-  bow: "starter", flower: "starter", scarf: "starter",
-  beanie: "milestone", glasses: "milestone", partyHat: "milestone", bowtie: "milestone", bandana: "milestone",
-  crown: 100,
+  bow: "starter", flower: "starter", cap: "starter", sunglasses: "starter", scarf: "starter",
+  daisy: "starter", valentine: "starter", lollipop: "starter", cocoa: "starter", bell: "starter",
+  beanie: "milestone", glasses: "milestone", partyHat: "milestone", bowtie: "milestone",
+  backpack: "milestone", bandana: "milestone", iceCream: "milestone",
+  crown: 100, wings: 200, wreath: 365,
 };
