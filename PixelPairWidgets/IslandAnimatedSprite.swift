@@ -112,8 +112,11 @@ struct IslandAnimatedSprite: View {
         let art = SpriteFonts.upperFirst(SpriteLibrary.artSpecies(species))
         return slots.compactMap { outfit[$0] }.flatMap { id -> [(font: String, color: PixelColor)] in
             guard id.info?.fits(species) == true else { return [] }
-            let layers = SpriteLibrary.accessoryColors(id).map {
-                ("PPAcc-\(SpriteFonts.upperFirst(id.rawValue))-\(art)-\(state)-\(String($0.rawValue).uppercased())", $0)
+            // Во время эмоции тёмные очки на лбу (D21): свои шрифты PPAcc-SunglassesForehead-….
+            let variant = SpriteLibrary.accessoryVariant(id, species: species, emotion: emotion)
+            let item = SpriteFonts.upperFirst(id.rawValue) + (variant.map(SpriteFonts.upperFirst) ?? "")
+            let layers = SpriteLibrary.accessoryColors(id, variant: variant).map {
+                ("PPAcc-\(item)-\(art)-\(state)-\(String($0.rawValue).uppercased())", $0)
             }
             return SpriteFonts.registerAll(layers.map(\.0)) ? layers : []
         }

@@ -113,6 +113,35 @@ final class SpriteLibraryTests: XCTestCase {
         }
     }
 
+    /// D21: во время эмоции тёмные очки на лбу, без эмоции — на глазах. Вариант стоит на якоре
+    /// и двигается с телом так же, как обычный арт. У вещей без варианта ничего не меняется.
+    func testSunglassesMoveToForeheadDuringEmotion() {
+        let sunglasses = AccessoryID(rawValue: "sunglasses")
+        let outfit = Outfit(face: sunglasses)
+        for sp in species {
+            XCTAssertEqual(SpriteLibrary.accessoryVariant(sunglasses, species: sp, emotion: .love), "forehead", sp.rawValue)
+            XCTAssertNil(SpriteLibrary.accessoryVariant(sunglasses, species: sp, emotion: nil), sp.rawValue)
+            XCTAssertFalse(SpriteLibrary.accessoryColors(sunglasses, variant: "forehead").isEmpty)
+            let calm = SpriteLibrary.sprite(species: sp, mood: .idle, outfit: outfit)
+            let loving = SpriteLibrary.sprite(species: sp, mood: .idle, emotion: .love, outfit: outfit)
+            guard let calmTop = calm.pixels.firstIndex(where: { $0.contains("n") }),
+                  let lovingTop = loving.pixels.firstIndex(where: { $0.contains("n") }) else {
+                XCTFail("очки не видны: \(sp.rawValue)"); continue
+            }
+            XCTAssertLessThan(lovingTop, calmTop, "очки выше глаз: \(sp.rawValue)")
+
+            let list = SpriteLibrary.frames(species: sp, state: "love")
+            guard let art = SpriteLibrary.accessoryArt[SpriteLibrary.artKey(sunglasses, species: sp, variant: "forehead")],
+                  list.count > 1 else { XCTFail(sp.rawValue); continue }
+            let a = list[0].point(art.anchor), b = list[1].point(art.anchor)
+            let first = SpriteLibrary.accessoryOverlay(sunglasses, species: sp, frame: list[0], variant: "forehead")
+            let second = SpriteLibrary.accessoryOverlay(sunglasses, species: sp, frame: list[1], index: 1, variant: "forehead")
+            XCTAssertEqual(first.keys.min().map { $0 + b.y - a.y }, second.keys.min(), sp.rawValue)
+        }
+        let glasses = AccessoryID(rawValue: "glasses")
+        XCTAssertNil(SpriteLibrary.accessoryVariant(glasses, species: .cat, emotion: .love), "круглые очки глаз не закрывают")
+    }
+
     /// Шарф колышется: у вещи бывает 1, 2 или 4 своих кадра, чтобы цикл совпадал с 10 цифрами острова.
     func testAccessoryFrameCountsFitIslandCycle() {
         for (key, art) in SpriteLibrary.accessoryArt {

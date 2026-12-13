@@ -503,8 +503,9 @@ def art(anchor, rows, pivot):
     return ("art", anchor, rows, pivot)
 
 
-def band(start, end, ch, pad=(0, 0)):
-    return ("band", start, end, ch, pad)
+def band(start, end, ch, pad=(0, 0), dy=0):
+    """dy — сдвиг полосы по строке от строки якоря (перемычка очков на лбу)."""
+    return ("band", start, end, ch, pad, dy)
 
 
 WING = ["oo...", "ohoo.", "ohhho", ".ohho", "..oo."]  # крылышко кончиком назад-вверх
@@ -538,7 +539,14 @@ ITEMS = {
     "sunglasses": dict(slot="face", anchor="face", frames=[[
         art("eyeLeft", ["nhnn", "nnnn"], (0, 1)), art("eyeRight", ["nhnn", "nnnn"], (0, 1)),
         band("eyeLeft", "eyeRight", "n", (3, -2)),  # перемычка
-    ]]),
+    ]], variants={
+        # D21: пока у питомца эмоция, очки на лбу, чтобы глаза эмоции читались.
+        # Временный арт ios-architect: те же очки на 3 строки выше глаз. ui-designer заменит.
+        "forehead": dict(anchor="face", frames=[[
+            art("eyeLeft", ["nhnn", "nnnn"], (3, 1)), art("eyeRight", ["nhnn", "nnnn"], (3, 1)),
+            band("eyeLeft", "eyeRight", "n", (3, -2), dy=-3),
+        ]]),
+    }),
     # Колокольчик на ошейнике: ошейник по ширине шеи, колокольчик под ним.
     "bell": dict(slot="neck", anchor="neck", frames=[[
         band("neckLeft", "neckRight", "r"), art("neck", ["yyy", ".o."], (-1, 1)),
@@ -584,9 +592,24 @@ ACCESSORIES = list(ITEMS)
 ACCESSORY_SLOT = {acc: item["slot"] for acc, item in ITEMS.items()}
 
 
-def compile_item(sp, acc):
+def item_variants():
+    """Все вещи и их варианты: (вещь, вариант или None). Вариант — другой арт той же вещи
+    (`variants` в ITEMS), например тёмные очки на лбу во время эмоции (D21, "forehead")."""
+    for acc in ACCESSORIES:
+        yield acc, None
+        for variant in ITEMS[acc].get("variants", {}):
+            yield acc, variant
+
+
+def variant_font_id(acc, variant=None):
+    """Имя вещи в шрифтах PPAcc: «Sunglasses», «SunglassesForehead»."""
+    name = acc[0].upper() + acc[1:]
+    return name + (variant[0].upper() + variant[1:] if variant else "")
+
+
+def compile_item(sp, acc, variant=None):
     """Вещь на виде: главный якорь и кадры (top, left, rows) относительно него. Это же уходит в Swift."""
-    item = ITEMS[acc]
+    item = ITEMS[acc] if variant is None else {**ITEMS[acc], **ITEMS[acc]["variants"][variant]}
     a = base_anchors(sp)
     ay, ax = a[item["anchor"]]
     out = []
@@ -602,9 +625,9 @@ def compile_item(sp, acc):
                         if ch != ".":
                             px[(y0 + i, x0 + j)] = ch
             else:
-                _, start, end, ch, (p0, p1) = part
+                _, start, end, ch, (p0, p1), bdy = part
                 assert ANCHOR_GROUP[start] == ANCHOR_GROUP[end] == ANCHOR_GROUP[item["anchor"]], acc
-                y = a[start][0]
+                y = a[start][0] + bdy
                 for x in range(a[start][1] + p0, a[end][1] + p1 + 1):
                     px[(y, x)] = ch
         ys, xs = [y for y, _ in px], [x for _, x in px]
@@ -636,14 +659,15 @@ def accessory_grid(sp, acc):
     return place(compile_item(sp, acc), anchors(sp, "idle", still), False, 0)
 
 
-def accessory_colors(acc):
+def accessory_colors(acc, variant=None):
     """Символы цветов вещи во всех её кадрах: по ним строятся слои шрифтов PPAcc."""
-    return sorted({ch for _, _, rows in compile_item("cat", acc)["frames"] for row in rows for ch in row} - {"."})
+    return sorted({ch for _, _, rows in compile_item("cat", acc, variant)["frames"]
+                   for row in rows for ch in row} - {"."})
 
 
-def accessory_frames(sp, acc, state):
+def accessory_frames(sp, acc, state, variant=None):
     """4 кадра вещи на якорях кадров питомца, со сдвигом прыжка dy."""
-    compiled = compile_item(sp, acc)
+    compiled = compile_item(sp, acc, variant)
     return [(place(compiled, anchors(sp, state, motion), motion["mirrored"], f), dy)
             for f, (_, dy, motion) in enumerate(frames_meta(sp, state))]
 
@@ -719,11 +743,12 @@ def write_swift():
               "    /// угол которой лежит на (top, left) от якоря кадра («.» — пусто). Кадр вещи = кадр питомца % N.",
               "    static let accessoryArt: [String: AccessoryArt] = ["]
     for sp in species:
-        for acc in ACCESSORIES:
-            c = compile_item(sp, acc)
+        for acc, variant in item_variants():
+            c = compile_item(sp, acc, variant)
             fr = ", ".join(f"AccessoryFrame(top: {t}, left: {l}, rows: [{', '.join(chr(34) + r + chr(34) for r in rows)}])"
                            for t, l, rows in c["frames"])
-            lines.append(f'        "{sp}.{acc}": AccessoryArt(anchor: .{c["anchor"]}, frames: [{fr}]),')
+            key = f"{sp}.{acc}" + (f".{variant}" if variant else "")
+            lines.append(f'        "{key}": AccessoryArt(anchor: .{c["anchor"]}, frames: [{fr}]),')
     lines += ["    ]", "}", ""]
     path = os.path.join(ROOT, "Shared", "Sprites", "Pets16+Data.swift")
     open(path, "w", encoding="utf-8").write("\n".join(lines))

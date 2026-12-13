@@ -26,13 +26,14 @@ MOODS = tuple(st for st, _ in pets.STATES if st != "walk")
 def main():
     for old in glob.glob(os.path.join(pf.OUT, "PPAcc-*.ttf")):
         os.remove(old)
-    for acc in pets.ACCESSORIES:
-        colors = pets.accessory_colors(acc)
+    # Варианты вещи (тёмные очки на лбу, D21) — свои шрифты: PPAcc-SunglassesForehead-….
+    for acc, variant in pets.item_variants():
+        colors = pets.accessory_colors(acc, variant)
         for sp, _ in pets.SPECIES + pets.NEW:
             for mood in MOODS:
-                frames10 = pf.ten(pets.accessory_frames(sp, acc, mood))
+                frames10 = pf.ten(pets.accessory_frames(sp, acc, mood, variant))
                 for color in colors:
-                    name = (f"PPAcc-{acc[0].upper() + acc[1:]}-{sp[0].upper() + sp[1:]}-"
+                    name = (f"PPAcc-{pets.variant_font_id(acc, variant)}-{sp[0].upper() + sp[1:]}-"
                             f"{pets.STATE_FONT_NAME[mood]}-{color.upper()}")
                     print(pf.build_cycle(name, frames10, color))
 

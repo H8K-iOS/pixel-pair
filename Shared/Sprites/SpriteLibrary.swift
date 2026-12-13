@@ -72,7 +72,8 @@ enum SpriteLibrary {
         // `AccessorySlot.overBodyOrder`: шея, лицо, голова, лапки.
         for slot in [AccessorySlot.back] + AccessorySlot.overBodyOrder {
             guard let id = outfit[slot], id.info?.fits(species) == true else { continue }
-            let overlay = accessoryOverlay(id, species: species, frame: current, index: index)
+            let overlay = accessoryOverlay(id, species: species, frame: current, index: index,
+                                           variant: accessoryVariant(id, species: species, emotion: emotion))
             sprite = slot.isUnderBody ? sprite.underlaid(overlay) : sprite.overlaid(overlay)
         }
         return sprite
@@ -94,8 +95,8 @@ enum SpriteLibrary {
     /// Так же собирает `place()` в Tools/make_pets16.py, из которого сделаны шрифты острова.
     /// В оверлее `_` означает «не менять».
     static func accessoryOverlay(_ id: AccessoryID, species: PetSpecies, frame: PetFrame? = nil,
-                                 index: Int = 0) -> [Int: String] {
-        guard let art = accessoryArt["\(artSpecies(species)).\(id.rawValue)"], !art.frames.isEmpty,
+                                 index: Int = 0, variant: String? = nil) -> [Int: String] {
+        guard let art = accessoryArt[artKey(id, species: species, variant: variant)], !art.frames.isEmpty,
               let frame = frame ?? frames(species: species, state: "idle").first else { return [:] }
         let piece = art.frames[((index % art.frames.count) + art.frames.count) % art.frames.count]
         let anchor = frame.point(art.anchor)
@@ -112,14 +113,29 @@ enum SpriteLibrary {
         return rows.mapValues { String($0) }
     }
 
+    /// Вариант вещи во время эмоции (D21): тёмные очки на лбу, чтобы глаза эмоции читались.
+    /// Вариант рисуется, если для вещи есть такой арт (`variants` в Tools/make_pets16.py).
+    static let emotionVariant = "forehead"
+
+    /// Какой арт вещи рисовать: вариант эмоции, если эмоция есть и арт для неё нарисован, иначе обычный.
+    static func accessoryVariant(_ id: AccessoryID, species: PetSpecies, emotion: PetEmotion?) -> String? {
+        guard emotion != nil, accessoryArt[artKey(id, species: species, variant: emotionVariant)] != nil else { return nil }
+        return emotionVariant
+    }
+
+    /// «cat.sunglasses» или «cat.sunglasses.forehead».
+    static func artKey(_ id: AccessoryID, species: PetSpecies, variant: String? = nil) -> String {
+        "\(artSpecies(species)).\(id.rawValue)" + (variant.map { ".\($0)" } ?? "")
+    }
+
     /// Для вещи есть кадры на этом виде (данные из Tools/make_pets16.py).
     static func hasArt(_ id: AccessoryID, species: PetSpecies) -> Bool {
         accessoryArt["\(artSpecies(species)).\(id.rawValue)"] != nil
     }
 
     /// Цвета вещи во всех её кадрах: по ним остров собирает слои шрифтов `PPAcc-…-<Цвет>`.
-    static func accessoryColors(_ id: AccessoryID) -> [PixelColor] {
-        guard let art = accessoryArt["cat.\(id.rawValue)"] else { return [] }
+    static func accessoryColors(_ id: AccessoryID, variant: String? = nil) -> [PixelColor] {
+        guard let art = accessoryArt[artKey(id, species: .cat, variant: variant)] else { return [] }
         let chars = Set(art.frames.flatMap(\.rows).joined()).subtracting(["."])
         return chars.sorted().compactMap(PixelColor.init(rawValue:))
     }
