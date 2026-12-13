@@ -61,7 +61,7 @@ service cloud.firestore {
           && pairData(pairId).status == 'active'
           && request.resource.data.byUid == request.auth.uid
           && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'startMinutes', 'endMinutes',
-               'emotion', 'head', 'neck', 'species', 'sceneId', 'milestone', 'accessory', 'byUid', 'clientAt'])
+               'emotion', 'head', 'face', 'neck', 'back', 'paws', 'species', 'sceneId', 'milestone', 'accessory', 'byUid', 'clientAt'])
           && request.resource.data.clientAt is timestamp
           && (
             (request.resource.data.type == 'action'
@@ -83,8 +83,11 @@ service cloud.firestore {
               && request.resource.data.keys().hasOnly(['type', 'emotion', 'byUid', 'clientAt']))
             || (request.resource.data.type == 'setOutfit'
               && (!('head' in request.resource.data) || request.resource.data.head is string)
+              && (!('face' in request.resource.data) || request.resource.data.face is string)
               && (!('neck' in request.resource.data) || request.resource.data.neck is string)
-              && request.resource.data.keys().hasOnly(['type', 'head', 'neck', 'byUid', 'clientAt']))
+              && (!('back' in request.resource.data) || request.resource.data.back is string)
+              && (!('paws' in request.resource.data) || request.resource.data.paws is string)
+              && request.resource.data.keys().hasOnly(['type', 'head', 'face', 'neck', 'back', 'paws', 'byUid', 'clientAt']))
             || (request.resource.data.type == 'setSpecies'
               && request.resource.data.species is string && request.resource.data.species.size() <= 32
               && request.resource.data.keys().hasOnly(['type', 'species', 'byUid', 'clientAt']))

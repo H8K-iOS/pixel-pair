@@ -23,7 +23,9 @@ import {
   ACTIONS,
   EMOTIONS,
   JOY_AFTER_SILENCE_MS,
+  normalizeOutfit,
   OWN_EMOTION_MINUTES,
+  SLOTS,
   SPECIES,
   type EmotionDoc,
   type EventDoc,
@@ -157,16 +159,18 @@ export async function processEvent(
         break;
       }
       case "setOutfit": {
-        const outfit: OutfitDoc = {};
-        for (const slot of ["head", "neck"] as const) {
-          const id = event[slot];
+        // Очки в head от старого клиента сначала переезжают в face.
+        const requested: OutfitDoc = {};
+        for (const slot of SLOTS) if (event[slot] !== undefined) requested[slot] = event[slot];
+        const outfit = normalizeOutfit(requested);
+        for (const slot of SLOTS) {
+          const id = outfit[slot];
           if (id === undefined) continue;
           const info = ACCESSORIES[id];
           const fits = info && (info.species.length === 0 || info.species.includes(pair.pet.species));
           if (!info || info.slot !== slot || !fits || !isUnlocked(id)) return reject();
-          outfit[slot] = id;
         }
-        const before = Object.values(pair.pet.outfit ?? {});
+        const before = Object.values(normalizeOutfit(pair.pet.outfit ?? {}));
         const added = Object.values(outfit).find((id) => !before.includes(id));
         petExtras.outfit = Object.keys(outfit).length > 0 ? outfit : null;
         extra.lastLookChange = { byUid: event.byUid, at: Timestamp.fromDate(at), ...(added ? { added } : {}) };
@@ -177,8 +181,8 @@ export async function processEvent(
         if (!species || !(SPECIES as readonly string[]).includes(species) || species === pair.pet.species) return reject();
         pet = { ...pet, species: species as Species };
         // Вещи, которые не подходят новому виду, снимаются.
-        const outfit: OutfitDoc = { ...(pair.pet.outfit ?? {}) };
-        for (const slot of ["head", "neck"] as const) {
+        const outfit: OutfitDoc = normalizeOutfit(pair.pet.outfit ?? {});
+        for (const slot of SLOTS) {
           const id = outfit[slot];
           const info = id ? ACCESSORIES[id] : undefined;
           if (id && info && info.species.length > 0 && !info.species.includes(species)) delete outfit[slot];

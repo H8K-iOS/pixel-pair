@@ -104,24 +104,26 @@ struct IslandAnimatedSprite: View {
         }
     }
 
-    /// Слои вещей: по цвету на слой, вещь головы поверх вещи шеи.
-    private var accessoryLayers: [(font: String, color: PixelColor)] {
+    /// Слои вещей в этих слотах по порядку: по цвету на слой. Вещь без своих шрифтов
+    /// просто не рисуется (остальные вещи и питомец остаются).
+    private func accessoryLayers(_ slots: [AccessorySlot]) -> [(font: String, color: PixelColor)] {
         // Вещи есть во всех настроениях и эмоциях (Tools/make_accessory_fonts.py), кроме прогулки.
         let state = SpriteFonts.upperFirst(SpriteLibrary.stateKey(mood: mood, emotion: emotion, walking: false))
-        return [outfit.neck, outfit.head].compactMap { $0 }.flatMap { id -> [(font: String, color: PixelColor)] in
+        let art = SpriteFonts.upperFirst(SpriteLibrary.artSpecies(species))
+        return slots.compactMap { outfit[$0] }.flatMap { id -> [(font: String, color: PixelColor)] in
             guard id.info?.fits(species) == true else { return [] }
-            let art = SpriteFonts.upperFirst(SpriteLibrary.artSpecies(species))
-            return SpriteLibrary.accessoryColors(id).map {
+            let layers = SpriteLibrary.accessoryColors(id).map {
                 ("PPAcc-\(SpriteFonts.upperFirst(id.rawValue))-\(art)-\(state)-\(String($0.rawValue).uppercased())", $0)
             }
+            return SpriteFonts.registerAll(layers.map(\.0)) ? layers : []
         }
     }
 
     var body: some View {
         let pet = petLayers
-        let accessories = accessoryLayers
-        // Вещь без своих шрифтов просто не рисуется в острове: питомец важнее.
-        let shownAccessories = SpriteFonts.registerAll(accessories.map(\.font)) ? accessories : []
+        // Спина под телом: слои питомца закрывают рюкзак там, где он за спиной.
+        let under = accessoryLayers([.back])
+        let over = accessoryLayers(AccessorySlot.overBodyOrder)
         if SpriteFonts.animatedMoods.contains(mood), !pet.isEmpty, SpriteFonts.registerAll(pet.map(\.font)) {
             let palette = renderingMode == .fullColor ? SpriteLibrary.palette(for: species) : .monochrome
             // Отсчёт от полуночи: единицы секунд таймера = секунды текущего времени.
@@ -129,7 +131,7 @@ struct IslandAnimatedSprite: View {
             let range = start...start.addingTimeInterval(2 * 86_400)
 
             ZStack {
-                ForEach(Array((pet + shownAccessories).enumerated()), id: \.offset) { _, layer in
+                ForEach(Array((under + pet + over).enumerated()), id: \.offset) { _, layer in
                     Text(timerInterval: range, countsDown: false, showsHours: true)
                         .font(.custom(layer.font, fixedSize: size))
                         .foregroundStyle(palette.color(layer.color))

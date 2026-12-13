@@ -20,6 +20,11 @@ enum PixelColor: Character, CaseIterable {
     case green = "g"
     case navy = "n"
     case cream = "c"
+    // Цвета новых вещей (какао, вафля, мята, сирень).
+    case brown = "k"
+    case gold = "q"
+    case mint = "m"
+    case violet = "v"
 }
 
 struct SpritePalette {
@@ -36,6 +41,7 @@ struct SpritePalette {
         .highlight: .clear, .sleepZ: .white.opacity(0.8),
         .red: .white.opacity(0.85), .yellow: .white.opacity(0.7), .green: .white.opacity(0.75),
         .navy: .white.opacity(0.95), .cream: .white.opacity(0.3),
+        .brown: .white.opacity(0.8), .gold: .white.opacity(0.6), .mint: .white.opacity(0.45), .violet: .white.opacity(0.55),
     ])
 }
 
@@ -52,6 +58,18 @@ struct PixelSprite: Equatable {
 
     private init(pixels: [[Character]]) {
         self.pixels = pixels
+    }
+
+    /// Подкладывает строки под спрайт: меняются только прозрачные пиксели (вещь на спине за телом).
+    func underlaid(_ overlay: [Int: String]) -> PixelSprite {
+        var result = pixels
+        for (row, line) in overlay where result.indices.contains(row) {
+            for (col, char) in line.enumerated() where char != "_" && result[row].indices.contains(col)
+                && result[row][col] == "." {
+                result[row][col] = char
+            }
+        }
+        return PixelSprite(pixels: result)
     }
 
     /// Накладывает строки поверх спрайта. `_` в оверлее означает «не менять».

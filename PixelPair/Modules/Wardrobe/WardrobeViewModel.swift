@@ -1,32 +1,41 @@
 import Combine
 import Foundation
 
-/// Гардероб (D14, D18, `docs/wardrobe.md`): вкладки «Вид», «Голова», «Шея» и подарки ниточки.
+/// Гардероб (D14, D18, `docs/wardrobe.md`): вкладки «Вид», вещи по слотам, «Место» и подарки ниточки.
 ///
 /// Всё, что выбирают на экране, сначала меняет только черновик (превью). На сервер уходит итоговое
 /// состояние при выходе с экрана (`commit()`), чтобы переодевание не слало событие на каждый тап.
 @MainActor
 final class WardrobeViewModel: ObservableObject {
-    enum Tab: String, CaseIterable, Identifiable {
-        case species, head, neck, place
+    /// Вкладки по порядку: вид, слоты вещей (`AccessorySlot.allCases`), место.
+    enum Tab: Hashable, Identifiable, CaseIterable {
+        case species
+        case slot(AccessorySlot)
+        case place
 
-        var id: String { rawValue }
+        static var allCases: [Tab] { [.species] + AccessorySlot.allCases.map(Tab.slot) + [.place] }
 
+        var id: String {
+            switch self {
+            case .species: return "species"
+            case .slot(let slot): return slot.rawValue
+            case .place: return "place"
+            }
+        }
+
+        /// Короткое имя вкладки («Лапки»). Полное имя слота — `AccessorySlot.title` («В лапках»).
         var title: String {
             switch self {
             case .species: return "Вид"
-            case .head: return "Голова"
-            case .neck: return "Шея"
+            case .slot(.paws): return "Лапки"
+            case .slot(let slot): return slot.title
             case .place: return "Место"
             }
         }
 
         var slot: AccessorySlot? {
-            switch self {
-            case .species, .place: return nil
-            case .head: return .head
-            case .neck: return .neck
-            }
+            if case .slot(let slot) = self { return slot }
+            return nil
         }
     }
 
@@ -34,7 +43,7 @@ final class WardrobeViewModel: ObservableObject {
         let info: AccessoryInfo
         let isUnlocked: Bool
         let isWorn: Bool
-        /// Есть спрайт для вида в превью.
+        /// Вещь подходит виду в превью и для неё есть кадры (`SpriteLibrary.accessoryArt`).
         let fits: Bool
         /// Подпись под замочком: «За 7 дней вместе».
         let lockCaption: String?
@@ -162,7 +171,7 @@ final class WardrobeViewModel: ObservableObject {
             return Item(info: info,
                         isUnlocked: unlocked,
                         isWorn: draftOutfit[slot] == info.id,
-                        fits: info.fits(shownSpecies),
+                        fits: info.fits(shownSpecies) && SpriteLibrary.hasArt(info.id, species: shownSpecies),
                         lockCaption: unlocked ? nil : Self.lockCaption(for: info, nextMilestone: next))
         }
     }

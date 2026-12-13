@@ -22,18 +22,49 @@ export const OWN_EMOTION_MINUTES = 10;
 /** Радость встречи — первый жест после стольких часов тишины от этого участника. */
 export const JOY_AFTER_SILENCE_MS = 12 * 3600 * 1000;
 
+/** Слоты одежды (как AccessorySlot.swift). Новый слот — новое поле в OutfitDoc и в firestore.rules. */
+export const SLOTS = ["head", "face", "neck", "back", "paws"] as const;
+export type Slot = (typeof SLOTS)[number];
+
 /** Вещи (D14, docs/wardrobe.md): слот и виды (пустой список — все). Как AccessoryCatalog.swift. */
-export const ACCESSORIES: Record<string, { slot: "head" | "neck"; species: string[] }> = {
+export const ACCESSORIES: Record<string, { slot: Slot; species: string[] }> = {
   bow: { slot: "head", species: [] },
   flower: { slot: "head", species: [] },
+  cap: { slot: "head", species: [] },
+  sunglasses: { slot: "face", species: [] },
   scarf: { slot: "neck", species: [] },
+  daisy: { slot: "paws", species: [] },
+  valentine: { slot: "paws", species: [] },
+  lollipop: { slot: "paws", species: [] },
+  cocoa: { slot: "paws", species: [] },
+  bell: { slot: "neck", species: [] },
   beanie: { slot: "head", species: [] },
-  glasses: { slot: "head", species: [] },
+  glasses: { slot: "face", species: [] },
   partyHat: { slot: "head", species: [] },
   bowtie: { slot: "neck", species: [] },
+  backpack: { slot: "back", species: [] },
   bandana: { slot: "neck", species: [] },
+  iceCream: { slot: "paws", species: [] },
   crown: { slot: "head", species: [] },
+  wings: { slot: "back", species: [] },
+  wreath: { slot: "head", species: [] },
 };
+
+/**
+ * Каждая известная вещь в своём слоте каталога. Старые пары и старые клиенты носили очки в head:
+ * они переезжают в face, если тот свободен, иначе снимаются. Как Outfit.normalized() в Swift.
+ */
+export function normalizeOutfit(outfit: OutfitDoc): OutfitDoc {
+  const result: OutfitDoc = { ...outfit };
+  for (const slot of SLOTS) {
+    const id = outfit[slot];
+    const target = id ? ACCESSORIES[id]?.slot : undefined;
+    if (!id || !target || target === slot) continue;
+    delete result[slot];
+    if (result[target] === undefined || result[target] === id) result[target] = id;
+  }
+  return result;
+}
 
 export interface EmotionDoc {
   id: string;
@@ -46,7 +77,10 @@ export interface EmotionDoc {
 
 export interface OutfitDoc {
   head?: string;
+  face?: string;
   neck?: string;
+  back?: string;
+  paws?: string;
 }
 
 export interface StreakDoc {
@@ -148,7 +182,10 @@ export interface EventDoc {
   species?: string;
   emotion?: string;
   head?: string;
+  face?: string;
   neck?: string;
+  back?: string;
+  paws?: string;
   milestone?: number;
   accessory?: string;
   action?: PetAction;
