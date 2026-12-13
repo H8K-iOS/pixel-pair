@@ -76,6 +76,9 @@ struct PetWidget: Widget {
 
 struct PetWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    /// Тонированные и прозрачные иконки iOS: всё красится в один цвет, и сцена-картинка превращалась
+    /// в сплошную плашку, за которой пропадал питомец. В этих режимах фон-сцену не рисуем.
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let entry: PetEntry
 
     /// Где питомец с точки зрения этого телефона.
@@ -201,9 +204,12 @@ struct PetWidgetView: View {
     }
 
     /// Окошко со сценой вокруг питомца; текст остаётся на бумаге.
+    @ViewBuilder
     private var sceneWindow: some View {
-        SceneView(scene: entry.scene, isNight: entry.isNight, pixel: 4)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        if renderingMode == .fullColor {
+            SceneView(scene: entry.scene, isNight: entry.isNight, pixel: 4)
+                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
     }
 
     private var placeTitle: String {

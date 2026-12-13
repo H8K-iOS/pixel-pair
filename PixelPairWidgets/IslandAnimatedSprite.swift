@@ -106,12 +106,13 @@ struct IslandAnimatedSprite: View {
 
     /// Слои вещей: по цвету на слой, вещь головы поверх вещи шеи.
     private var accessoryLayers: [(font: String, color: PixelColor)] {
-        guard emotion == nil, SpriteFonts.dressedMoods.contains(mood) else { return [] }
+        // Вещи есть во всех настроениях и эмоциях (Tools/make_accessory_fonts.py), кроме прогулки.
+        let state = SpriteFonts.upperFirst(SpriteLibrary.stateKey(mood: mood, emotion: emotion, walking: false))
         return [outfit.neck, outfit.head].compactMap { $0 }.flatMap { id -> [(font: String, color: PixelColor)] in
             guard id.info?.fits(species) == true else { return [] }
-            let art = PetSpecies(rawValue: SpriteLibrary.artSpecies(species))
+            let art = SpriteFonts.upperFirst(SpriteLibrary.artSpecies(species))
             return SpriteLibrary.accessoryColors(id).map {
-                (SpriteFonts.name(accessory: id, species: art, mood: mood, layer: String($0.rawValue).uppercased()), $0)
+                ("PPAcc-\(SpriteFonts.upperFirst(id.rawValue))-\(art)-\(state)-\(String($0.rawValue).uppercased())", $0)
             }
         }
     }

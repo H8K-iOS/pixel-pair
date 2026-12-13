@@ -66,18 +66,12 @@ struct PetLiveActivity: Widget {
                     }
                 }
             } compactLeading: {
-                if look.walks {
-                    IslandWalkSprite(species: species, mood: state.mood, zone: .leading, height: 22)
-                } else {
-                    IslandAnimatedSprite(species: species, mood: state.mood, emotion: state.emotion,
-                                         outfit: state.outfit, size: 22)
-                }
+                // Без прогулки за камерой: питомец делился на две половины, а широкие зоны прогулки
+                // растягивали остров. Теперь свёрнутый остров всегда одной ширины.
+                IslandAnimatedSprite(species: species, mood: state.mood, emotion: state.emotion,
+                                     outfit: state.outfit, size: 22)
             } compactTrailing: {
                 HStack(spacing: 2) {
-                    // Правая половина прогулки: кот выходит из-за камеры и гуляет перед таймером.
-                    if look.walks && !look.isOver {
-                        IslandWalkSprite(species: species, mood: state.mood, zone: .trailing, height: 22)
-                    }
                     // Ночью, когда питомец спит и не гуляет, у таймера маленькая луна (лукбук, «Сцены»).
                     if state.mood == .sleeping && !look.isOver {
                         SceneMoon().frame(width: 9, height: 9)
