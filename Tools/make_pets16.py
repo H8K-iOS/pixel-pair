@@ -435,6 +435,12 @@ HEAD_ANCHOR = {
 ANCHOR_OVERRIDES = {
     # У панды строка 15 — только контур стоп, лапы на строке 14 тёмные: левая с 4, правая с 11.
     "panda": {"pawLeft": (0, 1), "pawRight": (0, 8)},
+    # «вид@вариант» — только для варианта вещи. У пингвина лоб тёмно-синий, как очки, а ниже уже
+    # глаза-сердечки: очки подняты на макушку, на контур головы, там их видно.
+    # Аксолотль и лягушонок: передняя лапа на столбце 12, вещь в лапках уходила бы за край кадра.
+    "axolotl": {"pawRight": (0, -1)},
+    "frog": {"pawRight": (0, -1)},
+    "penguin@forehead": {"eyeLeft": (-3, 0), "eyeRight": (-3, 0)},
 }
 
 
@@ -503,8 +509,9 @@ def art(anchor, rows, pivot):
     return ("art", anchor, rows, pivot)
 
 
-def band(start, end, ch, pad=(0, 0)):
-    return ("band", start, end, ch, pad)
+def band(start, end, ch, pad=(0, 0), dy=0):
+    """dy — сдвиг полосы по строкам от строки первого якоря (перемычка очков на лбу)."""
+    return ("band", start, end, ch, pad, dy)
 
 
 WING = ["oo...", "ohoo.", "ohhho", ".ohho", "..oo."]  # крылышко кончиком назад-вверх
@@ -535,10 +542,14 @@ ITEMS = {
     # Кепка: козырёк смотрит вперёд, туда же, куда питомец.
     "cap": dict(slot="head", anchor="head", frames=[[art("head", [".rrr..", "rrhrr.", "rrrrrnn"], (2, 3))]]),
     "wreath": dict(slot="head", anchor="head", frames=[[art("head", [".g.g.g.", "gygrgyg"], (1, 3))]]),
+    # D21: пока идёт эмоция, тёмные очки подняты на лоб (вариант forehead), чтобы эмоцию было видно.
     "sunglasses": dict(slot="face", anchor="face", frames=[[
         art("eyeLeft", ["nhnn", "nnnn"], (0, 1)), art("eyeRight", ["nhnn", "nnnn"], (0, 1)),
         band("eyeLeft", "eyeRight", "n", (3, -2)),  # перемычка
-    ]]),
+    ]], variants={"forehead": [[
+        art("eyeLeft", ["nhnn", "nnnn"], (3, 1)), art("eyeRight", ["nhnn", "nnnn"], (3, 1)),
+        band("eyeLeft", "eyeRight", "n", (3, -2), -3),
+    ]]}),
     # Колокольчик на ошейнике: ошейник по ширине шеи, колокольчик под ним.
     "bell": dict(slot="neck", anchor="neck", frames=[[
         band("neckLeft", "neckRight", "r"), art("neck", ["yyy", ".o."], (-1, 1)),
@@ -551,23 +562,24 @@ ITEMS = {
         [art("back", WING, (5, 2))],
         [art("back", WING, (6, 2))],  # взмах: крыло на пиксель выше
     ]),
-    # В лапках: вещь у передней лапы, низ на строку выше лап. Шагает вместе с лапами.
+    # В лапках: вещь в передней лапе, сбоку от груди (не закрывает рот в эмоциях), низ на строку
+    # выше лап. Шагает вместе с лапами.
     "iceCream": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", [".pp.", "phpp", "yoyy", ".yy."], (4, 2)),
+        art("pawRight", [".pp.", "phpp", "yoyy", ".yy."], (4, -1)),
     ]]),
     "lollipop": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", [".rr.", "rhrr", ".rr.", "..z."], (4, 2)),
+        art("pawRight", [".rr.", "rhrr", ".rr.", "..z."], (4, -1)),
     ]]),
     # Какао: пар над кружкой меняется (2 кадра).
     "cocoa": dict(slot="paws", anchor="pawRight", frames=[
-        [art("pawRight", ["..z..", "occo.", "orroo", "orro."], (4, 2))],
-        [art("pawRight", [".z...", "occo.", "orroo", "orro."], (4, 2))],
+        [art("pawRight", ["..z.", "cccc", "rrrr", "rrr."], (4, -1))],
+        [art("pawRight", [".z..", "cccc", "rrrr", "rrr."], (4, -1))],
     ]),
     "daisy": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", [".p.p.", "ppypp", ".ppp.", "..g.."], (4, 2)),
+        art("pawRight", [".pp.", "pyyp", ".pp.", "..g."], (4, -1)),
     ]]),
     "valentine": dict(slot="paws", anchor="pawRight", frames=[[
-        art("pawRight", ["rr.rr", "rhrrr", ".rrr.", "..r.."], (4, 2)),
+        art("pawRight", ["r.r", "rrr", ".r."], (3, -1)),
     ]]),
 }
 # Названия для лукбука; в приложении названия живут в каталоге (AccessoryCatalog).
@@ -584,13 +596,25 @@ ACCESSORIES = list(ITEMS)
 ACCESSORY_SLOT = {acc: item["slot"] for acc, item in ITEMS.items()}
 
 
-def compile_item(sp, acc):
-    """Вещь на виде: главный якорь и кадры (top, left, rows) относительно него. Это же уходит в Swift."""
+# Состояния-эмоции: в них вещь берёт вариант forehead, если он есть (D21).
+EMOTION_STATES = ("love", "hug", "kiss", "laugh", "cheer", "joy", "sleepy", "surprised")
+
+
+def item_variant(acc, state):
+    """Вариант вещи для состояния: "forehead" во время эмоции, если у вещи он есть, иначе None."""
+    return "forehead" if state in EMOTION_STATES and "forehead" in ITEMS[acc].get("variants", {}) else None
+
+
+def compile_item(sp, acc, variant=None):
+    """Вещь на виде: главный якорь и кадры (top, left, rows) относительно него. Это же уходит в Swift.
+    variant — другой набор кадров вещи на тех же якорях (например, "forehead")."""
     item = ITEMS[acc]
     a = base_anchors(sp)
     ay, ax = a[item["anchor"]]
+    if variant:  # поправка варианта «вид@вариант» двигает части вещи относительно главного якоря
+        a = _shift(dict(a), ANCHOR_OVERRIDES.get(f"{sp}@{variant}", {}))
     out = []
-    for parts in item["frames"]:
+    for parts in (item["variants"][variant] if variant else item["frames"]):
         px = {}
         for part in parts:
             if part[0] == "art":
@@ -602,9 +626,9 @@ def compile_item(sp, acc):
                         if ch != ".":
                             px[(y0 + i, x0 + j)] = ch
             else:
-                _, start, end, ch, (p0, p1) = part
+                _, start, end, ch, (p0, p1), dy = part
                 assert ANCHOR_GROUP[start] == ANCHOR_GROUP[end] == ANCHOR_GROUP[item["anchor"]], acc
-                y = a[start][0]
+                y = a[start][0] + dy
                 for x in range(a[start][1] + p0, a[end][1] + p1 + 1):
                     px[(y, x)] = ch
         ys, xs = [y for y, _ in px], [x for _, x in px]
@@ -638,12 +662,14 @@ def accessory_grid(sp, acc):
 
 def accessory_colors(acc):
     """Символы цветов вещи во всех её кадрах: по ним строятся слои шрифтов PPAcc."""
-    return sorted({ch for _, _, rows in compile_item("cat", acc)["frames"] for row in rows for ch in row} - {"."})
+    variants = [None] + list(ITEMS[acc].get("variants", {}))
+    return sorted({ch for v in variants for _, _, rows in compile_item("cat", acc, v)["frames"]
+                   for row in rows for ch in row} - {"."})
 
 
 def accessory_frames(sp, acc, state):
-    """4 кадра вещи на якорях кадров питомца, со сдвигом прыжка dy."""
-    compiled = compile_item(sp, acc)
+    """4 кадра вещи на якорях кадров питомца, со сдвигом прыжка dy. В эмоции — вариант item_variant."""
+    compiled = compile_item(sp, acc, item_variant(acc, state))
     return [(place(compiled, anchors(sp, state, motion), motion["mirrored"], f), dy)
             for f, (_, dy, motion) in enumerate(frames_meta(sp, state))]
 
@@ -724,6 +750,11 @@ def write_swift():
             fr = ", ".join(f"AccessoryFrame(top: {t}, left: {l}, rows: [{', '.join(chr(34) + r + chr(34) for r in rows)}])"
                            for t, l, rows in c["frames"])
             lines.append(f'        "{sp}.{acc}": AccessoryArt(anchor: .{c["anchor"]}, frames: [{fr}]),')
+            for v in ITEMS[acc].get("variants", {}):  # «вид.вещь.вариант», например cat.sunglasses.forehead
+                c = compile_item(sp, acc, v)
+                fr = ", ".join(f"AccessoryFrame(top: {t}, left: {l}, rows: [{', '.join(chr(34) + r + chr(34) for r in rows)}])"
+                               for t, l, rows in c["frames"])
+                lines.append(f'        "{sp}.{acc}.{v}": AccessoryArt(anchor: .{c["anchor"]}, frames: [{fr}]),')
     lines += ["    ]", "}", ""]
     path = os.path.join(ROOT, "Shared", "Sprites", "Pets16+Data.swift")
     open(path, "w", encoding="utf-8").write("\n".join(lines))
@@ -748,6 +779,14 @@ def export():
         "frames": {sp: {acc: [["".join(r) for r in g] for g, _ in accessory_frames(sp, acc, "idle")]
                         for acc in ACCESSORIES} for sp, _ in species},
     }
+    # Варианты вещей (D21): показываем в эмоции «Ха-ха», ключ «вещь@вариант».
+    for sp, _ in species:
+        for acc in ACCESSORIES:
+            for v in ITEMS[acc].get("variants", {}):
+                out["acc"]["frames"][sp][f"{acc}@{v}"] = [
+                    ["".join(r) for r in g] for g, _ in accessory_frames(sp, acc, "laugh")]
+    out["acc"]["variants"] = [[f"{acc}@{v}", f"{ITEM_TITLES[acc]} во время эмоции", "laugh"]
+                              for acc in ACCESSORIES for v in ITEMS[acc].get("variants", {})]
     return out
 
 
