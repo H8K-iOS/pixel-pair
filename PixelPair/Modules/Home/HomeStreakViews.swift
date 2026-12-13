@@ -84,6 +84,8 @@ struct HangerButton: View {
 /// Ряд эмоций над кнопками: «Скучаю» и пять эмоций. Открывается долгим нажатием на «Скучаю» или «…».
 struct EmotionPicker: View {
     let species: PetSpecies
+    /// Имя партнёра для подписи «Передать: Макс» (без склонения имени, решение D10).
+    var partnerName: String = ""
     let emotions: [EmotionInfo]
     /// Только что отправленная эмоция: на кнопке галочка.
     let sent: PetEmotion?
@@ -91,6 +93,14 @@ struct EmotionPicker: View {
     let onSend: (PetEmotion) -> Void
 
     var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            // Подсказка: эмоции уходят партнёру, а не питомцу.
+            Text(partnerName.isEmpty ? "Передать партнёру" : "Передать: \(partnerName)")
+                .font(Typo.captionBold)
+                .foregroundStyle(Palette.muted)
+                .padding(.horizontal, 8)
+                .padding(.top, 4)
+                .accessibilityHidden(true)
         HStack(spacing: 2) {
             cell(title: PetAction.missYou.title, isSent: false, action: onMissYou) {
                 // Как в острове: розовое сердце на полупрозрачном круге, эмоции — на сплошном цветном.
@@ -106,12 +116,13 @@ struct EmotionPicker: View {
                 }
             }
         }
+        }
         .padding(4)
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.surface))
         .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Palette.ink, lineWidth: 2))
         .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Palette.ink).offset(y: 4))
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("Эмоции")
+        .accessibilityLabel(partnerName.isEmpty ? "Эмоции для партнёра" : "Эмоции для: \(partnerName)")
     }
 
     private func cell<Icon: View>(title: String, isSent: Bool, action: @escaping () -> Void,

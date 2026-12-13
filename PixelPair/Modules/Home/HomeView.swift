@@ -124,6 +124,7 @@ struct HomeView: View {
                     }
                     if showsEmotions {
                         EmotionPicker(species: viewModel.pet.species,
+                                      partnerName: viewModel.partnerName,
                                       emotions: viewModel.sendableEmotions,
                                       sent: viewModel.recentSentEmotion(now: now),
                                       onMissYou: {
