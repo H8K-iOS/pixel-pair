@@ -55,17 +55,70 @@ final class SpriteLibraryTests: XCTestCase {
         }
     }
 
-    /// Вещь головы опускается вместе с головой на «вдохе», вещь шеи остаётся на месте.
-    func testHeadAccessoryFollowsBreath() {
-        let bow = AccessoryID(rawValue: "bow")
-        let frames = SpriteLibrary.frames(species: .cat, state: "idle")
-        let breathing = try? XCTUnwrap(frames.firstIndex { $0.headShift == 1 })
-        guard let breathing else { return XCTFail("у idle нет кадра «вдоха»") }
-        let still = SpriteLibrary.sprite(species: .cat, mood: .idle, frame: 0, outfit: Outfit(head: bow))
-        let breath = SpriteLibrary.sprite(species: .cat, mood: .idle, frame: breathing, outfit: Outfit(head: bow))
-        let rowStill = still.pixels.firstIndex { $0.contains("r") }
-        let rowBreath = breath.pixels.firstIndex { $0.contains("r") }
-        XCTAssertEqual(rowBreath, rowStill.map { $0 + 1 })
+    /// «Вдох» опускает голову вместе с подбородком, и вещи головы и шеи опускаются с ней:
+    /// бантик на макушке, бандана сразу под подбородком, как в обычной позе.
+    func testHeadAndNeckAccessoriesFollowBreath() {
+        let frames = SpriteLibrary.frames(species: .panda, state: "idle")
+        guard let breathing = frames.firstIndex(where: { $0.point(.neck).y == frames[0].point(.neck).y + 1 }) else {
+            return XCTFail("у idle нет кадра «вдоха»")
+        }
+        for (outfit, color) in [(Outfit(head: AccessoryID(rawValue: "bow")), Character("r")),
+                                (Outfit(neck: AccessoryID(rawValue: "bandana")), Character("g"))] {
+            let still = SpriteLibrary.sprite(species: .panda, mood: .idle, frame: 0, outfit: outfit)
+            let breath = SpriteLibrary.sprite(species: .panda, mood: .idle, frame: breathing, outfit: outfit)
+            guard let rowStill = still.pixels.firstIndex(where: { $0.contains(color) }),
+                  let rowBreath = breath.pixels.firstIndex(where: { $0.contains(color) }) else {
+                return XCTFail("вещь не видна")
+            }
+            XCTAssertEqual(rowBreath, rowStill + 1, "\(color)")
+            // Над вещью то же, что в обычной позе: голова не «въезжает» в вещь.
+            if rowStill > 0 {
+                XCTAssertEqual(breath.pixels[rowBreath - 1], still.pixels[rowStill - 1], "\(color)")
+            }
+        }
+    }
+
+    /// Вещь на якоре двигается вместе с телом: между любыми двумя кадрами состояния (с одним кадром
+    /// вещи и одной стороной) она сдвигается ровно на столько же, на сколько её якорь.
+    func testAccessoryMovesWithItsAnchorInEveryState() {
+        func pixels(_ overlay: [Int: String]) -> Set<[Int]> {
+            Set(overlay.flatMap { entry in
+                entry.value.enumerated().compactMap { item in item.element == "_" ? nil : [entry.key, item.offset] }
+            })
+        }
+        for sp in species {
+            let states = SpriteLibrary.petFrames.keys.filter { $0.hasPrefix("\(sp.rawValue).") }
+            XCTAssertEqual(states.count, 15, sp.rawValue)
+            for key in states {
+                let list = SpriteLibrary.petFrames[key] ?? []
+                for info in AccessoryCatalog.all where info.fits(sp) {
+                    guard let art = SpriteLibrary.accessoryArt["\(sp.rawValue).\(info.id.rawValue)"] else {
+                        XCTFail("нет вещи \(info.id.rawValue) на \(sp.rawValue)"); continue
+                    }
+                    for f in list.indices {
+                        for g in list.indices where g > f && f % art.frames.count == g % art.frames.count
+                            && list[f].mirrored == list[g].mirrored {
+                            let a = list[f].point(art.anchor), b = list[g].point(art.anchor)
+                            let moved = pixels(SpriteLibrary.accessoryOverlay(info.id, species: sp, frame: list[f], index: f))
+                                .map { [$0[0] + b.y - a.y, $0[1] + b.x - a.x] }
+                                .filter { (0..<16).contains($0[0]) && (0..<16).contains($0[1]) }
+                            // Пиксели, которые в кадре f были за краем сетки, не сравниваем.
+                            let actual = pixels(SpriteLibrary.accessoryOverlay(info.id, species: sp, frame: list[g], index: g))
+                                .filter { (0..<16).contains($0[0] - b.y + a.y) && (0..<16).contains($0[1] - b.x + a.x) }
+                            XCTAssertEqual(Set(moved), actual, "\(info.id.rawValue) отстаёт от тела: \(key), кадры \(f) и \(g)")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /// Шарф колышется: у вещи бывает 1, 2 или 4 своих кадра, чтобы цикл совпадал с 10 цифрами острова.
+    func testAccessoryFrameCountsFitIslandCycle() {
+        for (key, art) in SpriteLibrary.accessoryArt {
+            XCTAssertTrue([1, 2, 4].contains(art.frames.count), key)
+        }
+        XCTAssertEqual(SpriteLibrary.accessoryArt["cat.scarf"]?.frames.count, 2)
     }
 
     /// Прыжок рисуется сдвигом вью: верхняя строка (шапка) остаётся в сетке.

@@ -11,10 +11,31 @@ enum SpriteLibrary {
     /// Кадр из `Pets16+Data.swift`.
     struct PetFrame {
         let rows: [String]
-        /// Сдвиг всего спрайта по вертикали: −1 — прыжок вверх.
+        /// Сдвиг всего спрайта по вертикали: −1 — прыжок вверх. Вещи сдвигаются вместе с кадром.
         let dy: Int
-        /// 1 — голова опущена на пиксель («вдох»): вещи головы двигаются вместе с ней.
-        let headShift: Int
+        /// Кадр отражён (прогулка): вещь рисуется зеркально от якоря.
+        let mirrored: Bool
+        /// Якоря частей тела в этом кадре: пары (строка, столбец) в порядке `Anchor`.
+        let anchors: [Int]
+
+        func point(_ anchor: Anchor) -> (y: Int, x: Int) {
+            let i = anchor.rawValue * 2
+            guard anchors.indices.contains(i + 1) else { return (0, 0) }
+            return (anchors[i], anchors[i + 1])
+        }
+    }
+
+    /// Вещь на виде: главный якорь и 1, 2 или 4 кадра собственного движения.
+    struct AccessoryArt {
+        let anchor: Anchor
+        let frames: [AccessoryFrame]
+    }
+
+    /// Кадр вещи: сетка, левый верхний угол которой лежит на (top, left) от якоря.
+    struct AccessoryFrame {
+        let top: Int
+        let left: Int
+        let rows: [String]
     }
 
     /// Вид, для которого есть кадры (иначе — кот: данные от новой версии приложения).
@@ -47,10 +68,9 @@ enum SpriteLibrary {
         let current = list[index]
         var sprite = PixelSprite(rows: current.rows)
 
-        // Сначала шея, потом голова: шапка поверх шарфа.
+        // Сначала шея, потом голова: шапка поверх шарфа. Вещь стоит на якоре этого кадра.
         for id in [outfit.neck, outfit.head].compactMap({ $0 }) where id.info?.fits(species) == true {
-            let shift = id.info?.slot == .head ? current.headShift : 0
-            sprite = sprite.overlaid(accessoryOverlay(id, species: species, headShift: shift))
+            sprite = sprite.overlaid(accessoryOverlay(id, species: species, frame: current, index: index))
         }
         return sprite
     }
@@ -66,21 +86,33 @@ enum SpriteLibrary {
 
     // MARK: Вещи (D14)
 
-    /// Пиксели вещи на сетке 16×16. `headShift` — насколько опущена голова (+1 на «вдохе»).
-    /// `.` в данных означает «не менять» (как `_` в оверлеях).
-    static func accessoryOverlay(_ id: AccessoryID, species: PetSpecies, headShift: Int = 0) -> [Int: String] {
-        guard let grid = accessoryGrids["\(artSpecies(species)).\(id.rawValue)"] else { return [:] }
-        var result: [Int: String] = [:]
-        for (row, line) in grid where (0..<size).contains(row + headShift) {
-            result[row + headShift] = line.replacingOccurrences(of: ".", with: "_")
+    /// Пиксели вещи на сетке 16×16 в кадре `frame` (по умолчанию — обычная поза вида):
+    /// кадр вещи `index % N` ставится на якорь кадра, в отражённом кадре — зеркально.
+    /// Так же собирает `place()` в Tools/make_pets16.py, из которого сделаны шрифты острова.
+    /// В оверлее `_` означает «не менять».
+    static func accessoryOverlay(_ id: AccessoryID, species: PetSpecies, frame: PetFrame? = nil,
+                                 index: Int = 0) -> [Int: String] {
+        guard let art = accessoryArt["\(artSpecies(species)).\(id.rawValue)"], !art.frames.isEmpty,
+              let frame = frame ?? frames(species: species, state: "idle").first else { return [:] }
+        let piece = art.frames[((index % art.frames.count) + art.frames.count) % art.frames.count]
+        let anchor = frame.point(art.anchor)
+        var rows: [Int: [Character]] = [:]
+        for (i, line) in piece.rows.enumerated() {
+            for (j, char) in line.enumerated() where char != "." {
+                let y = anchor.y + piece.top + i
+                let dx = piece.left + j
+                let x = frame.mirrored ? anchor.x - dx : anchor.x + dx
+                guard (0..<size).contains(y), (0..<size).contains(x) else { continue }
+                rows[y, default: Array(repeating: Character("_"), count: size)][x] = char
+            }
         }
-        return result
+        return rows.mapValues { String($0) }
     }
 
-    /// Цвета вещи: по ним остров собирает слои шрифтов `PPAcc-…-<Цвет>`.
+    /// Цвета вещи во всех её кадрах: по ним остров собирает слои шрифтов `PPAcc-…-<Цвет>`.
     static func accessoryColors(_ id: AccessoryID) -> [PixelColor] {
-        guard let grid = accessoryGrids["cat.\(id.rawValue)"] else { return [] }
-        let chars = Set(grid.values.joined()).subtracting(["."])
+        guard let art = accessoryArt["cat.\(id.rawValue)"] else { return [] }
+        let chars = Set(art.frames.flatMap(\.rows).joined()).subtracting(["."])
         return chars.sorted().compactMap(PixelColor.init(rawValue:))
     }
 
