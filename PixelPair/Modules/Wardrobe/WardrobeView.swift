@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Гардероб (D18, лукбук «Эмоции, виды и гардероб» и «Сцены»): превью, вкладки «Вид», «Голова», «Шея», «Место».
+/// Гардероб (D18, лукбук «Эмоции, виды и гардероб» и «Сцены»): превью, вкладки «Вид», «Голова», «Лицо», «Шея», «Спина», «Лапки», «Место».
 /// Вещи меняются сразу в превью, вид — по «Сменить вид» с подтверждением.
 /// Итог уходит на сервер при уходе с экрана (`viewModel.commit()` в `onDisappear`).
 struct WardrobeView: View {
@@ -257,27 +257,84 @@ private struct WardrobeCell<Sprite: View>: View {
     }
 }
 
-/// Пиксельные вкладки «Вид / Голова / Шея» (как `.seg` в лукбуке).
+/// Вкладки гардероба (лукбук «Гардероб: 7 вкладок»): пиксельные чипы, которые переносятся на новые
+/// ряды и растягиваются по ширине ряда. Семь вкладок на iPhone встают в два ряда (4 + 3); с крупным
+/// шрифтом рядов становится больше, а подписи не обрезаются и не сжимаются.
 private struct PixelSegmented: View {
     @Binding var selection: WardrobeViewModel.Tab
 
     var body: some View {
-        HStack(spacing: 0) {
+        JustifiedRows(spacing: Space.s) {
             ForEach(WardrobeViewModel.Tab.allCases) { tab in
                 let isOn = selection == tab
+                let shape = RoundedRectangle(cornerRadius: Radius.s, style: .continuous)
                 Button { selection = tab } label: {
                     Text(tab.title)
                         .font(Typo.captionBold)
+                        .lineLimit(1)
+                        .fixedSize()
                         .foregroundStyle(isOn ? Palette.paper : Palette.ink)
+                        .padding(.horizontal, 14)
                         .frame(maxWidth: .infinity, minHeight: 44)
-                        .background(isOn ? Palette.ink : Color.clear)
-                        .contentShape(Rectangle())
+                        .background(shape.fill(isOn ? Palette.ink : Palette.surface))
+                        .overlay(shape.stroke(Palette.ink, lineWidth: 2))
+                        .contentShape(shape)
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(isOn ? [.isSelected, .isButton] : .isButton)
             }
         }
-        .clipShape(RoundedRectangle(cornerRadius: Radius.s, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Radius.s, style: .continuous).stroke(Palette.ink, lineWidth: 2))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Разделы гардероба")
+    }
+}
+
+/// Ряды с переносом: элементы идут слева направо, не влезающий переносится на новый ряд,
+/// свободное место ряда делится поровну между его элементами (ряд выглядит как сегмент).
+/// Элементу не дают меньше его естественной ширины, поэтому подпись не обрезается.
+private struct JustifiedRows: Layout {
+    var spacing: CGFloat
+
+    private func makeRows(_ sizes: [CGSize], width: CGFloat) -> [Range<Int>] {
+        var rows: [Range<Int>] = []
+        var start = 0, used: CGFloat = 0
+        for (i, size) in sizes.enumerated() {
+            let need = (i == start ? 0 : spacing) + size.width
+            if i > start, used + need > width {
+                rows.append(start..<i)
+                start = i
+                used = size.width
+            } else {
+                used += need
+            }
+        }
+        if start < sizes.count { rows.append(start..<sizes.count) }
+        return rows
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let width = proposal.width ?? sizes.reduce(0) { $0 + $1.width } + spacing * CGFloat(max(sizes.count - 1, 0))
+        let rows = makeRows(sizes, width: width)
+        let height = rows.reduce(0) { $0 + (sizes[$1].map(\.height).max() ?? 0) } + spacing * CGFloat(max(rows.count - 1, 0))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        var y = bounds.minY
+        for row in makeRows(sizes, width: bounds.width) {
+            let natural = sizes[row].reduce(0) { $0 + $1.width } + spacing * CGFloat(row.count - 1)
+            let extra = max(0, bounds.width - natural) / CGFloat(row.count)
+            let height = sizes[row].map(\.height).max() ?? 0
+            var x = bounds.minX
+            for i in row {
+                let w = sizes[i].width + extra
+                subviews[i].place(at: CGPoint(x: x, y: y), anchor: .topLeading,
+                                  proposal: ProposedViewSize(width: w, height: height))
+                x += w + spacing
+            }
+            y += height + spacing
+        }
     }
 }

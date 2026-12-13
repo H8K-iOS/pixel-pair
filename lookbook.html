@@ -395,6 +395,10 @@ canvas.st-c, canvas.st-px { image-rendering: pixelated; image-rendering: crisp-e
 .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 2px solid var(--ink); border-radius: 10px; overflow: hidden; }
 .seg span { text-align: center; font-family: var(--f-display); font-weight: 700; font-size: 13px; padding: 6px 0; }
 .seg span.on { background: var(--ink); color: var(--paper); }
+/* Гардероб, 7 вкладок: чипы переносятся в ряды и растягиваются по ширине ряда (JustifiedRows в WardrobeView). */
+.seg.seg-rows { display: flex; flex-wrap: wrap; gap: 4px; border: 0; border-radius: 0; overflow: visible; }
+.seg.seg-rows span { flex: 1 0 auto; padding: 6px 4px; border: 2px solid var(--ink); border-radius: 8px; white-space: nowrap; background: var(--surface, #fff); }
+.seg.seg-rows span.on { background: var(--ink); color: var(--paper); }
 .ward-grid, .gift-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ward-item, .gift, .emo-pick button { font: inherit; display: grid; justify-items: center; gap: 2px; padding: 8px 2px; background: var(--surface); border: 2px solid var(--line); border-radius: 12px; cursor: pointer; color: var(--ink); min-height: 44px; }
 .ward-item canvas, .gift canvas { width: 40px; height: 40px; }
@@ -1575,7 +1579,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <div class="device">
           <div class="nav-row"><span class="back">‹ Мурка</span><b>Гардероб</b><span class="done">Готово</span></div>
           <div class="ward-stage"><canvas class="st-px" width="12" height="12" data-st="panda|idle|scarf" style="width:84px;height:84px"></canvas></div>
-          <div class="seg"><span class="on">Вид</span><span>Голова</span><span>Шея</span></div>
+          <div class="seg seg-rows"><span class="on">Вид</span><span>Голова</span><span>Лицо</span><span>Шея</span><span>Спина</span><span>Лапки</span><span>Место</span></div>
           <div class="ward-grid four">
             <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|scarf"></canvas><i>Котик</i></button>
             <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="bunny|idle|scarf"></canvas><i>Зайка</i></button>
@@ -1594,7 +1598,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         <div class="device">
           <div class="nav-row"><span class="back">‹ Мурка</span><b>Гардероб</b><span class="done">Готово</span></div>
           <div class="ward-stage"><canvas class="st-px" width="12" height="12" data-st="cat|idle|flower,scarf" style="width:84px;height:84px"></canvas></div>
-          <div class="seg"><span>Вид</span><span class="on">Голова</span><span>Шея</span></div>
+          <div class="seg seg-rows"><span>Вид</span><span class="on">Голова</span><span>Лицо</span><span>Шея</span><span>Спина</span><span>Лапки</span><span>Место</span></div>
           <div class="ward-grid">
             <button class="ward-item" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|bow"></canvas><i>Бантик</i></button>
             <button class="ward-item sel" type="button"><canvas class="st-px" width="12" height="12" data-st="cat|idle|flower"></canvas><i>Цветочек</i></button>
@@ -1684,7 +1688,7 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       </div>
     </div>
     <ul class="notes">
-      <li><b>Гардероб — отдельный экран (D18):</b> вход — вешалка в углу комнаты на главном, push с кнопкой «‹ Мурка». Вкладки «Вид», «Голова», «Шея». Вид меняется только по «Готово» с подтверждением, вещи — сразу в превью. На сервер уходит итог при выходе с экрана.</li>
+      <li><b>Гардероб — отдельный экран (D18):</b> вход — вешалка в углу комнаты на главном, push с кнопкой «‹ Мурка». Вкладки «Вид», «Голова», «Лицо», «Шея», «Спина», «Лапки», «Место»: чипы в два ряда (4 + 3), каждый ряд растянут по ширине, подписи не обрезаются; с крупным шрифтом рядов больше. Вид меняется только по «Готово» с подтверждением, вещи — сразу в превью. На сервер уходит итог при выходе с экрана.</li>
       <li><b>Эмоции из приложения:</b> тап по «Скучаю» как раньше, долгое нажатие или «…» рядом открывает ряд из шести эмоций над кнопками. Отправка — тап по эмоции, всего 2 тапа.</li>
       <li><b>Ниточка:</b> на главном маленький чип «12 дней» в углу комнаты, по тапу лист. Выходной обозначен «z» (Мурка спит), без снежинки и огня. Кто пропустил день, нигде не видно. Статус дня общий: «Сегодня засчитано» или «Сегодня ждём жесты».</li>
       <li><b>Тексты без склонения имён (D10).</b> В спецификациях есть «Чмок от Ани», «бабочку для Мурки», «надевает на Мурку шарф», «облик Мурки», «Мурке положен подарок». В интерфейсе: «Аня шлёт чмок», «Аня выбирает бабочку», «Аня надевает шарф», «Аня меняет облик: теперь панда», «Ниточка: 7 дней. Выберите обновку». Нужно поправить спецификации.</li>
