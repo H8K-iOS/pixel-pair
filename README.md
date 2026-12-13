@@ -77,7 +77,7 @@ Config/                    Info.plist и entitlements обоих таргето�
 Символы сетки: `o` контур · `b` тело · `s` тень/пятна · `w` светлое · `p` розовый · `e` глаз · `h` блик ·
 `t` слеза · `r` сердечко · `y` искорка · `z` «Z» сна · `.` прозрачно.
 Скрипт пишет раздел лукбука и `Shared/Sprites/Pets16+Data.swift`; шрифты острова собирают
-`make_sprite_fonts.py`, `make_walk_fonts.py`, `make_accessory_fonts.py`.
+`make_sprite_fonts.py` и `make_accessory_fonts.py`. Прогулка (кадры `walk`) рисуется только в приложении, в острове её нет.
 
 ## Что дальше
 - [x] Сервер и синхронизация пары (Firebase), отправка `SharedStore.outbox`. Нужен проект Firebase: `docs/firebase-setup.md`

@@ -2,15 +2,13 @@ import CoreText
 import SwiftUI
 import UIKit
 
-/// Шрифты-спрайты из `Fonts/` (генерируют Tools/make_sprite_fonts.py, make_walk_fonts.py,
+/// Шрифты-спрайты из `Fonts/` (генерируют Tools/make_sprite_fonts.py,
 /// make_accessory_fonts.py и make_timer_font.py).
 ///
 /// Шрифтов сотни (виды × настроения и эмоции × слои, плюс вещи), поэтому регистрируем лениво:
 /// только файлы, которые нужны текущему виду, позе и одежде (docs/wardrobe-tech.md, раздел 4, п. 3).
 enum SpriteFonts {
     static let animatedMoods: Set<PetMood> = Set(PetMood.allCases)
-    /// В этих настроениях остров рисует и вещи. В реакциях и эмоциях питомец без вещи.
-    static let dressedMoods: Set<PetMood> = [.idle, .happy, .sleeping]
 
     private static let lock = NSLock()
     nonisolated(unsafe) private static var registered: [String: Bool] = [:]
@@ -69,7 +67,7 @@ enum SpriteFonts {
 /// Получается цикл из 10 кадров по 1 кадру в секунду.
 /// Каждый цвет спрайта — отдельный шрифт-слой, слои наложены друг на друга.
 /// Эмоция (D13) — свой набор шрифтов вместо настроения. Вещи (D14) — слои поверх питомца
-/// в спокойных настроениях (`SpriteFonts.dressedMoods`).
+/// во всех настроениях и эмоциях.
 struct IslandAnimatedSprite: View {
     let species: PetSpecies
     let mood: PetMood
@@ -153,75 +151,6 @@ struct IslandAnimatedSprite: View {
         let state = emotion?.info?.title.lowercased() ?? mood.title.lowercased()
         let worn = outfit.items.compactMap { $0.info?.title.lowercased() }
         return ([species.title, state] + worn).joined(separator: ", ")
-    }
-}
-
-/// Прогулка питомца по свёрнутому острову: левая зона → за камеру → правая зона и обратно.
-///
-/// Шрифты PPWalk-* (Tools/make_walk_fonts.py): правило calt прячет всё, кроме двух последних цифр
-/// таймера, а лигатура превращает пару «SS» в кадр f00…f59 — минутный цикл. Кадр — полоса шириной
-/// с зону, питомец в ней уже стоит в нужной позиции. Обе зоны идут от одного таймера и совпадают.
-struct IslandWalkSprite: View {
-    enum Zone: String {
-        case leading = "L"
-        case trailing = "T"
-
-        /// Ширина зоны в пикселях спрайта 16×16. Совпадает с ZONE_WIDTH в make_walk_fonts.py.
-        var pixels: CGFloat { self == .leading ? 37 : 27 }
-
-        static let allNames: [Zone] = [.leading, .trailing]
-    }
-
-    static let walkingMoods: Set<PetMood> = [.idle, .happy]
-
-    /// Гуляет в обычных настроениях, без эмоции и без одежды: прогулка в одежде в первой
-    /// версии не идёт (docs/wardrobe-tech.md, раздел 4, п. 2), одетый питомец стоит в левой зоне.
-    static func walks(species: PetSpecies, mood: PetMood, emotion: PetEmotion? = nil, outfit: Outfit = Outfit()) -> Bool {
-        guard walkingMoods.contains(mood), emotion == nil, outfit.items.allSatisfy({ $0.info?.fits(species) != true }) else {
-            return false
-        }
-        return SpriteFonts.registerAll(Zone.allNames.flatMap { zone in
-            layers.map { fontName(species: species, mood: mood, zone: zone, layer: $0.name) }
-        })
-    }
-
-    static func fontName(species: PetSpecies, mood: PetMood, zone: Zone, layer: String) -> String {
-        "PPWalk-\(species.rawValue.capitalized)-\(mood.rawValue.capitalized)-\(zone.rawValue)-\(layer)"
-    }
-
-    let species: PetSpecies
-    let mood: PetMood
-    let zone: Zone
-    /// Высота спрайта в pt (16 пикселей спрайта).
-    let height: CGFloat
-
-    /// Слои прогулки: `LAYERS` в make_walk_fonts.py.
-    private static let layers: [(name: String, color: PixelColor)] = [
-        ("B", .body), ("S", .shade), ("W", .belly), ("P", .blush), ("H", .highlight), ("O", .outline),
-    ]
-
-    var width: CGFloat { zone.pixels * height / CGFloat(SpriteLibrary.size) }
-
-    var body: some View {
-        let palette = SpriteLibrary.palette(for: species)
-        let start = Calendar.current.startOfDay(for: .now)
-        let range = start...start.addingTimeInterval(2 * 86_400)
-
-        ZStack(alignment: .leading) {
-            ForEach(Self.layers, id: \.name) { layer in
-                Text(timerInterval: range, countsDown: false, showsHours: true)
-                    .font(.custom(Self.fontName(species: species, mood: mood, zone: zone, layer: layer.name),
-                                  fixedSize: height))
-                    .foregroundStyle(palette.color(layer.color))
-                    .lineLimit(1)
-            }
-        }
-        .frame(width: width, height: height, alignment: .leading)
-        .clipped()
-        .contentShape(Rectangle())
-        .allowsHitTesting(false)
-        .accessibilityHidden(zone == .trailing)
-        .accessibilityLabel("\(species.title), \(mood.title.lowercased())")
     }
 }
 

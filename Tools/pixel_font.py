@@ -2,7 +2,7 @@
 Общая сборка пиксельных шрифтов-анимаций для Dynamic Island.
 
 Хак: `Text(timerInterval:)` система обновляет раз в секунду, даже когда приложение закрыто.
-Правило calt прячет все цифры таймера, кроме последней (или двух последних для прогулки),
+Правило calt прячет все цифры таймера, кроме последней,
 а сама цифра нарисована как кадр. Шрифты одноцветные: один цвет спрайта — один шрифт-слой,
 в SwiftUI слои накладываются ZStack-ом и красятся своим цветом.
 """
@@ -99,33 +99,6 @@ feature rclt {{ lookup HideLeading; }} rclt;
 """
     return _finish(FontBuilder(UPM, isTTF=True), name, order, glyphs,
                    lambda g: UPM if g in DIGITS else 0, fea)
-
-
-def build_minute(name, frames, chars, width_px):
-    """60 кадров шириной width_px: две последние цифры (секунды) — лигатура в кадр f00…f59."""
-    assert len(frames) == 60
-    names = [f"f{i:02d}" for i in range(60)]
-    order = [".notdef", "space", "colon", "hidden"] + DIGITS + names
-    glyphs = {g: TTGlyphPen(None).glyph() for g in order}
-    for i, n in enumerate(names):
-        glyphs[n] = glyph(frames[i], chars)
-    pairs = "\n".join(f"    sub {DIGITS[i // 10]} {DIGITS[i % 10]} by {names[i]};" for i in range(60))
-    fea = f"""
-languagesystem DFLT dflt;
-languagesystem latn dflt;
-@D = [{" ".join(DIGITS)}];
-lookup HideLeading {{
-    sub @D' colon by hidden;
-    sub @D' @D colon by hidden;
-}} HideLeading;
-lookup Seconds {{
-{pairs}
-}} Seconds;
-feature calt {{ lookup HideLeading; lookup Seconds; }} calt;
-feature rclt {{ lookup HideLeading; lookup Seconds; }} rclt;
-"""
-    return _finish(FontBuilder(UPM, isTTF=True), name, order, glyphs,
-                   lambda g: width_px * PX if g in names else 0, fea)
 
 
 def ten(frames4):
