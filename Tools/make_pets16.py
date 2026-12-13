@@ -481,6 +481,159 @@ def accessory_frames(sp, acc, state):
     return out
 
 
+# ---------- новые вещи (проба ui-designer для лукбука) ----------
+# Пока только в лукбуке: для слотов «лицо», «спина» и «лапки» в приложении нужна модель
+# (Outfit знает только head и neck) и цвета k, q, m, v в палитре Swift — это ios-architect.
+# Сетка вещи ставится на якорь вида. «B» — лапка, красится цветом лап вида (у панды тёмная).
+NEW_ACC = {
+    # голова: низ сетки встаёт на макушку (HAT_ANCHOR), сдвиг dx от центра
+    "cap": dict(slot="head", title="Кепка", dx=1, rows=[
+        "..oooo....",
+        ".orrrro...",
+        "orrrrrrooo"]),
+    "wreath": dict(slot="head", title="Венок", dx=0, rows=[
+        ".g..g..g.",
+        "ygvgyrgvy"]),
+    # лицо: рисуется по глазам вида
+    "sunglasses": dict(slot="face", title="Тёмные очки"),
+    # шея
+    "bell": dict(slot="neck", title="Колокольчик"),
+    # спина: правый край сетки у контура спины (BACK_ANCHOR), низ на строке якоря
+    "backpack": dict(slot="back", title="Рюкзак", rows=[
+        "oooo",
+        "okko",
+        "okyo",
+        "okko",
+        "oooo"]),
+    "wings": dict(slot="back", title="Крылышки", dx=1, rows=[
+        "oo...",
+        "ohoo.",
+        "ohhho",
+        ".ohho",
+        "..oo."]),
+    # лапки: держит перед грудкой, низ сетки на строке 14, центр по светлому животу
+    "iceCream": dict(slot="paws", title="Мороженое", rows=[
+        ".mm.",
+        "mmmm",
+        "qqqq",
+        "BqqB",
+        ".qq."]),
+    "lollipop": dict(slot="paws", title="Леденец", rows=[
+        ".rr.",
+        "rhrr",
+        "rrrr",
+        ".rr.",
+        "B.hB"]),
+    "cocoa": dict(slot="paws", title="Какао", rows=[
+        "..z...",
+        ".z....",
+        "ooooo.",
+        "orrroo",
+        "BrrrB."]),
+    "daisy": dict(slot="paws", title="Ромашка", rows=[
+        ".v.v.",
+        "vvyvv",
+        ".vvv.",
+        "..g..",
+        "B.g.B"]),
+    "valentine": dict(slot="paws", title="Валентинка", rows=[
+        "rr.rr",
+        "rrrrr",
+        ".rrr.",
+        "B.r.B"]),
+}
+# Правый край вещи на спине (столбец сразу за контуром спины) и строка низа.
+BACK_ANCHOR = {
+    "cat": (13, 5), "axolotl": (13, 7), "panda": (13, 3), "bunny": (13, 6),
+    "dog": (13, 5), "penguin": (13, 3), "frog": (13, 5),
+}
+EXTRA_COLORS = {"n": "#3B4A6B", "g": "#22B68C", "c": "#FFF6EC", "k": "#8A5A3C",
+                "q": "#E8A75A", "m": "#7FD8C0", "v": "#B79CF2"}
+OLD_TITLES = {"bow": "Бантик", "flower": "Цветочек", "beanie": "Шапочка", "partyHat": "Колпак",
+              "crown": "Корона", "glasses": "Очки", "scarf": "Шарф", "bowtie": "Бабочка", "bandana": "Бандана"}
+SLOT_TITLES = {"head": "голова", "face": "лицо", "neck": "шея", "back": "спина", "paws": "в лапках"}
+
+
+def _paw(sp):
+    return "s" if sp == "panda" else "b"
+
+
+def new_accessory_grid(sp, acc):
+    """Пиксели новой вещи на сетке 16×16 в обычной позе вида."""
+    a = NEW_ACC[acc]
+    g = [["."] * 16 for _ in range(16)]
+    base = TQ[sp]
+
+    def stamp(rows, y_bottom, x0):
+        for i, row in enumerate(rows):
+            for j, ch in enumerate(row):
+                if ch != ".":
+                    put(g, y_bottom - (len(rows) - 1 - i), x0 + j, _paw(sp) if ch == "B" else ch)
+
+    slot = a["slot"]
+    if slot == "head":
+        y0, cx = HAT_ANCHOR[sp]
+        stamp(a["rows"], y0, cx - len(a["rows"][0]) // 2 + a.get("dx", 0))
+    elif slot == "face":
+        top = er(sp)
+        cols = FACE[sp]["eyes"]
+        for c in cols:  # тёмные стёкла поверх глаз и блик
+            for y in (top, top + 1):
+                for x in range(c - 1, c + 3):
+                    put(g, y, x, "n")
+            put(g, top, c, "h")
+        for x in range(cols[0] + 3, cols[1] - 1):  # перемычка
+            put(g, top, x, "n")
+    elif slot == "neck":
+        neck = FACE[sp]["head"] + 1
+        cells = [x for x, ch in enumerate(base[neck]) if ch not in ".o"]
+        x0, x1 = min(cells), max(cells)
+        cx = (x0 + x1) // 2 + 1
+        for x in range(x0, x1 + 1):  # ошейник
+            put(g, neck, x, "r")
+        put(g, neck + 1, cx - 1, "o"); put(g, neck + 1, cx, "y"); put(g, neck + 1, cx + 1, "o")
+        put(g, neck + 2, cx, "o")
+    elif slot == "back":
+        yb, xr = BACK_ANCHOR[sp]
+        rows = a["rows"]
+        stamp(rows, yb - a.get("lift", 0), xr - len(rows[0]) + 1 + a.get("dx", 0))
+    elif slot == "paws":
+        belly = [x for y in (12, 13) for x, ch in enumerate(base[y]) if ch == "w" and x >= 5]
+        cx = round(sum(belly) / len(belly)) if belly else 9
+        rows = a["rows"]
+        stamp(rows, 14, cx - len(rows[0]) // 2)
+    return g
+
+
+def composite_frames(sp, acc, state="idle"):
+    """Питомец с вещью: 4 кадра. Вещи головы и лица опускаются на «вдохе» вместе с головой."""
+    old = acc in ACCESSORY_SLOT
+    slot = ACCESSORY_SLOT[acc] if old else NEW_ACC[acc]["slot"]
+    base = accessory_grid(sp, acc) if old else new_accessory_grid(sp, acc)
+    out = []
+    for g, dy, b in frames_meta(sp, state):
+        shift = b if slot in ("head", "face") else 0
+        mirrored = state == "walk" and len(out) >= 2
+        layer = [row[::-1] for row in base] if mirrored else base
+        for y in range(16):
+            for x in range(16):
+                ch = layer[y][x]
+                yy = y + shift
+                if ch == "." or not 0 <= yy < 16:
+                    continue
+                g[yy][x] = ch
+        out.append(["".join(r) for r in g] + [dy])
+    return out
+
+
+def export_accessories():
+    species = [sp for sp, _ in SPECIES + NEW]
+    items = [[a, OLD_TITLES[a], ACCESSORY_SLOT[a], 0] for a in ACCESSORIES]
+    items += [[a, NEW_ACC[a]["title"], NEW_ACC[a]["slot"], 1] for a in NEW_ACC]
+    frames_ = {sp: {a: composite_frames(sp, a) for a, *_ in items} for sp in species}
+    return {"items": items, "slots": SLOT_TITLES, "frames": frames_, "colors": EXTRA_COLORS}
+
+
 # Шрифтовые слои: символы сетки → имя слоя. Глаз рисуется цветом контура.
 LAYERS = {"O": "oe", "B": "b", "S": "s", "W": "w", "P": "p", "T": "t", "H": "h", "R": "r", "Y": "y", "Z": "z"}
 STATE_FONT_NAME = {st: st[0].upper() + st[1:] for st, _ in STATES}
@@ -547,6 +700,7 @@ def export():
         out["frames"][sp] = {}
         for st, _ in STATES:
             out["frames"][sp][st] = [["".join(r) for r in g] + [dy] for g, dy in frames(sp, st)]
+    out["acc"] = export_accessories()
     return out
 
 
