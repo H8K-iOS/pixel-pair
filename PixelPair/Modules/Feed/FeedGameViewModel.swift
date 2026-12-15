@@ -89,6 +89,10 @@ final class FeedGameViewModel: ObservableObject {
 
     var isShownFull: Bool { shownSatiety >= PetEngine.fullSatiety }
 
+    /// Досрочный конец: шкала дошла до порога за счёт набранного в игре. Минимальная прибавка
+    /// (+0,15 при r = 0) сама игру не обрывает, иначе почти сытый питомец не дал бы сыграть ни секунды.
+    private var reachedFull: Bool { (currentResult ?? 0) > 0 && isShownFull }
+
     /// Поза питомца: ест, пока ловит; радуется на итоге.
     var petMood: PetMood {
         switch phase {
@@ -161,7 +165,7 @@ final class FeedGameViewModel: ObservableObject {
         bowlGame = bowl
         lastReaction = reaction
         haptics.impactOccurred(intensity: reaction == .sparkle ? 1 : 0.4)
-        if isShownFull {
+        if reachedFull {
             finishGame(early: true)
         } else if bowl.isOver {
             finishGame(early: false)
@@ -229,7 +233,7 @@ final class FeedGameViewModel: ObservableObject {
             lastCatch = last
             if events.contains(where: \.caught) { haptics.impactOccurred() }
         }
-        if isShownFull {
+        if reachedFull {
             finishGame(early: true)
         } else if current.isOver || current.time > current.totalDuration + 0.5 {
             finishGame(early: false)
@@ -239,7 +243,7 @@ final class FeedGameViewModel: ObservableObject {
     /// Конец ритма: все удары оценены или животик полный.
     private func checkEnd() {
         guard let rhythm = rhythmGame else { return }
-        if isShownFull {
+        if reachedFull {
             finishGame(early: true)
         } else if rhythm.isOver {
             finishGame(early: false)
