@@ -29,6 +29,22 @@ final class SettingsViewModel: ObservableObject {
             .sink { [weak self] in self?.state = $0 }
     }
 
+    // MARK: Длина визита (D23)
+
+    /// Сколько питомец гостит у одного из вас, в минутах (1–8 ч, шаг 30 мин). Общая для пары,
+    /// новое значение — со следующего визита.
+    /// ios-architect: пока значение живёт только в этой ViewModel. Брать из общего состояния пары
+    /// и в `setVisitLength(minutes:)` отправлять через petSync; интерфейс вью от этого не меняется.
+    @Published private(set) var visitLengthMinutes: Int = VisitUI.defaultLengthMinutes
+
+    func setVisitLength(minutes: Int) {
+        let step = VisitUI.lengthStepMinutes
+        let clamped = min(VisitUI.lengthMinutesRange.upperBound, max(VisitUI.lengthMinutesRange.lowerBound, minutes))
+        visitLengthMinutes = clamped / step * step
+    }
+
+    var visitLengthFooter: String { "Сколько питомец гостит у одного из вас. Новое значение — со следующего визита" }
+
     // MARK: Кормление (D22)
 
     /// «Кормить без игр»: «Покормить» кормит сразу, без мини-игры. Только на этом телефоне.
@@ -178,6 +194,8 @@ final class SettingsViewModel: ObservableObject {
 
 struct SettingsView: View {
     @ObservedObject var viewModel: SettingsViewModel
+    /// Ступень ползунка, пока палец на нём; `nil` — показываем сохранённое значение.
+    @State private var visitLengthDraft: Int?
 
     var body: some View {
         Form {
@@ -201,6 +219,7 @@ struct SettingsView: View {
                 }
                 .font(Typo.caption)
             }
+            visitLengthSection
             Section {
                 Toggle("Кормить без игр", isOn: $viewModel.feedWithoutGames)
                     .tint(Palette.mint)
@@ -293,6 +312,55 @@ struct SettingsView: View {
         .foregroundStyle(Palette.ink)
         .disabled(!viewModel.canEditSleepSchedule)
         .accessibilityHint("Меняет время сна для вас обоих")
+    }
+
+    /// «Длина визита» (D23, лукбук «Компоненты» → «Пиксельный ползунок»): значение справа от заголовка,
+    /// пиксельный ползунок, подписи концов. Отправляется, когда палец отпущен.
+    private var visitLengthSection: some View {
+        let options = VisitUI.lengthOptions
+        let saved = options.firstIndex(of: viewModel.visitLengthMinutes)
+            ?? options.firstIndex(of: VisitUI.defaultLengthMinutes) ?? 0
+        let index = visitLengthDraft ?? saved
+        let minutes = options[min(index, options.count - 1)]
+        return Section {
+            VStack(alignment: .leading, spacing: Space.s) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text("Длина визита")
+                    Spacer()
+                    Text(VisitUI.lengthText(minutes: minutes))
+                        .font(Typo.bodyBold)
+                        .monospacedDigit()
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 4)
+                        .background(RoundedRectangle(cornerRadius: 8).fill(Palette.ink.opacity(0.08)))
+                        .contentTransition(.numericText())
+                        .animation(.snappy(duration: 0.15), value: minutes)
+                }
+                PixelSlider(index: Binding(get: { index }, set: { visitLengthDraft = $0 }),
+                            steps: options.count,
+                            majorTick: { options[$0] % 60 == 0 },
+                            accessibilityLabel: "Длина визита",
+                            accessibilityValue: VisitUI.lengthText(minutes: minutes)) { committed in
+                    viewModel.setVisitLength(minutes: options[committed])
+                    visitLengthDraft = nil
+                }
+                HStack {
+                    Text(VisitUI.lengthText(minutes: options.first ?? 60))
+                    Spacer()
+                    Text(VisitUI.lengthText(minutes: options.last ?? 480))
+                }
+                .font(Typo.caption)
+                .foregroundStyle(Palette.muted)
+                .accessibilityHidden(true)
+            }
+            .padding(.vertical, Space.xs)
+        } header: {
+            sectionHeader("Визит")
+        } footer: {
+            Text(viewModel.visitLengthFooter)
+                .font(Typo.caption)
+        }
     }
 
     private func sectionHeader(_ title: String) -> some View {

@@ -352,6 +352,15 @@ final class HomeViewModel: ObservableObject {
         return sleepChangeNote
     }
 
+    // MARK: Длина визита (D23)
+
+    /// Плашка «Макс меняет длину визита: 3 ч» (`VisitUI.lengthChangeNote`), пока не закрыта.
+    /// ios-architect: заполнить из общего состояния пары (кто, когда и на сколько сменил), как
+    /// `partnerSleepChange`, и запоминать закрытие в `dismissVisitLengthChange()`. Пока плашки нет.
+    var visibleVisitLengthChange: String? { nil }
+
+    func dismissVisitLengthChange() {}
+
     func dismissSleepChange() {
         guard let change = partnerSleepChange else { return }
         dismissedSleepChangeAt = change.at.timeIntervalSince1970

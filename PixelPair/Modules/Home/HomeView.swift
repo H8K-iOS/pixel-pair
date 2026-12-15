@@ -87,6 +87,13 @@ struct HomeView: View {
                             .font(.system(size: 18))
                             .foregroundStyle(Palette.ink)
                     }
+                } else if let change = viewModel.visibleVisitLengthChange {
+                    // D23: партнёр сменил длину визита — тихая плашка, как у времени сна.
+                    NoticeCard(title: "Визит", text: change, dismiss: viewModel.dismissVisitLengthChange) {
+                        Image(systemName: "hourglass")
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(Palette.ink)
+                    }
                 } else if let change = viewModel.visibleLookChange {
                     // Переодевание и смена вида у партнёра — тихо, плашкой (лукбук).
                     NoticeCard(title: change, text: "Обновка видна в гардеробе", dismiss: viewModel.dismissLookChange) {

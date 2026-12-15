@@ -34,6 +34,31 @@ enum VisitUI {
         let now = Date()
         return Text(timerInterval: now...max(now, end), countsDown: true)
     }
+
+    // MARK: Длина визита (D23)
+
+    /// Настройка «Длина визита»: 1–8 ч, шаг 30 мин, по умолчанию 4 ч. Значения ползунка в минутах.
+    static let lengthMinutesRange = 60...480
+    static let lengthStepMinutes = 30
+    static let defaultLengthMinutes = 240
+    static var lengthOptions: [Int] { Array(stride(from: lengthMinutesRange.lowerBound,
+                                                  through: lengthMinutesRange.upperBound,
+                                                  by: lengthStepMinutes)) }
+
+    /// «4 ч», «2 ч 30 мин», «30 мин».
+    static func lengthText(minutes: Int) -> String {
+        let h = minutes / 60, m = minutes % 60
+        switch (h, m) {
+        case (0, _): return "\(m) мин"
+        case (_, 0): return "\(h) ч"
+        default: return "\(h) ч \(m) мин"
+        }
+    }
+
+    /// Тихая плашка у партнёра на главном: «Макс меняет длину визита: 3 ч». Настоящее время, без рода (D10).
+    static func lengthChangeNote(partnerName: String, minutes: Int) -> String {
+        "\(partnerName) меняет длину визита: \(lengthText(minutes: minutes))"
+    }
 }
 
 /// Полоска визита: сколько уже прошло. В приложении — `PixelMeter`-подобная сплошная полоса.

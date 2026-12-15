@@ -243,6 +243,28 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
 .sat-bowls { display: flex; align-items: center; gap: 3px; flex: none; }
 .sat-cv { image-rendering: pixelated; display: block; }
 .sat-hint { font-size: 13px; color: var(--sat-muted); }
+/* Пиксельный ползунок (PixelSlider) и плашка «меняет длину визита». */
+.vl-demo { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; margin-top: 12px; }
+.vl-card { flex: 1 1 300px; max-width: 420px; display: grid; gap: 8px; padding: 14px 16px; border-radius: 14px; background: var(--surface); }
+.vl-head { display: flex; justify-content: space-between; align-items: baseline; font-size: 17px; }
+.vl-val { font-family: var(--f-display); font-size: 15px; padding: 3px 10px; border-radius: 8px; background: color-mix(in srgb, var(--ink) 8%, transparent); font-variant-numeric: tabular-nums; }
+.vl-slider { position: relative; height: 36px; touch-action: none; cursor: pointer; outline: none; }
+.vl-slider:focus-visible .vl-thumb { outline: 3px solid var(--mint); outline-offset: 2px; }
+.vl-track { position: absolute; left: 11px; right: 11px; top: 6px; height: 14px; border: 2px solid var(--ink); border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); box-sizing: border-box; overflow: hidden; }
+.vl-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--mint); }
+.vl-ticks { position: absolute; left: 13px; right: 13px; top: 27px; height: 6px; }
+.vl-ticks i { position: absolute; top: 0; width: 2px; height: 3px; background: color-mix(in srgb, var(--ink) 30%, transparent); transform: translateX(-1px); }
+.vl-ticks i.major { height: 6px; background: color-mix(in srgb, var(--ink) 70%, transparent); }
+.vl-thumb { position: absolute; top: 0; width: 26px; height: 26px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 5px; background: var(--surface); box-shadow: 3px 3px 0 var(--ink); display: flex; gap: 3px; align-items: center; justify-content: center; }
+.vl-slider.drag .vl-thumb { box-shadow: 1px 1px 0 var(--ink); }
+.vl-thumb i { width: 2px; height: 10px; background: var(--ink); }
+.vl-ends { display: flex; justify-content: space-between; font-size: 14px; color: var(--muted); }
+.vl-foot { font-size: 14px; color: var(--muted); margin: 0; }
+.vl-notice { flex: 1 1 260px; max-width: 360px; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; border: 2px solid var(--ink); background: var(--surface); box-shadow: 3px 3px 0 var(--ink); }
+.vl-notice div { flex: 1; display: grid; font-size: 14px; }
+.vl-notice b { font-family: var(--f-display); font-size: 14px; }
+.vl-ic { font-size: 18px; }
+.vl-x { color: var(--muted); font-size: 13px; }
 /* Кормление: арт мини-игр (FEED). */
 .feed-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 18px; }
 .feed-row figure { margin: 0; display: grid; justify-items: center; gap: 4px; font-size: 13px; }
@@ -1867,6 +1889,29 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       <li><b>Тап:</b> под шкалой появляется «Сытость медленно снижается. Голод ни на что плохое не влияет, это просто повод угостить».</li>
       <li><b>VoiceOver:</b> «Сытость, 3 из 5, не откажется от угощения».</li>
     </ul>
+    <h3 class="sub">Пиксельный ползунок: длина визита (D23)</h3>
+    <p class="muted">Настройки, раздел «Визит», под расписанием сна. 1–8 ч, шаг 30 мин, по умолчанию 4 ч, общая для пары. Значение справа от заголовка: «4 ч», «2 ч 30 мин». Дорожка в рамке 2pt с засечками (длинные — целые часы), заливка мятная, бегунок — квадрат с жёсткой тенью, при нажатии тень прижимается. Изменение уходит партнёру, когда палец отпущен. Ползунок ниже — живой, его можно двигать.</p>
+    <div class="vl-demo">
+      <div class="vl-card">
+        <div class="vl-head"><span>Длина визита</span><b class="vl-val" id="vl-val">4 ч</b></div>
+        <div class="vl-slider" id="vl-slider" role="slider" tabindex="0" aria-label="Длина визита" aria-valuemin="60" aria-valuemax="480" aria-valuenow="240" aria-valuetext="4 ч">
+          <div class="vl-track"><div class="vl-fill" id="vl-fill"></div></div>
+          <div class="vl-ticks" id="vl-ticks"></div>
+          <div class="vl-thumb" id="vl-thumb"><i></i><i></i><i></i></div>
+        </div>
+        <div class="vl-ends"><span>1 ч</span><span>8 ч</span></div>
+        <p class="vl-foot">Сколько питомец гостит у одного из вас. Новое значение — со следующего визита</p>
+      </div>
+      <div class="vl-notice">
+        <span class="vl-ic" aria-hidden="true">⌛</span>
+        <div><b>Визит</b><span id="vl-note">Макс меняет длину визита: 3 ч</span></div>
+        <span class="vl-x" aria-hidden="true">✕</span>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><b>У партнёра</b> на главном — тихая плашка, как при смене времени сна: «Макс меняет длину визита: 3 ч». Без звука и пуша, закрывается крестиком.</li>
+      <li><b>Компонент</b> <code>PixelSlider</code> (PixelPair/DesignSystem): ступени, засечки, <code>onCommit</code> по отпусканию, VoiceOver — регулируемый элемент, отклик на каждую ступень.</li>
+    </ul>
   </section>
 
 </main>
@@ -2435,5 +2480,34 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   const c3 = stage("feed-rhythm");
   [["beatEmpty", 200], ["beatEmpty", 160], ["beatHit", 112], ["miss", 30]].forEach(([n, x]) => c3.append(at(sp(n, 4), x, 120)));
   c3.append(at(pet("panda", "eating", 4, 1), 40, 240 - 36 - 64 + 8, "панда жуёт в ритм"));
+})();
+</script>
+<script>
+/* Пиксельный ползунок «Длина визита»: 1–8 ч, шаг 30 мин (VisitUI.lengthOptions, lengthText). */
+(() => {
+  const opts = []; for (let m = 60; m <= 480; m += 30) opts.push(m);
+  const text = (m) => { const h = Math.floor(m / 60), r = m % 60; return h === 0 ? `${r} мин` : r === 0 ? `${h} ч` : `${h} ч ${r} мин`; };
+  const sl = document.getElementById("vl-slider"), th = document.getElementById("vl-thumb"), fill = document.getElementById("vl-fill");
+  const val = document.getElementById("vl-val"), ticks = document.getElementById("vl-ticks"), note = document.getElementById("vl-note");
+  opts.forEach((m, i) => { const t = document.createElement("i"); if (m % 60 === 0) t.className = "major"; t.style.left = (100 * i / (opts.length - 1)) + "%"; ticks.append(t); });
+  let idx = opts.indexOf(240);
+  const render = () => {
+    const w = sl.clientWidth - 26, x = w * idx / (opts.length - 1);
+    th.style.left = x + "px"; fill.style.width = (x + 2) + "px";
+    val.textContent = text(opts[idx]);
+    sl.setAttribute("aria-valuenow", opts[idx]); sl.setAttribute("aria-valuetext", text(opts[idx]));
+  };
+  const commit = () => { note.textContent = `Макс меняет длину визита: ${text(opts[idx])}`; };
+  const at = (e) => { const r = sl.getBoundingClientRect(); idx = Math.max(0, Math.min(opts.length - 1, Math.round((e.clientX - r.left - 13) / (r.width - 26) * (opts.length - 1)))); render(); };
+  sl.addEventListener("pointerdown", (e) => { sl.setPointerCapture(e.pointerId); sl.classList.add("drag"); at(e); });
+  sl.addEventListener("pointermove", (e) => { if (sl.classList.contains("drag")) at(e); });
+  sl.addEventListener("pointerup", () => { sl.classList.remove("drag"); commit(); });
+  sl.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight" || e.key === "ArrowUp") idx = Math.min(opts.length - 1, idx + 1);
+    else if (e.key === "ArrowLeft" || e.key === "ArrowDown") idx = Math.max(0, idx - 1);
+    else return;
+    e.preventDefault(); render(); commit();
+  });
+  addEventListener("resize", render); render();
 })();
 </script>
