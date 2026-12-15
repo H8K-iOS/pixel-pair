@@ -24,17 +24,19 @@ struct HomeView: View {
         .font(Typo.body)
         .foregroundStyle(Palette.ink)
         .background(Palette.paper.ignoresSafeArea())
-        .onAppear { viewModel.refresh() }
+        // .task, а не .onAppear: refresh синхронно публикует состояние (мок), а менять @Published
+        // прямо во время обновления вью нельзя («Publishing changes from within view updates»).
+        .task { viewModel.refresh() }
         .alert("Животик полный",
                isPresented: Binding(get: { viewModel.overfedNote != nil },
-                                    set: { if !$0 { viewModel.overfedNote = nil } })) {
+                                    set: { if !$0 { Task { @MainActor in viewModel.overfedNote = nil } } })) {
             Button("Понятно", role: .cancel) {}
         } message: {
             Text(viewModel.overfedNote ?? "")
         }
         .alert("Dynamic Island",
                isPresented: Binding(get: { viewModel.islandError != nil },
-                                    set: { if !$0 { viewModel.islandError = nil } })) {
+                                    set: { if !$0 { Task { @MainActor in viewModel.islandError = nil } } })) {
             Button("Понятно", role: .cancel) {}
         } message: {
             Text(viewModel.islandError ?? "")
