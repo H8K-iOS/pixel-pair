@@ -8,6 +8,7 @@ final class HomeViewModel: ObservableObject {
     @Published var islandError: String?
     /// Что пользователь уже закрыл: плашку об изменении сна и утреннюю сводку (время события).
     @Published private var dismissedSleepChangeAt: Double
+    @Published private var dismissedVisitLengthChangeAt: Double
     @Published private var dismissedMorningAt: Double
     @Published private var dismissedLookChangeAt: Double
 
@@ -25,6 +26,7 @@ final class HomeViewModel: ObservableObject {
         self.liveActivity = liveActivity
         self.isIslandOn = liveActivity.isEnabled
         self.dismissedSleepChangeAt = UserDefaults.standard.double(forKey: Self.dismissedSleepChangeKey)
+        self.dismissedVisitLengthChangeAt = UserDefaults.standard.double(forKey: Self.dismissedVisitLengthChangeKey)
         self.dismissedMorningAt = UserDefaults.standard.double(forKey: Self.dismissedMorningKey)
         self.dismissedLookChangeAt = UserDefaults.standard.double(forKey: Self.dismissedLookChangeKey)
         cancellable = petSync.statePublisher
@@ -352,6 +354,20 @@ final class HomeViewModel: ObservableObject {
         return sleepChangeNote
     }
 
+    /// Плашка «Макс меняет длину визита: 3 ч» (D23), пока её не закрыли. Без рода (D10).
+    var visibleVisitLengthChange: String? {
+        guard let change = state.lastVisitLengthChange, change.by == .partner,
+              Date.now.timeIntervalSince(change.at) < Self.sleepChangeNoteWindow,
+              change.at.timeIntervalSince1970 > dismissedVisitLengthChangeAt else { return nil }
+        return "\(partnerName) меняет длину визита: \(VisitLength.text(change.minutes))"
+    }
+
+    func dismissVisitLengthChange() {
+        guard let change = state.lastVisitLengthChange else { return }
+        dismissedVisitLengthChangeAt = change.at.timeIntervalSince1970
+        UserDefaults.standard.set(dismissedVisitLengthChangeAt, forKey: Self.dismissedVisitLengthChangeKey)
+    }
+
     func dismissSleepChange() {
         guard let change = partnerSleepChange else { return }
         dismissedSleepChangeAt = change.at.timeIntervalSince1970
@@ -391,6 +407,7 @@ final class HomeViewModel: ObservableObject {
     private static let duskMinutes = 30
     private static let morningMinutes = 4 * 60
     private static let dismissedSleepChangeKey = "home.dismissedSleepChangeAt"
+    private static let dismissedVisitLengthChangeKey = "home.dismissedVisitLengthChangeAt"
     private static let dismissedMorningKey = "home.dismissedMorningAt"
     private static let dismissedLookChangeKey = "home.dismissedLookChangeAt"
 

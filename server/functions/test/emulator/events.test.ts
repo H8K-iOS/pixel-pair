@@ -267,6 +267,33 @@ describe("события и визиты", () => {
     expect(p.visit?.id).toBe(`auto-${Math.trunc(minutes(240).getTime() / 1000)}`);
   });
 
+  it("длина визита (D23): общая настройка, действует со следующего визита", async () => {
+    const first = (await pair()).visit!;
+    await addEvent("len", { type: "setVisitLength", minutes: 90, byUid: "max", clientAt: Timestamp.fromDate(minutes(10)) });
+    expect(await processEvent(db, pairId, "len", minutes(10))).toBe("applied");
+    let p = await pair();
+    expect(p.visitMinutes).toBe(90);
+    expect(p.lastVisitLengthChange).toMatchObject({ minutes: 90, byUid: "max" });
+    expect(p.visit?.endsAt.toMillis()).toBe(first.endsAt.toMillis()); // текущий визит не меняется
+
+    for (const [id, value] of [["tooLong", 510], ["odd", 75], ["zero", 0], ["text", "120"]] as const) {
+      await addEvent(id, { type: "setVisitLength", minutes: value, byUid: "anya", clientAt: Timestamp.fromDate(minutes(11)) });
+      expect(await processEvent(db, pairId, id, minutes(11)), id).toBe("rejected");
+    }
+
+    // Таймер: следующий визит уже 90 минут.
+    expect(await advancePairVisit(db, pairId, minutes(241), first.id)).toBe(true);
+    p = await pair();
+    expect(p.visit!.endsAt.toMillis() - p.visit!.startedAt.toMillis()).toBe(90 * 60_000);
+    expect(p.visit!.startedAt.toMillis()).toBe(first.endsAt.toMillis());
+
+    // Ручная передача тоже даёт визит новой длины.
+    await addEvent("send", { type: "sendPet", visitId: p.visit!.id, byUid: p.visit!.hostUid, clientAt: Timestamp.fromDate(minutes(250)) });
+    expect(await processEvent(db, pairId, "send", minutes(250))).toBe("applied");
+    p = await pair();
+    expect(p.visit!.endsAt.toMillis() - p.visit!.startedAt.toMillis()).toBe(90 * 60_000);
+  });
+
   it("sweep догоняет закончившиеся визиты", async () => {
     expect(await sweepVisits(db, minutes(100))).toBe(0);
     expect(await sweepVisits(db, minutes(500))).toBe(1);

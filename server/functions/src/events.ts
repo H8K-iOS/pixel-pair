@@ -14,7 +14,8 @@ import {
   recordGesture,
   rewardOptions,
   settleStreak,
-  VISIT_MS,
+  isValidVisitMinutes,
+  visitMsFor,
   type EngineStreak,
 } from "./petEngine.js";
 import { feedFromDoc, otherMember, petFromDoc, petToDoc, visitFromDoc, visitToDoc } from "./engineBridge.js";
@@ -50,7 +51,8 @@ export async function processEvent(
   pairId: string,
   eventId: string,
   now: Date = new Date(),
-  durationMs: number = VISIT_MS,
+  /** Длина визита для тестов. По умолчанию — настройка пары (D23). */
+  durationOverrideMs?: number,
 ): Promise<EventOutcome> {
   const pairRef = db.collection("pairs").doc(pairId);
   const eventRef = pairRef.collection("events").doc(eventId);
@@ -74,6 +76,8 @@ export async function processEvent(
     if (!pair || pair.status !== "active" || !pair.members.includes(event.byUid)) return finish("rejected");
 
     const other = otherMember(pair.members);
+    // Длина новых визитов — из настройки пары (D23), текущий визит кончается в своём endsAt.
+    const durationMs = durationOverrideMs ?? visitMsFor(pair);
     // Сервер верит времени клиента, но не из будущего.
     const at = new Date(Math.min(event.clientAt.toMillis(), now.getTime()));
 
@@ -135,6 +139,13 @@ export async function processEvent(
         pet = { ...pet, lastInteractionAt: at };
         gesture(true);
         break;
+      case "setVisitLength": {
+        // Новая длина действует со следующего визита: текущий визит не трогаем (D23).
+        if (!isValidVisitMinutes(event.minutes)) return reject();
+        extra.visitMinutes = event.minutes;
+        extra.lastVisitLengthChange = { minutes: event.minutes, byUid: event.byUid, at: Timestamp.fromDate(at) };
+        break;
+      }
       case "setSleepSchedule": {
         const schedule = { startMinutes: event.startMinutes, endMinutes: event.endMinutes };
         if (!isValidSchedule(schedule)) return reject();

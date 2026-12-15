@@ -61,7 +61,7 @@ service cloud.firestore {
           && pairData(pairId).status == 'active'
           && request.resource.data.byUid == request.auth.uid
           && request.resource.data.keys().hasOnly(['type', 'action', 'game', 'score', 'treats', 'favorites',
-               'visitId', 'startMinutes', 'endMinutes',
+               'visitId', 'startMinutes', 'endMinutes', 'minutes',
                'emotion', 'head', 'face', 'neck', 'back', 'paws', 'species', 'sceneId', 'milestone', 'accessory', 'byUid', 'clientAt'])
           && request.resource.data.clientAt is timestamp
           && (
@@ -80,6 +80,12 @@ service cloud.firestore {
             || (request.resource.data.type == 'sendPet'
               && request.resource.data.visitId is string
               && request.resource.data.keys().hasOnly(['type', 'visitId', 'byUid', 'clientAt']))
+            // Длина визита (D23): 60–480 мин, шаг 30. Значение ещё раз проверяет onEventCreated.
+            || (request.resource.data.type == 'setVisitLength'
+              && request.resource.data.minutes is int
+              && request.resource.data.minutes >= 60 && request.resource.data.minutes <= 480
+              && request.resource.data.minutes % 30 == 0
+              && request.resource.data.keys().hasOnly(['type', 'minutes', 'byUid', 'clientAt']))
             // Расписание сна (D11). Шаг и длительность проверяет функция onEventCreated.
             || (request.resource.data.type == 'setSleepSchedule'
               && request.resource.data.startMinutes is int

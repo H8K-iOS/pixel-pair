@@ -1,5 +1,5 @@
 import { Timestamp, type Firestore } from "firebase-admin/firestore";
-import { advanceVisit, VISIT_MS } from "./petEngine.js";
+import { advanceVisit, visitMsFor } from "./petEngine.js";
 import { otherMember, visitFromDoc, visitToDoc } from "./engineBridge.js";
 import type { PairDoc } from "./model.js";
 
@@ -15,7 +15,8 @@ export async function advancePairVisit(
   pairId: string,
   now: Date = new Date(),
   expectedVisitId?: string,
-  durationMs: number = VISIT_MS,
+  /** Длина визита для тестов. По умолчанию — настройка пары (D23). */
+  durationOverrideMs?: number,
 ): Promise<boolean> {
   const pairRef = db.collection("pairs").doc(pairId);
   return db.runTransaction(async (tx) => {
@@ -23,7 +24,8 @@ export async function advancePairVisit(
     if (!pair || pair.status !== "active" || !pair.visit) return false;
     if (expectedVisitId && pair.visit.id !== expectedVisitId) return false;
     const current = visitFromDoc(pair.visit);
-    const next = advanceVisit(current, otherMember(pair.members), now, durationMs);
+    // Текущий визит кончается в своём endsAt, следующие — длиной из настройки пары.
+    const next = advanceVisit(current, otherMember(pair.members), now, durationOverrideMs ?? visitMsFor(pair));
     if (next === current) return false;
     tx.update(pairRef, { visit: visitToDoc(next), rev: pair.rev + 1 });
     return true;
@@ -31,7 +33,7 @@ export async function advancePairVisit(
 }
 
 /** Все активные пары, у которых визит уже закончился. Нужен индекс status + visit.endsAt. */
-export async function sweepVisits(db: Firestore, now: Date = new Date(), durationMs: number = VISIT_MS): Promise<number> {
+export async function sweepVisits(db: Firestore, now: Date = new Date(), durationOverrideMs?: number): Promise<number> {
   const due = await db
     .collection("pairs")
     .where("status", "==", "active")
@@ -40,7 +42,7 @@ export async function sweepVisits(db: Firestore, now: Date = new Date(), duratio
     .get();
   let advanced = 0;
   for (const doc of due.docs) {
-    if (await advancePairVisit(db, doc.id, now, undefined, durationMs)) advanced++;
+    if (await advancePairVisit(db, doc.id, now, undefined, durationOverrideMs)) advanced++;
   }
   return advanced;
 }

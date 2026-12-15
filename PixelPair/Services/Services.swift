@@ -150,6 +150,9 @@ protocol PetSyncService: AnyObject {
     func sendPetToPartner()
     /// Поменять расписание сна пары (D11). Неправильное расписание (`!isValid`) игнорируется.
     func updateSleepSchedule(_ schedule: SleepSchedule)
+    /// Поменять длину визита пары (D23): 60–480 мин, шаг 30. Неверное значение игнорируется.
+    /// Действует со следующего визита.
+    func setVisitLength(minutes: Int)
     /// Передать эмоцию партнёру через питомца (D13).
     func sendEmotion(_ emotion: PetEmotion)
     /// Надеть или снять вещи (D14). Невозможный набор (вещь не открыта, не тот слот) игнорируется.

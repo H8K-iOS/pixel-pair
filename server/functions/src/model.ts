@@ -162,6 +162,9 @@ export interface PairDoc {
   /** У пар, созданных до D11, поля нет: считаем 23:00–7:00. */
   sleepSchedule?: SleepScheduleDoc;
   lastSleepChange?: SleepChangeDoc;
+  /** Длина визита пары в минутах (D23). У старых пар поля нет: 4 ч. */
+  visitMinutes?: number;
+  lastVisitLengthChange?: { minutes: number; byUid: string; at: Timestamp };
   /** Открытые вещи пары (D14). */
   wardrobe?: { unlocked: string[] };
   /** Стрик пары (D15). У старых пар поля нет: создаётся при первом жесте. */
@@ -182,7 +185,7 @@ export interface InviteDoc {
 }
 
 export interface EventDoc {
-  type: "action" | "sendPet" | "setSleepSchedule" | "sendEmotion" | "setOutfit" | "setSpecies" | "setScene" | "claimReward";
+  type: "action" | "sendPet" | "setSleepSchedule" | "setVisitLength" | "sendEmotion" | "setOutfit" | "setSpecies" | "setScene" | "claimReward";
   sceneId?: string;
   species?: string;
   emotion?: string;
@@ -202,6 +205,8 @@ export interface EventDoc {
   visitId?: string;
   startMinutes?: number;
   endMinutes?: number;
+  /** setVisitLength (D23): 60–480, шаг 30. */
+  minutes?: number;
   byUid: string;
   clientAt: Timestamp;
   processedAt?: Timestamp;
