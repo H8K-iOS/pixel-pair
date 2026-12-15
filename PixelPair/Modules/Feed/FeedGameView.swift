@@ -7,6 +7,8 @@ struct FeedGameView: View {
 
     /// Размер питомца в поле игры.
     private let petSize: CGFloat = 72
+    /// В ритме тап засчитывается в момент касания, а не отпускания: так точнее.
+    @State private var isTouching = false
 
     var body: some View {
         ZStack {
@@ -56,7 +58,9 @@ struct FeedGameView: View {
             let height = proxy.size.height
             let petY = height - petSize / 2
             ZStack(alignment: .topLeading) {
-                if let bowl = viewModel.bowlGame {
+                if let rhythm = viewModel.rhythmGame {
+                    rhythmScene(rhythm, width: width, height: height)
+                } else if let bowl = viewModel.bowlGame {
                     bowlScene(bowl, width: width, petY: petY)
                 } else if let game = viewModel.catchGame, viewModel.phase == .playing {
                     ForEach(game.drops.filter { $0.state == .falling }) { drop in
@@ -82,9 +86,17 @@ struct FeedGameView: View {
             .frame(width: width, height: height)
             .contentShape(Rectangle())
             // Палец в любом месте поля: питомец бежит за ним по горизонтали.
-            .gesture(DragGesture(minimumDistance: 0).onChanged { value in
-                viewModel.moveFinger(to: value.location.x / max(width, 1))
-            })
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { value in
+                    if viewModel.rhythmGame != nil {
+                        guard !isTouching else { return }
+                        isTouching = true
+                        viewModel.tapRhythm()
+                    } else {
+                        viewModel.moveFinger(to: value.location.x / max(width, 1))
+                    }
+                }
+                .onEnded { _ in isTouching = false })
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(viewModel.phase == .playing ? "Поле игры, веди пальцем" : viewModel.petName)
         }
@@ -103,6 +115,83 @@ struct FeedGameView: View {
             .frame(width: petSize, height: petSize)
             .position(x: x, y: y)
             .allowsHitTesting(false)
+    }
+
+    // MARK: «Ритм-жевание»
+
+    /// Питомец в центре, угощение перед ртом уменьшается по кусочку, к рту сжимаются кольца.
+    private func rhythmScene(_ rhythm: RhythmGame, width: CGFloat, height: CGFloat) -> some View {
+        let big: CGFloat = 120
+        let center = CGPoint(x: width / 2, y: height * 0.55)
+        let mouth = CGPoint(x: center.x + 34, y: center.y + 4)
+        // 4 стадии угощения: целое, три четверти, половина, кусочек.
+        let stage = min(3, rhythm.bites * 4 / RhythmGame.beatCount)
+        let treatScale = [1, 0.75, 0.5, 0.3][stage]
+        return ZStack(alignment: .topLeading) {
+            PetSpriteView(species: viewModel.species, mood: viewModel.petMood, outfit: viewModel.outfit)
+                .frame(width: big, height: big)
+                .position(center)
+            if !rhythm.isOver || viewModel.phase != .playing {
+                FeedArt.view("cookie")
+                    .frame(width: 40 * treatScale, height: 40 * treatScale)
+                    .position(x: mouth.x + 30, y: mouth.y + 10)
+                    .animation(.snappy, value: stage)
+            }
+            if viewModel.phase == .playing {
+                ForEach(rhythm.beats.filter { $0.grade == nil }) { beat in
+                    if let ring = rhythm.ring(for: beat, at: rhythm.time) {
+                        Circle()
+                            .stroke(Palette.sun, lineWidth: 4)
+                            .frame(width: 24 + ring * 160, height: 24 + ring * 160)
+                            .position(mouth)
+                            .opacity(0.4 + 0.6 * (1 - ring))
+                    }
+                }
+                Circle()
+                    .stroke(Palette.ink, lineWidth: 2)
+                    .frame(width: 24, height: 24)
+                    .position(mouth)
+                if let grade = viewModel.lastGrade, grade != .miss {
+                    Text(grade == .perfect ? "Ням!" : "ням")
+                        .font(grade == .perfect ? Typo.display(20) : Typo.caption)
+                        .foregroundStyle(Palette.ink)
+                        .padding(.horizontal, 8)
+                        .background(Capsule().fill(Palette.surface.opacity(0.9)))
+                        .position(x: center.x, y: center.y - big * 0.7)
+                        .id(rhythm.bites)
+                        .transition(.opacity)
+                }
+            }
+        }
+    }
+
+    /// 16 меток ударов: сердце — засчитано, облачко — промах, контур — ещё впереди.
+    private func rhythmBeats(_ rhythm: RhythmGame) -> some View {
+        VStack(alignment: .leading, spacing: Space.s) {
+            Text("Тапай, когда кольцо касается рта")
+                .font(Typo.captionBold)
+                .foregroundStyle(Palette.muted)
+            HStack(spacing: 2) {
+                ForEach(rhythm.beats) { beat in
+                    FeedArt.view(beat.grade == nil ? "beatEmpty" : beat.grade == .miss ? "miss" : "beatHit")
+                        .aspectRatio(9 / 8, contentMode: .fit)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+        }
+        .ppCard()
+        // Тап в любом месте экрана: и по карточке меток тоже.
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard !isTouching else { return }
+                isTouching = true
+                viewModel.tapRhythm()
+            }
+            .onEnded { _ in isTouching = false })
+        .accessibilityElement(children: .ignore)
+        .accessibilityAddTraits(.allowsDirectInteraction)
+        .accessibilityLabel("Засчитано \(rhythm.bites) из \(RhythmGame.beatCount)")
     }
 
     // MARK: «Собери миску»
@@ -185,6 +274,8 @@ struct FeedGameView: View {
         case .playing:
             if let bowl = viewModel.bowlGame {
                 bowlGrid(bowl)
+            } else if let rhythm = viewModel.rhythmGame {
+                rhythmBeats(rhythm)
             }
         case .result(let summary):
             VStack(alignment: .leading, spacing: Space.s) {

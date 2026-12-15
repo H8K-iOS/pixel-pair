@@ -28,7 +28,7 @@ enum FeedGame: String, Codable, CaseIterable, Hashable, Sendable {
     }
 
     /// Игры, которые уже готовы. Выбор игры предлагает только их.
-    static let ready: [FeedGame] = [.catch, .bowl]
+    static let ready: [FeedGame] = [.catch, .bowl, .rhythm]
 }
 
 /// Итог игры кормления: что ушло на сервер вместе с `feed`.

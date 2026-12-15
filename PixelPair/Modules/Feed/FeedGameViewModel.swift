@@ -29,6 +29,11 @@ final class FeedGameViewModel: ObservableObject {
     @Published private(set) var bowlGame: BowlGame?
     /// Реакция питомца на последний продукт в миске: искорки или «хм».
     @Published private(set) var lastReaction: BowlGame.Reaction?
+    @Published private(set) var rhythmGame: RhythmGame?
+    /// Оценка последнего тапа в ритме: «Ням!», «ням» или промах (без звука ошибки).
+    @Published private(set) var lastGrade: RhythmGame.Grade?
+    /// Последний удар, на который уже была вибрация.
+    private var lastPulsedBeat = -1
     @Published private(set) var state: PairState
 
     let game: FeedGame
@@ -41,6 +46,7 @@ final class FeedGameViewModel: ObservableObject {
     private var startedAt: Date?
     private var isSent = false
     private let haptics = UIImpactFeedbackGenerator(style: .light)
+    private let beatHaptics = UIImpactFeedbackGenerator(style: .soft)
 
     init(game: FeedGame, state: PairState, petSync: PetSyncService,
          reducedMotion: Bool = UIAccessibility.isReduceMotionEnabled) {
@@ -68,7 +74,7 @@ final class FeedGameViewModel: ObservableObject {
     var baseSatiety: Double { PetEngine.decayed(state.pet, sleep: state.sleepSchedule).satiety }
 
     /// Результат игры на этот момент, 0…1.
-    var currentResult: Double? { catchGame?.result ?? bowlGame?.result }
+    var currentResult: Double? { catchGame?.result ?? bowlGame?.result ?? rhythmGame?.result }
 
     /// Шкала сверху: во время игры растёт по результату (как прибавка, если бы игра кончилась сейчас).
     var shownSatiety: Double {
@@ -89,6 +95,8 @@ final class FeedGameViewModel: ObservableObject {
         case .result: return .happy
         case .playing where lastCatch?.caught == true: return .eating
         case .playing where lastReaction == .sparkle: return .happy
+        // В ритме питомец жуёт всю игру: челюсть двигается в такт.
+        case .playing where rhythmGame != nil: return .eating
         default: return .idle
         }
     }
@@ -135,6 +143,18 @@ final class FeedGameViewModel: ObservableObject {
         catchGame?.targetX = min(1, max(0, x))
     }
 
+    /// Тап в любом месте экрана в «Ритм-жевании».
+    func tapRhythm() {
+        guard phase == .playing, var rhythm = rhythmGame, let startedAt else { return }
+        let grade = rhythm.tap(at: Date.now.timeIntervalSince(startedAt))
+        rhythmGame = rhythm
+        if let grade {
+            lastGrade = grade
+            haptics.impactOccurred(intensity: grade == .perfect ? 1 : 0.6)
+        }
+        checkEnd()
+    }
+
     /// Тап по продукту в «Собери миску»: в миску, отменять нельзя.
     func pick(_ food: String) {
         guard phase == .playing, var bowl = bowlGame, let reaction = bowl.pick(food) else { return }
@@ -164,7 +184,9 @@ final class FeedGameViewModel: ObservableObject {
             let favorites = BowlGame.dailyFavorites(pairId: state.pairId, day: day, catalog: FeedCatalog.bowlFoods)
             bowlGame = BowlGame(catalog: FeedCatalog.bowlFoods, favorites: favorites,
                                 reducedMotion: reducedMotion, using: &rng)
-        case .catch, .rhythm:
+        case .rhythm:
+            rhythmGame = RhythmGame(reducedMotion: reducedMotion)
+        case .catch:
             catchGame = CatchGame(favorite: favorite.sprite, regular: FeedCatalog.regular,
                                   reducedMotion: reducedMotion, using: &rng)
         }
@@ -182,6 +204,18 @@ final class FeedGameViewModel: ObservableObject {
 
     private func tick(now: Date) {
         guard let startedAt else { return }
+        if var rhythm = rhythmGame {
+            let missed = rhythm.advance(to: now.timeIntervalSince(startedAt))
+            rhythmGame = rhythm
+            if !missed.isEmpty { lastGrade = .miss }
+            // Лёгкая вибрация на каждый удар: игра проходится без звука.
+            if let beat = rhythm.beats.last(where: { $0.time <= rhythm.time }), beat.id > lastPulsedBeat {
+                lastPulsedBeat = beat.id
+                beatHaptics.impactOccurred(intensity: 0.5)
+            }
+            checkEnd()
+            return
+        }
         if var bowl = bowlGame {
             bowl.advance(to: now.timeIntervalSince(startedAt))
             bowlGame = bowl
@@ -202,10 +236,22 @@ final class FeedGameViewModel: ObservableObject {
         }
     }
 
+    /// Конец ритма: все удары оценены или животик полный.
+    private func checkEnd() {
+        guard let rhythm = rhythmGame else { return }
+        if isShownFull {
+            finishGame(early: true)
+        } else if rhythm.isOver {
+            finishGame(early: false)
+        }
+    }
+
     private func finishGame(early: Bool) {
         guard !isSent else { return }
         let play: FeedPlay
-        if let bowlGame {
+        if let rhythmGame {
+            play = FeedPlay(game: game, result: rhythmGame.result)
+        } else if let bowlGame {
             play = FeedPlay(game: game, result: bowlGame.result)
         } else if let catchGame {
             play = FeedPlay(game: game, result: catchGame.result, treats: catchGame.treats, favorites: catchGame.favorites)
@@ -225,6 +271,13 @@ final class FeedGameViewModel: ObservableObject {
 
     /// Итог (`docs/feeding.md`, «Тексты»).
     nonisolated static func summary(_ play: FeedPlay, early: Bool, favoriteTitle: String) -> Summary {
+        if play.game == .rhythm {
+            if early { return Summary(title: "Животик полный!") }
+            let r = play.clampedResult
+            guard r > 0 else { return Summary(title: "Немножко сытости всё равно в животике. Спасибо за угощение!") }
+            let eaten = "Угощение съедено на \(Int((r * 100).rounded())) %"
+            return r >= 0.9 ? Summary(title: "Идеальный ритм!", detail: eaten) : Summary(title: eaten)
+        }
         if play.game == .bowl {
             if early { return Summary(title: "Животик полный!") }
             let matched = Int((play.clampedResult * Double(BowlGame.picksNeeded)).rounded())
