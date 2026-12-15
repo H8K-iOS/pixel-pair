@@ -90,9 +90,10 @@ struct HomeView: View {
                             .foregroundStyle(Palette.ink)
                     }
                 } else if let change = viewModel.visibleVisitLengthChange {
-                    NoticeCard(title: "Длина визита", text: change, dismiss: viewModel.dismissVisitLengthChange) {
-                        Image(systemName: "clock.fill")
-                            .font(.system(size: 18))
+                    // D23: партнёр сменил длину визита — тихая плашка, как у времени сна.
+                    NoticeCard(title: "Визит", text: change, dismiss: viewModel.dismissVisitLengthChange) {
+                        Image(systemName: "hourglass")
+                            .font(.system(size: 18, weight: .bold))
                             .foregroundStyle(Palette.ink)
                     }
                 } else if let change = viewModel.visibleLookChange {
