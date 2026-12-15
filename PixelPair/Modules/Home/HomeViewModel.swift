@@ -111,6 +111,10 @@ final class HomeViewModel: ObservableObject {
     /// Расписание сна пары: «23:00–7:00».
     var sleepSchedule: SleepSchedule { state.sleepSchedule }
 
+    /// Сытость на сейчас (с учётом времени) — для шкалы в карточке состояния.
+    func satiety(now: Date) -> Double { PetEngine.decayed(pet, now: now, sleep: sleepSchedule).satiety }
+    func isFull(now: Date) -> Bool { PetEngine.isFull(pet, now: now, sleep: sleepSchedule) }
+
     /// Последнее изменение расписания партнёром за сутки — для подписи.
     var partnerSleepChange: SleepScheduleChange? {
         guard let change = state.lastSleepChange, change.by == .partner,

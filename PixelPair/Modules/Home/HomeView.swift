@@ -210,6 +210,7 @@ struct HomeView: View {
                 }
                 Spacer(minLength: 0)
             }
+            SatietyBar(satiety: viewModel.satiety(now: now), isFull: viewModel.isFull(now: now))
             if let note = viewModel.fallingAsleepNote(now: now) {
                 Text(note)
                     .font(Typo.caption)
