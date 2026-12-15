@@ -231,6 +231,20 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
   100% { left: 12px; transform: scaleX(1); }
 }
 .chip { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--mint) 20%, transparent); }
+/* Шкала сытости: те же значения, что SatietyBar.swift (абрикос #F7A85E / тёмная #F8BC7C, пусто = line). */
+.sat-demo { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
+.sat-theme { flex: 1 1 280px; min-width: 0; display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 2px solid #D9DCCF; background: #EEF0E8; color: #241B2F; --sat-fill: #F7A85E; --sat-empty: #D9DCCF; --sat-ink: #241B2F; --sat-muted: #6B6478; --sat-card: #FFFFFF; }
+.sat-theme.dark { background: #15121B; border-color: #352E40; color: #F3EEF8; --sat-fill: #F8BC7C; --sat-empty: #352E40; --sat-ink: #F3EEF8; --sat-muted: #A39CB0; --sat-card: #221D2A; }
+.sat-theme > b { font-size: 13px; color: var(--sat-muted); }
+.sat-card { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 2px solid var(--sat-ink); background: var(--sat-card); box-shadow: 3px 3px 0 var(--sat-ink); }
+.sat-card .top { display: flex; gap: 8px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
+.sat-card .top span:not(.chip) { color: var(--sat-muted); }
+.sat-row { display: flex; align-items: center; gap: 8px; }
+.sat-row > b { font-size: 13px; color: var(--sat-muted); white-space: nowrap; }
+.sat-bar { flex: 1; display: flex; gap: 3px; padding: 3px; border: 2px solid var(--sat-ink); border-radius: 5px; min-width: 0; }
+.sat-bar i { flex: 1; height: 10px; border-radius: 2px; background: var(--sat-empty); }
+.sat-bar i.on { background: var(--sat-fill); }
+.sat-tummy { width: 16px; height: 14px; image-rendering: pixelated; flex: none; }
 .stat { display: grid; gap: 4px; font-size: 13px; }
 .stat .top { display: flex; justify-content: space-between; font-weight: 800; }
 .stat .top span { font-weight: 600; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1818,6 +1832,13 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
         </tbody>
       </table>
     </div>
+    <h3 class="sub">Шкала сытости (SatietyBar)</h3>
+    <p class="muted">В карточке состояния на главном, под строкой настроения. 10 пиксельных сегментов в рамке 2pt, тёплый абрикосовый цвет. Без красного и без слова «голоден» (D4): голодный — это просто мало сегментов. Полный (сытость ≥ 0,9, порог <code>PetEngine.fullSatiety</code>) закрашивает шкалу целиком и показывает значок «животик полный». Карточка лежит на бумаге, а не на сцене, поэтому «Закат» её не меняет.</p>
+    <div class="sat-demo" id="sat-demo"></div>
+    <ul class="notes">
+      <li><b>Сегменты:</b> любая ненулевая сытость — хотя бы один сегмент; до порога «полный» шкала не закрашивается целиком, после — всегда целиком. Изменение — плавно, 0,3 с.</li>
+      <li><b>VoiceOver:</b> «Сытость, 6 из 10» или «Сытость, животик полный».</li>
+    </ul>
   </section>
 
 </main>
@@ -2309,5 +2330,38 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
   const draw = () => live.forEach(L => paint(L, tick));
   draw();
   if (!matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(() => { tick++; draw(); }, 500);
+})();
+</script>
+<script>
+/* Шкала сытости: та же логика сегментов, что SatietyBar.filled. TUMMY — сетка FullTummyIcon. */
+(() => {
+  const TUMMY = ["..oooo..", ".owwwwo.", "owrwrwwo", "owrrrwwo", "owwrwwwo", ".owwwwo.", "..oooo.."];
+  const filled = (v, full) => full ? 10 : v <= 0 ? 0 : Math.min(9, Math.max(1, Math.ceil(v * 10)));
+  const states = [["Спокоен", "Ням! Спасибо за еду", 1.0], ["Счастлив", "Мрр! Спасибо за ласку", 0.62], ["Скучает", "Ждёт вас", 0.18]];
+  const tummy = (dark) => {
+    const c = document.createElement("canvas"); c.width = 8; c.height = 7; c.className = "sat-tummy";
+    c.setAttribute("aria-hidden", "true");
+    const col = { o: dark ? "#F3EEF8" : "#241B2F", w: dark ? "#F8BC7C" : "#F7A85E", r: dark ? "#FF6B84" : "#FF4F6D" };
+    const x = c.getContext("2d");
+    TUMMY.forEach((row, y) => [...row].forEach((ch, i) => { if (col[ch]) { x.fillStyle = col[ch]; x.fillRect(i, y, 1, 1); } }));
+    return c;
+  };
+  const root = document.getElementById("sat-demo");
+  for (const dark of [false, true]) {
+    const t = document.createElement("div"); t.className = "sat-theme" + (dark ? " dark" : "");
+    t.innerHTML = `<b>${dark ? "Тёмная тема" : "Светлая тема"}</b>`;
+    for (const [mood, note, v] of states) {
+      const full = v >= 0.9, n = filled(v, full);
+      const card = document.createElement("div"); card.className = "sat-card";
+      card.innerHTML = `<div class="top"><span class="chip">${mood}</span><span>${note}</span></div>`;
+      const row = document.createElement("div"); row.className = "sat-row";
+      row.setAttribute("role", "img");
+      row.setAttribute("aria-label", full ? "Сытость, животик полный" : `Сытость, ${n} из 10`);
+      row.innerHTML = `<b>Сытость</b><div class="sat-bar">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`;
+      if (full) row.append(tummy(dark));
+      card.append(row); t.append(card);
+    }
+    root.append(t);
+  }
 })();
 </script>
