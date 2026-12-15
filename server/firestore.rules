@@ -60,13 +60,23 @@ service cloud.firestore {
         allow create: if isMember(pairId)
           && pairData(pairId).status == 'active'
           && request.resource.data.byUid == request.auth.uid
-          && request.resource.data.keys().hasOnly(['type', 'action', 'visitId', 'startMinutes', 'endMinutes',
+          && request.resource.data.keys().hasOnly(['type', 'action', 'game', 'score', 'treats', 'favorites',
+               'visitId', 'startMinutes', 'endMinutes',
                'emotion', 'head', 'face', 'neck', 'back', 'paws', 'species', 'sceneId', 'milestone', 'accessory', 'byUid', 'clientAt'])
           && request.resource.data.clientAt is timestamp
           && (
             (request.resource.data.type == 'action'
               && request.resource.data.action in ['feed', 'pet', 'missYou']
               && request.resource.data.keys().hasOnly(['type', 'action', 'byUid', 'clientAt']))
+            // Кормление через игру (D22). Прибавку сервер ограничивает сам, здесь только типы.
+            || (request.resource.data.type == 'action'
+              && request.resource.data.action == 'feed'
+              && request.resource.data.game in ['catch', 'bowl', 'rhythm']
+              && request.resource.data.score is number
+              && (!('treats' in request.resource.data) || request.resource.data.treats is int)
+              && (!('favorites' in request.resource.data) || request.resource.data.favorites is int)
+              && request.resource.data.keys().hasOnly(['type', 'action', 'game', 'score', 'treats', 'favorites',
+                   'byUid', 'clientAt']))
             || (request.resource.data.type == 'sendPet'
               && request.resource.data.visitId is string
               && request.resource.data.keys().hasOnly(['type', 'visitId', 'byUid', 'clientAt']))

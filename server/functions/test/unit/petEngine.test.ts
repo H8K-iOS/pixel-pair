@@ -37,7 +37,13 @@ import {
   ACCESSORY_ACCESS,
   MILESTONE_POOL,
   poolMilestones,
+  feedGain,
+  FEED_PLAIN_GAIN,
+  FEED_MIN_GAIN,
+  FEED_MAX_GAIN,
+  type FeedGame,
 } from "../../src/petEngine.js";
+import { feedFromDoc } from "../../src/engineBridge.js";
 import { ACCESSORIES, normalizeOutfit, SLOTS } from "../../src/model.js";
 
 // Те же векторы читает XCTest (PixelPairTests/PetMoodVectorTests.swift).
@@ -247,4 +253,31 @@ describe("каталог вещей по общим векторам", () => {
   for (const v of catalog.normalize) {
     it(v.name, () => expect(normalizeOutfit(v.outfit)).toEqual(v.expected));
   }
+});
+
+describe("кормление-игры (D22) по общим векторам", () => {
+  const v = vectors.feedGain;
+  it("константы совпадают с iOS", () => {
+    expect([FEED_PLAIN_GAIN, FEED_MIN_GAIN, FEED_MAX_GAIN]).toEqual([v.plain, v.min, v.max]);
+  });
+  for (const c of v.cases) {
+    it(c.name, () => {
+      const play = c.game ? { game: c.game as FeedGame, result: c.result } : null;
+      expect(feedGain(play)).toBeCloseTo(c.gain, 10);
+    });
+  }
+  it("поля события: неизвестная игра и не число — без игры, счёт ограничен", () => {
+    expect(feedFromDoc({ game: "chess", score: 1 })).toBeNull();
+    expect(feedFromDoc({ game: "catch", score: "1" })).toBeNull();
+    expect(feedFromDoc({ game: "catch", score: 3, treats: 9.7, favorites: 2 })).toEqual({ game: "catch", result: 1, treats: 9, favorites: 2 });
+  });
+  it("кормление через игру: прибавка по результату и итог в lastEvent", () => {
+    const now = new Date("2026-12-15T09:00:00Z");
+    const pet = { name: "Мурка", species: "cat" as const, satiety: 0.5, love: 0.5, lastEvent: null,
+      lastInteractionAt: null, missYouAt: {}, updatedAt: now };
+    const fed = applyAction(pet, "feed", "anya", now, "e1", { game: "catch", result: 0.6, treats: 9 });
+    expect(fed.satiety).toBeCloseTo(0.74, 10);
+    expect(fed.lastEvent?.feed).toEqual({ game: "catch", result: 0.6, treats: 9 });
+    expect(applyAction(pet, "feed", "anya", now, "e2").satiety).toBeCloseTo(0.7, 10);
+  });
 });

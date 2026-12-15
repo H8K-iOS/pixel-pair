@@ -14,6 +14,8 @@ final class SharedStore: @unchecked Sendable {
         static let outbox = "outbox.v2"
         static let isIslandEnabled = "isIslandEnabled"
         static let favoriteEmotions = "favoriteEmotions"
+        static let lastFeedGame = "lastFeedGame"
+        static let feedWithoutGames = "feedWithoutGames"
         // До синхронизации пары питомец и пара хранились отдельно.
         static let legacyPet = "pet"
         static let legacyCouple = "couple"
@@ -52,6 +54,19 @@ final class SharedStore: @unchecked Sendable {
             return stored.isEmpty ? [.love, .hug] : stored
         }
         set { defaults.set(newValue.map(\.rawValue), forKey: Key.favoriteEmotions) }
+    }
+
+    /// Последняя игра кормления на этом телефоне (D22): следующая будет другой. Не на сервере:
+    /// у каждого партнёра своё чередование.
+    var lastFeedGame: FeedGame? {
+        get { defaults.string(forKey: Key.lastFeedGame).flatMap(FeedGame.init(rawValue:)) }
+        set { defaults.set(newValue?.rawValue, forKey: Key.lastFeedGame) }
+    }
+
+    /// Настройка «Кормить без игр»: «Покормить» кормит сразу.
+    var feedWithoutGames: Bool {
+        get { defaults.bool(forKey: Key.feedWithoutGames) }
+        set { defaults.set(newValue, forKey: Key.feedWithoutGames) }
     }
 
     func reset() {

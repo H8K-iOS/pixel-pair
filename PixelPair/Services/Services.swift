@@ -13,6 +13,9 @@ protocol PetRepository: AnyObject {
     var isIslandEnabled: Bool { get set }
     /// Любимые эмоции этого телефона: остров, экран блокировки, средний виджет.
     var favoriteEmotions: [PetEmotion] { get set }
+    /// Кормление-игры (D22): последняя игра этого телефона и настройка «Кормить без игр».
+    var lastFeedGame: FeedGame? { get set }
+    var feedWithoutGames: Bool { get set }
     func reset()
 }
 
@@ -46,6 +49,16 @@ final class LocalPetRepository: PetRepository {
             store.favoriteEmotions = newValue
             WidgetCenter.shared.reloadAllTimelines()
         }
+    }
+
+    var lastFeedGame: FeedGame? {
+        get { store.lastFeedGame }
+        set { store.lastFeedGame = newValue }
+    }
+
+    var feedWithoutGames: Bool {
+        get { store.feedWithoutGames }
+        set { store.feedWithoutGames = newValue }
     }
 
     func reset() {
@@ -131,6 +144,8 @@ protocol PetSyncService: AnyObject {
     func activate(with state: PairState)
     /// Моё действие: «Покормить», «Погладить», «Скучаю».
     func perform(_ action: PetAction)
+    /// Покормить с итогом мини-игры (D22). Без игры — `perform(.feed)`.
+    func feed(_ play: FeedPlay)
     /// Отправить питомца партнёру досрочно. Ничего не делает, если питомец не у меня.
     func sendPetToPartner()
     /// Поменять расписание сна пары (D11). Неправильное расписание (`!isValid`) игнорируется.

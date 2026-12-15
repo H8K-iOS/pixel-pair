@@ -88,9 +88,20 @@ enum PairDocumentMapper {
                                      action: action,
                                      by: byUid == myUid ? .me : .partner,
                                      at: at,
-                                     count: event["count"] as? Int ?? 1)
+                                     count: event["count"] as? Int ?? 1,
+                                     feed: feedPlay(from: event))
         }
         return pet
+    }
+
+    /// Итог игры кормления в `lastEvent` или в событии (D22): `game`, `score` (поле `result` у события
+    /// занято итогом обработки), `treats`, `favorites`.
+    static func feedPlay(from data: [String: Any]) -> FeedPlay? {
+        guard let game = (data["game"] as? String).flatMap(FeedGame.init(rawValue:)),
+              let result = (data["score"] as? NSNumber)?.doubleValue else { return nil }
+        return FeedPlay(game: game, result: result,
+                        treats: (data["treats"] as? NSNumber)?.intValue,
+                        favorites: (data["favorites"] as? NSNumber)?.intValue)
     }
 
     static func visit(from data: [String: Any], myUid: String) -> Visit? {
@@ -108,6 +119,12 @@ enum PairDocumentMapper {
         switch event.kind {
         case .action(let action):
             return ["type": "action", "action": action.rawValue, "byUid": myUid, "clientAt": event.at]
+        case .feed(let play):
+            var fields: [String: Any] = ["type": "action", "action": PetAction.feed.rawValue, "game": play.game.rawValue,
+                                         "score": play.clampedResult, "byUid": myUid, "clientAt": event.at]
+            fields["treats"] = play.treats
+            fields["favorites"] = play.favorites
+            return fields
         case .sendPet(let visitId):
             return ["type": "sendPet", "visitId": visitId, "byUid": myUid, "clientAt": event.at]
         case .setSleepSchedule(let schedule):
@@ -134,7 +151,7 @@ enum PairDocumentMapper {
     /// Событие уже видно в снимке с сервера, накладывать его оптимистично больше не нужно.
     static func isReflected(_ event: SyncEvent, in state: PairState) -> Bool {
         switch event.kind {
-        case .action:
+        case .action, .feed:
             guard let last = state.pet.lastEvent else { return false }
             return last.by == .me && last.at >= event.at.addingTimeInterval(-1)
         case .sendPet(let visitId):

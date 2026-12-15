@@ -1,0 +1,200 @@
+import Combine
+import Foundation
+import UIKit
+
+/// Игра кормления (D22, `docs/feeding.md`): карточка → отсчёт → игра → итог.
+///
+/// «Пропустить» на карточке и во время отсчёта кормит сразу (+0,20). Итог игры уходит на сервер
+/// одним событием `feed` с `game` и `result`. Если за время игры партнёр накормил питомца до порога,
+/// событие не отправляется: итог говорит, что животик полный, сытость не теряется.
+@MainActor
+final class FeedGameViewModel: ObservableObject {
+    enum Phase: Equatable {
+        case card
+        /// 3, 2, 1, потом 0 — «Поехали!».
+        case countdown(Int)
+        case playing
+        case result(Summary)
+    }
+
+    struct Summary: Equatable {
+        let title: String
+        var detail: String?
+    }
+
+    @Published private(set) var phase: Phase = .card
+    @Published private(set) var catchGame: CatchGame?
+    /// Последнее долетевшее угощение: «Ням!» над питомцем или «плюх».
+    @Published private(set) var lastCatch: CatchGame.Catch?
+    @Published private(set) var state: PairState
+
+    let game: FeedGame
+    var onFinish: (() -> Void)?
+
+    private let petSync: PetSyncService
+    private let reducedMotion: Bool
+    private var cancellable: AnyCancellable?
+    private var loop: Task<Void, Never>?
+    private var startedAt: Date?
+    private var isSent = false
+    private let haptics = UIImpactFeedbackGenerator(style: .light)
+
+    init(game: FeedGame, state: PairState, petSync: PetSyncService,
+         reducedMotion: Bool = UIAccessibility.isReduceMotionEnabled) {
+        self.game = game
+        self.state = state
+        self.petSync = petSync
+        self.reducedMotion = reducedMotion
+        cancellable = petSync.statePublisher
+            .compactMap { $0 }
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.state = $0 }
+    }
+
+    // MARK: Что показать
+
+    var petName: String { state.pet.name }
+    var partnerName: String { state.partnerName }
+    var species: PetSpecies { state.pet.species }
+    var outfit: Outfit { state.pet.outfit ?? Outfit() }
+    var scene: SceneArt { SceneLibrary.current(state) }
+    var isNight: Bool { PetEngine.isNight(.now, sleep: state.sleepSchedule) }
+    var favorite: (sprite: String, title: String) { FeedCatalog.favorite(for: species) }
+
+    /// Сытость сейчас.
+    var baseSatiety: Double { PetEngine.decayed(state.pet, sleep: state.sleepSchedule).satiety }
+
+    /// Шкала сверху: во время игры растёт по пойманному (как прибавка, если бы игра кончилась сейчас).
+    var shownSatiety: Double {
+        guard let catchGame, phase == .playing || isResult else { return baseSatiety }
+        return min(1, baseSatiety + FeedRules.gain(FeedPlay(game: game, result: catchGame.result)))
+    }
+
+    var isShownFull: Bool { shownSatiety >= PetEngine.fullSatiety }
+
+    /// Поза питомца: ест, пока ловит; радуется на итоге.
+    var petMood: PetMood {
+        switch phase {
+        case .result: return .happy
+        case .playing where lastCatch?.caught == true: return .eating
+        default: return .idle
+        }
+    }
+
+    var canSkip: Bool {
+        switch phase {
+        case .card, .countdown: return true
+        default: return false
+        }
+    }
+
+    private var isResult: Bool {
+        if case .result = phase { return true }
+        return false
+    }
+
+    // MARK: Действия
+
+    func play() {
+        guard phase == .card else { return }
+        loop = Task { [weak self] in
+            for n in [3, 2, 1, 0] {
+                guard let self, !Task.isCancelled else { return }
+                self.phase = .countdown(n)
+                try? await Task.sleep(for: .milliseconds(n == 0 ? 600 : 800))
+            }
+            self?.startGame()
+        }
+    }
+
+    /// «Пропустить»: кормит сразу, без игры (+0,20), и закрывает экран.
+    func skip() {
+        guard canSkip else { return }
+        loop?.cancel()
+        if !PetEngine.isFull(state.pet, sleep: state.sleepSchedule) {
+            petSync.perform(.feed)
+        }
+        isSent = true
+        onFinish?()
+    }
+
+    /// Палец над полем: доля ширины 0…1.
+    func moveFinger(to x: Double) {
+        catchGame?.targetX = min(1, max(0, x))
+    }
+
+    /// «Готово» на итоге или закрытие экрана.
+    func done() {
+        loop?.cancel()
+        onFinish?()
+    }
+
+    // MARK: Игра
+
+    private func startGame() {
+        var rng = SystemRandomNumberGenerator()
+        catchGame = CatchGame(favorite: favorite.sprite, regular: FeedCatalog.regular,
+                              reducedMotion: reducedMotion, using: &rng)
+        startedAt = .now
+        phase = .playing
+        haptics.prepare()
+        loop = Task { [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .milliseconds(16))
+                guard let self, self.phase == .playing else { return }
+                self.tick(now: .now)
+            }
+        }
+    }
+
+    private func tick(now: Date) {
+        guard var current = catchGame, let startedAt else { return }
+        let events = current.advance(to: now.timeIntervalSince(startedAt))
+        catchGame = current
+        if let last = events.last {
+            lastCatch = last
+            if events.contains(where: \.caught) { haptics.impactOccurred() }
+        }
+        if isShownFull {
+            finishGame(early: true)
+        } else if current.isOver || current.time > current.totalDuration + 0.5 {
+            finishGame(early: false)
+        }
+    }
+
+    private func finishGame(early: Bool) {
+        guard let catchGame, !isSent else { return }
+        loop?.cancel()
+        isSent = true
+        let play = FeedPlay(game: game, result: catchGame.result, treats: catchGame.treats, favorites: catchGame.favorites)
+        // Пока шла игра, партнёр накормил до порога: не отправляем, сервер всё равно отклонит.
+        if PetEngine.isFull(state.pet, sleep: state.sleepSchedule) {
+            phase = .result(Summary(title: "\(partnerName) уже угощает: животик полный"))
+            return
+        }
+        petSync.feed(play)
+        phase = .result(Self.summary(play, early: early, favoriteTitle: favorite.title))
+    }
+
+    /// Итог (`docs/feeding.md`, «Тексты»).
+    nonisolated static func summary(_ play: FeedPlay, early: Bool, favoriteTitle: String) -> Summary {
+        let favorites = play.favorites ?? 0
+        let detail = favorites > 0 ? "\(favoriteTitle): \(favorites)" : nil
+        if early { return Summary(title: "Животик полный!", detail: detail) }
+        let treats = play.treats ?? 0
+        guard treats > 0 else {
+            return Summary(title: "Немножко сытости всё равно в животике. Спасибо за угощение!")
+        }
+        return Summary(title: "\(treats) \(treatsWord(treats)) в животике", detail: detail)
+    }
+
+    nonisolated static func treatsWord(_ n: Int) -> String {
+        let mod100 = n % 100, mod10 = n % 10
+        if (11...14).contains(mod100) { return "угощений" }
+        switch mod10 {
+        case 1: return "угощение"
+        case 2, 3, 4: return "угощения"
+        default: return "угощений"
+        }
+    }
+}
