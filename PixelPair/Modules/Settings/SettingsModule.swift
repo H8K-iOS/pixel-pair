@@ -93,7 +93,7 @@ final class SettingsViewModel: ObservableObject {
 
     /// Длина визита пары в минутах: общая для обоих, как сон.
     var visitMinutes: Int { VisitLength.clamped(state.visitMinutes) }
-    /// Границы и шаг ползунка: 1–8 ч, шаг 30 мин.
+    /// Границы и шаг ползунка: 1–4 ч, шаг 30 мин.
     var visitMinutesRange: ClosedRange<Int> { VisitLength.minMinutes...VisitLength.maxMinutes }
     var visitStepMinutes: Int { VisitLength.stepMinutes }
     /// «4 ч», «3 ч 30 мин».

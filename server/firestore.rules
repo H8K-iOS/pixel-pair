@@ -80,10 +80,10 @@ service cloud.firestore {
             || (request.resource.data.type == 'sendPet'
               && request.resource.data.visitId is string
               && request.resource.data.keys().hasOnly(['type', 'visitId', 'byUid', 'clientAt']))
-            // Длина визита (D23): 60–480 мин, шаг 30. Значение ещё раз проверяет onEventCreated.
+            // Длина визита (D23): 60–240 мин, шаг 30. Значение ещё раз проверяет onEventCreated.
             || (request.resource.data.type == 'setVisitLength'
               && request.resource.data.minutes is int
-              && request.resource.data.minutes >= 60 && request.resource.data.minutes <= 480
+              && request.resource.data.minutes >= 60 && request.resource.data.minutes <= 240
               && request.resource.data.minutes % 30 == 0
               && request.resource.data.keys().hasOnly(['type', 'minutes', 'byUid', 'clientAt']))
             // Расписание сна (D11). Шаг и длительность проверяет функция onEventCreated.

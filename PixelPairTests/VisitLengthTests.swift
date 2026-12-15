@@ -50,7 +50,8 @@ final class VisitLengthTests: XCTestCase {
         for m in v.invalid { XCTAssertFalse(VisitLength.isValid(m), "\(m)") }
         XCTAssertEqual(VisitLength.clamped(75), 90)
         XCTAssertEqual(VisitLength.clamped(10), 60)
-        XCTAssertEqual(VisitLength.clamped(600), 480)
+        XCTAssertEqual(VisitLength.clamped(600), 240)
+        XCTAssertEqual(VisitLength.defaultMinutes, VisitLength.maxMinutes, "по умолчанию — максимум")
         XCTAssertEqual(VisitLength.text(180), "3 ч")
         XCTAssertEqual(VisitLength.text(210), "3 ч 30 мин")
     }
@@ -75,7 +76,8 @@ final class VisitLengthTests: XCTestCase {
         XCTAssertEqual(changed.visit, visit, "текущий визит не меняется")
         XCTAssertEqual(changed.lastVisitLengthChange, VisitLengthChange(minutes: 90, by: .partner, at: now))
         XCTAssertNil(PetEngine.apply(SyncEvent(kind: .setVisitLength(minutes: 75), at: now), by: .me, to: state, now: now))
-        XCTAssertNil(PetEngine.apply(SyncEvent(kind: .setVisitLength(minutes: 510), at: now), by: .me, to: state, now: now))
+        XCTAssertNil(PetEngine.apply(SyncEvent(kind: .setVisitLength(minutes: 270), at: now), by: .me, to: state, now: now))
+        XCTAssertNil(PetEngine.apply(SyncEvent(kind: .setVisitLength(minutes: 480), at: now), by: .me, to: state, now: now))
 
         // Ручная передача после смены — визит новой длины.
         let sent = try XCTUnwrap(PetEngine.apply(SyncEvent(kind: .sendPet(visitId: "v1"), at: now), by: .me, to: changed, now: now))

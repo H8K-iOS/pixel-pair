@@ -6,8 +6,8 @@ import Foundation
 /// сверка — `visitLength` в общих векторах.
 enum VisitLength {
     static let minMinutes = 60
-    /// 8 ч — потолок Live Activity: система завершает активность через 8 часов.
-    static let maxMinutes = 8 * 60
+    /// 4 ч (D23): двойной запас до потолка Live Activity 8 ч. По умолчанию тоже 4 ч, это максимум.
+    static let maxMinutes = 4 * 60
     static let stepMinutes = 30
     static let defaultMinutes = 4 * 60
 
@@ -42,7 +42,7 @@ extension PairState {
 
 extension PetEngine {
     /// Новая длина визита пары. Текущий визит не меняется: длина действует со следующего.
-    /// Отклоняется, если вне 1–8 ч или не кратна 30 мин.
+    /// Отклоняется, если вне 1–4 ч или не кратна 30 мин.
     static func setVisitLength(_ minutes: Int, by role: PartnerRole, to state: PairState,
                                now: Date = .now) -> PairState? {
         guard VisitLength.isValid(minutes) else { return nil }

@@ -1522,15 +1522,15 @@
   "visitLength": {
     "comment": "Длина визита (D23): VisitLength в Swift, VISIT_* и isValidVisitMinutes на сервере. Новая длина — со следующего визита.",
     "minMinutes": 60,
-    "maxMinutes": 480,
+    "maxMinutes": 240,
     "stepMinutes": 30,
     "defaultMinutes": 240,
     "valid": [
       60,
       90,
-      240,
-      450,
-      480
+      150,
+      210,
+      240
     ],
     "invalid": [
       0,
@@ -1539,8 +1539,9 @@
       59,
       61,
       75,
-      500,
-      510,
+      270,
+      300,
+      480,
       -60
     ],
     "advance": [
@@ -1568,7 +1569,7 @@
         "name": "визит ещё идёт — ничего не меняется",
         "visitStartedAt": "2026-12-15T08:00:00Z",
         "visitEndsAt": "2026-12-15T12:00:00Z",
-        "visitMinutes": 480,
+        "visitMinutes": 240,
         "now": "2026-12-15T11:00:00Z",
         "expectedStartedAt": "2026-12-15T08:00:00Z",
         "expectedEndsAt": "2026-12-15T12:00:00Z",

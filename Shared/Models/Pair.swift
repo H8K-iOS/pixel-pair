@@ -106,7 +106,7 @@ struct SyncEvent: Codable, Hashable, Sendable, Identifiable {
         case sendPet(visitId: String)
         /// Новое расписание сна пары (D11). Сервер проверяет его теми же правилами.
         case setSleepSchedule(SleepSchedule)
-        /// Новая длина визита пары в минутах (D23): 60–480, шаг 30. Действует со следующего визита.
+        /// Новая длина визита пары в минутах (D23): 60–240, шаг 30. Действует со следующего визита.
         case setVisitLength(minutes: Int)
         /// Передать эмоцию партнёру через питомца (D13).
         case sendEmotion(PetEmotion)

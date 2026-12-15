@@ -276,7 +276,7 @@ describe("события и визиты", () => {
     expect(p.lastVisitLengthChange).toMatchObject({ minutes: 90, byUid: "max" });
     expect(p.visit?.endsAt.toMillis()).toBe(first.endsAt.toMillis()); // текущий визит не меняется
 
-    for (const [id, value] of [["tooLong", 510], ["odd", 75], ["zero", 0], ["text", "120"]] as const) {
+    for (const [id, value] of [["tooLong", 270], ["eight", 480], ["odd", 75], ["zero", 0], ["text", "120"]] as const) {
       await addEvent(id, { type: "setVisitLength", minutes: value, byUid: "anya", clientAt: Timestamp.fromDate(minutes(11)) });
       expect(await processEvent(db, pairId, id, minutes(11)), id).toBe("rejected");
     }

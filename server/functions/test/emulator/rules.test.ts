@@ -67,11 +67,12 @@ describe("события", () => {
     );
   });
 
-  it("длина визита: целые минуты 60–480 с шагом 30, без лишних полей", async () => {
+  it("длина визита: целые минуты 60–240 с шагом 30, без лишних полей", async () => {
     const length = (fields: Record<string, unknown>) => ({ type: "setVisitLength", byUid: "anya", clientAt: now, ...fields });
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "l1"), length({ minutes: 90 })));
-    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "l2"), length({ minutes: 480 })));
-    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "l3"), length({ minutes: 510 })));
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "l2"), length({ minutes: 240 })));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "l3"), length({ minutes: 270 })));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "l3b"), length({ minutes: 480 })));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "l4"), length({ minutes: 75 })));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "l5"), length({ minutes: "120" })));
     await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "l6"), length({ minutes: 120, action: "feed" })));

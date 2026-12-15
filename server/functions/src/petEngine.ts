@@ -15,8 +15,8 @@ export const VISIT_MS = 4 * 3600 * 1000;
 // MARK: Длина визита (D23). Как VisitLength в Shared/Models/VisitLength.swift, сверка — `visitLength` в векторах.
 
 export const VISIT_MIN_MINUTES = 60;
-/** 8 ч — потолок Live Activity. */
-export const VISIT_MAX_MINUTES = 8 * 60;
+/** 4 ч (D23): двойной запас до потолка Live Activity 8 ч. */
+export const VISIT_MAX_MINUTES = 4 * 60;
 export const VISIT_STEP_MINUTES = 30;
 export const VISIT_DEFAULT_MINUTES = 4 * 60;
 

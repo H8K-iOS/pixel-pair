@@ -205,7 +205,7 @@ export interface EventDoc {
   visitId?: string;
   startMinutes?: number;
   endMinutes?: number;
-  /** setVisitLength (D23): 60–480, шаг 30. */
+  /** setVisitLength (D23): 60–240, шаг 30. */
   minutes?: number;
   byUid: string;
   clientAt: Timestamp;
