@@ -231,20 +231,18 @@ section { padding-block: 56px; border-top: 2px solid var(--ink); }
   100% { left: 12px; transform: scaleX(1); }
 }
 .chip { font-size: 14px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: color-mix(in srgb, var(--mint) 20%, transparent); }
-/* Шкала сытости: те же значения, что SatietyBar.swift (абрикос #F7A85E / тёмная #F8BC7C, пусто = line). */
+/* Шкала сытости: те же значения, что SatietyBar.swift (оранжевый #F5973F / тёмная #F9AE5E). */
 .sat-demo { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 12px; }
-.sat-theme { flex: 1 1 280px; min-width: 0; display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 2px solid #D9DCCF; background: #EEF0E8; color: #241B2F; --sat-fill: #F7A85E; --sat-empty: #D9DCCF; --sat-ink: #241B2F; --sat-muted: #6B6478; --sat-card: #FFFFFF; }
-.sat-theme.dark { background: #15121B; border-color: #352E40; color: #F3EEF8; --sat-fill: #F8BC7C; --sat-empty: #352E40; --sat-ink: #F3EEF8; --sat-muted: #A39CB0; --sat-card: #221D2A; }
+.sat-theme { flex: 1 1 280px; min-width: 0; display: grid; gap: 10px; padding: 14px; border-radius: 16px; border: 2px solid #D9DCCF; background: #EEF0E8; color: #241B2F; --sat-ink: #241B2F; --sat-muted: #6B6478; --sat-card: #FFFFFF; }
+.sat-theme.dark { background: #15121B; border-color: #352E40; color: #F3EEF8; --sat-ink: #F3EEF8; --sat-muted: #A39CB0; --sat-card: #221D2A; }
 .sat-theme > b { font-size: 13px; color: var(--sat-muted); }
 .sat-card { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 2px solid var(--sat-ink); background: var(--sat-card); box-shadow: 3px 3px 0 var(--sat-ink); }
 .sat-card .top { display: flex; gap: 8px; align-items: baseline; font-size: 14px; flex-wrap: wrap; }
 .sat-card .top span:not(.chip) { color: var(--sat-muted); }
-.sat-row { display: flex; align-items: center; gap: 8px; }
-.sat-row > b { font-size: 13px; color: var(--sat-muted); white-space: nowrap; }
-.sat-bar { flex: 1; display: flex; gap: 3px; padding: 3px; border: 2px solid var(--sat-ink); border-radius: 5px; min-width: 0; }
-.sat-bar i { flex: 1; height: 10px; border-radius: 2px; background: var(--sat-empty); }
-.sat-bar i.on { background: var(--sat-fill); }
-.sat-tummy { width: 16px; height: 14px; image-rendering: pixelated; flex: none; }
+.sat-row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--sat-muted); }
+.sat-bowls { display: flex; align-items: center; gap: 3px; flex: none; }
+.sat-cv { image-rendering: pixelated; display: block; }
+.sat-hint { font-size: 13px; color: var(--sat-muted); }
 /* Кормление: арт мини-игр (FEED). */
 .feed-row { display: flex; flex-wrap: wrap; gap: 14px; margin: 10px 0 18px; }
 .feed-row figure { margin: 0; display: grid; justify-items: center; gap: 4px; font-size: 13px; }
@@ -1862,11 +1860,12 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       </table>
     </div>
     <h3 class="sub">Шкала сытости (SatietyBar)</h3>
-    <p class="muted">В карточке состояния на главном, под строкой настроения. 10 пиксельных сегментов в рамке 2pt, тёплый абрикосовый цвет. Без красного и без слова «голоден» (D4): голодный — это просто мало сегментов. Полный (сытость ≥ 0,9, порог <code>PetEngine.fullSatiety</code>) закрашивает шкалу целиком и показывает значок «животик полный». Карточка лежит на бумаге, а не на сцене, поэтому «Закат» её не меняет.</p>
+    <p class="muted">По <code>docs/feeding.md</code>: в карточке состояния на главном, под строкой настроения. 5 сегментов — маленьких мисок, тёплый оранжевый на всех уровнях; пустой сегмент — контур миски. Справа подпись по уровню. Без красного, мигания и слова «голоден» (D4). Полный (≥ 0,9) — все 5 мисок и искорка. Тап по шкале — подсказка. Карточка лежит на бумаге, а не на сцене, поэтому «Закат» её не меняет.</p>
     <div class="sat-demo" id="sat-demo"></div>
     <ul class="notes">
-      <li><b>Сегменты:</b> любая ненулевая сытость — хотя бы один сегмент; до порога «полный» шкала не закрашивается целиком, после — всегда целиком. Изменение — плавно, 0,3 с.</li>
-      <li><b>VoiceOver:</b> «Сытость, 6 из 10» или «Сытость, животик полный».</li>
+      <li><b>Уровни:</b> ≥ 0,9 — 5 и искорка, «Животик полный»; 0,7–0,9 — 4, «Всё хорошо»; 0,45–0,7 — 3, «Не откажется от угощения»; 0,2–0,45 — 2, «Самое время для угощения»; &lt; 0,2 — 1, «Ждёт угощение».</li>
+      <li><b>Тап:</b> под шкалой появляется «Сытость медленно снижается. Голод ни на что плохое не влияет, это просто повод угостить».</li>
+      <li><b>VoiceOver:</b> «Сытость, 3 из 5, не откажется от угощения».</li>
     </ul>
   </section>
 
@@ -2363,34 +2362,39 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
 })();
 </script>
 <script>
-/* Шкала сытости: та же логика сегментов, что SatietyBar.filled. TUMMY — сетка FullTummyIcon. */
+/* Шкала сытости: та же таблица уровней, что SatietyBar.level; сетки — BowlSegment и SatietySparkle. */
 (() => {
-  const TUMMY = ["..oooo..", ".owwwwo.", "owrwrwwo", "owrrrwwo", "owwrwwwo", ".owwwwo.", "..oooo.."];
-  const filled = (v, full) => full ? 10 : v <= 0 ? 0 : Math.min(9, Math.max(1, Math.ceil(v * 10)));
-  const states = [["Спокоен", "Ням! Спасибо за еду", 1.0], ["Счастлив", "Мрр! Спасибо за ласку", 0.62], ["Скучает", "Ждёт вас", 0.18]];
-  const tummy = (dark) => {
-    const c = document.createElement("canvas"); c.width = 8; c.height = 7; c.className = "sat-tummy";
-    c.setAttribute("aria-hidden", "true");
-    const col = { o: dark ? "#F3EEF8" : "#241B2F", w: dark ? "#F8BC7C" : "#F7A85E", r: dark ? "#FF6B84" : "#FF4F6D" };
+  const SAT_BOWL_ON = ["ooooooooo", "obbbbbbbo", ".obbbbbo.", "..ooooo.."];
+  const SAT_BOWL_OFF = ["ooooooooo", "o.......o", ".o.....o.", "..ooooo.."];
+  const SAT_SPARK = ["..y..", "..y..", "yyhyy", "..y..", "..y.."];
+  const level = (v) => v >= 0.9 ? [5, "Животик полный"] : v >= 0.7 ? [4, "Всё хорошо"] : v >= 0.45 ? [3, "Не откажется от угощения"] : v >= 0.2 ? [2, "Самое время для угощения"] : [1, "Ждёт угощение"];
+  const cv = (rows, w, h, col) => {
+    const c = document.createElement("canvas"); c.width = rows[0].length; c.height = rows.length; c.className = "sat-cv";
+    c.style.width = w + "px"; c.style.height = h + "px"; c.setAttribute("aria-hidden", "true");
     const x = c.getContext("2d");
-    TUMMY.forEach((row, y) => [...row].forEach((ch, i) => { if (col[ch]) { x.fillStyle = col[ch]; x.fillRect(i, y, 1, 1); } }));
+    rows.forEach((row, y) => [...row].forEach((ch, i) => { if (col[ch]) { x.fillStyle = col[ch]; x.fillRect(i, y, 1, 1); } }));
     return c;
   };
+  const states = [["Спокоен", "Ням! Спасибо за еду", 0.95], ["Счастлив", "Мрр! Спасибо за ласку", 0.75], ["Спокоен", "", 0.5], ["Скучает", "Ждёт вас", 0.3], ["Спит", "", 0.1]];
   const root = document.getElementById("sat-demo");
   for (const dark of [false, true]) {
+    const ink = dark ? "#F3EEF8" : "#241B2F", fill = dark ? "#F9AE5E" : "#F5973F", empty = dark ? "rgba(163,156,176,.55)" : "rgba(107,100,120,.55)";
     const t = document.createElement("div"); t.className = "sat-theme" + (dark ? " dark" : "");
     t.innerHTML = `<b>${dark ? "Тёмная тема" : "Светлая тема"}</b>`;
-    for (const [mood, note, v] of states) {
-      const full = v >= 0.9, n = filled(v, full);
+    states.forEach(([mood, note, v], k) => {
+      const [n, title] = level(v);
       const card = document.createElement("div"); card.className = "sat-card";
-      card.innerHTML = `<div class="top"><span class="chip">${mood}</span><span>${note}</span></div>`;
+      card.innerHTML = `<div class="top"><span class="chip">${mood}</span>${note ? `<span>${note}</span>` : ""}</div>`;
       const row = document.createElement("div"); row.className = "sat-row";
-      row.setAttribute("role", "img");
-      row.setAttribute("aria-label", full ? "Сытость, животик полный" : `Сытость, ${n} из 10`);
-      row.innerHTML = `<b>Сытость</b><div class="sat-bar">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("")}</div>`;
-      if (full) row.append(tummy(dark));
-      card.append(row); t.append(card);
-    }
+      row.setAttribute("role", "img"); row.setAttribute("aria-label", `Сытость, ${n} из 5, ${title.toLowerCase()}`);
+      const bowls = document.createElement("div"); bowls.className = "sat-bowls";
+      for (let i = 0; i < 5; i++) bowls.append(i < n ? cv(SAT_BOWL_ON, 27, 12, { o: ink, b: fill }) : cv(SAT_BOWL_OFF, 27, 12, { o: empty }));
+      if (n === 5) bowls.append(cv(SAT_SPARK, 15, 15, { y: dark ? "#FFC85C" : "#F5A623", h: "#FFFFFF" }));
+      const label = document.createElement("span"); label.textContent = title;
+      row.append(bowls, label); card.append(row);
+      if (k === 2) { const h = document.createElement("div"); h.className = "sat-hint"; h.textContent = "Сытость медленно снижается. Голод ни на что плохое не влияет, это просто повод угостить"; card.append(h); }
+      t.append(card);
+    });
     root.append(t);
   }
 })();
