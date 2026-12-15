@@ -15,7 +15,7 @@ final class PetEngineTests: XCTestCase {
 
     func testFeedRaisesSatietyAndShowsReaction() {
         let fed = PetEngine.apply(.feed, by: .partner, to: pet(), now: noon, calendar: calendar)
-        XCTAssertEqual(fed.satiety, 0.8, accuracy: 0.0001)
+        XCTAssertEqual(fed.satiety, 0.7, accuracy: 0.0001, "без игры +0,20 (D22)")
         XCTAssertEqual(fed.mood, .eating)
         XCTAssertEqual(fed.lastEvent?.by, .partner)
         XCTAssertEqual(fed.lastInteractionAt, noon)
