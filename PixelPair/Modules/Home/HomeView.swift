@@ -10,6 +10,9 @@ struct HomeView: View {
     @State private var rewardMilestone: Int?
     /// Долгое нажатие на «Скучаю» открыло эмоции: отпускание не должно отправить «Скучаю».
     @State private var didLongPressMissYou = false
+    /// Отправленная эмоция на пару секунд видна и на своём питомце: «передал — он показал».
+    /// Партнёру она держится 10 минут (docs/emotions.md), у себя — только как отклик на нажатие.
+    @State private var sentPreview: PetEmotion?
 
     var body: some View {
         // Таймер визита без секунд: перерисовываем экран раз в 30 секунд.
@@ -90,7 +93,7 @@ struct HomeView: View {
                 }
                 PetRoomView(species: viewModel.pet.species,
                             mood: viewModel.pet.mood,
-                            emotion: viewModel.displayedEmotion(now: now)?.emotion,
+                            emotion: viewModel.displayedEmotion(now: now)?.emotion ?? sentPreview,
                             outfit: viewModel.outfit,
                             scene: viewModel.scene,
                             presence: presence,
@@ -134,6 +137,7 @@ struct HomeView: View {
                                       onSend: { emotion in
                                           viewModel.sendEmotion(emotion)
                                           showsEmotions = false
+                                          showSentPreview(emotion)
                                       })
                             .padding(.bottom, 4)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -343,6 +347,14 @@ struct HomeView: View {
     }
 
     /// Пара ждёт второго (экран А6): питомец у двери, приглашение можно отправить ещё раз.
+    private func showSentPreview(_ emotion: PetEmotion) {
+        sentPreview = emotion
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3))
+            if sentPreview == emotion { sentPreview = nil }
+        }
+    }
+
     private var waitingCard: some View {
         VStack(alignment: .leading, spacing: Space.m) {
             Text("\(viewModel.pet.name) ждёт партнёра и сразу пойдёт знакомиться")
