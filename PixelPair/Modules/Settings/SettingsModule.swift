@@ -89,6 +89,31 @@ final class SettingsViewModel: ObservableObject {
         return "Меняет: \(who) · \(change.at.formatted(date: .abbreviated, time: .shortened))"
     }
 
+    // MARK: Длина визита (D23) — API для ползунка
+
+    /// Длина визита пары в минутах: общая для обоих, как сон.
+    var visitMinutes: Int { VisitLength.clamped(state.visitMinutes) }
+    /// Границы и шаг ползунка: 1–4 ч, шаг 30 мин.
+    var visitMinutesRange: ClosedRange<Int> { VisitLength.minMinutes...VisitLength.maxMinutes }
+    var visitStepMinutes: Int { VisitLength.stepMinutes }
+    /// «4 ч», «3 ч 30 мин».
+    func visitLengthText(_ minutes: Int) -> String { VisitLength.text(minutes) }
+    /// Подпись под ползунком.
+    var visitLengthHint: String { "Сколько питомец гостит у одного из вас. Меняется для обоих со следующего визита." }
+    /// «Меняет: Аня · вчера» (без рода, D10).
+    var visitLengthChangeNote: String? {
+        guard let change = state.lastVisitLengthChange else { return nil }
+        let who = change.by == .me ? "ты" : state.partnerName
+        return "Меняет: \(who) · \(change.at.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    /// Сохранить длину визита. Значение приводится к шагу и границам; без изменений ничего не уходит.
+    /// Ползунок шлёт итог при отпускании, а не на каждый шаг.
+    func setVisitLength(minutes: Int) {
+        guard canEditSleepSchedule else { return }
+        petSync.setVisitLength(minutes: VisitLength.clamped(minutes))
+    }
+
     /// Проверить расписание до отправки (например, чтобы подсветить ошибку в пикере).
     func isValidSleepSchedule(_ schedule: SleepSchedule) -> Bool { schedule.isValid }
 

@@ -22,8 +22,8 @@ enum PetEngine {
     static let nightStartHour = 23
     static let nightEndHour = 7
     static let happyLove = 0.8
-    /// Длина визита (решение D5).
-    static let visitDuration: TimeInterval = 4 * 3600
+    /// Длина визита по умолчанию (D5). У пары своя настройка (D23): `PairState.visitDuration`.
+    static let visitDuration: TimeInterval = TimeInterval(VisitLength.defaultMinutes * 60)
 
     // MARK: Питомец
 
@@ -117,8 +117,9 @@ enum PetEngine {
     // MARK: Пара и визиты
 
     /// Пересчитать время: настроение питомца и визиты, которые закончились по таймеру.
+    /// - Parameter visitDuration: длина новых визитов; `nil` — из настройки пары (D23).
     static func refreshed(_ state: PairState, now: Date = .now,
-                          visitDuration: TimeInterval = PetEngine.visitDuration,
+                          visitDuration: TimeInterval? = nil,
                           calendar: Calendar = .current) -> PairState {
         var result = advanceVisits(state, now: now, duration: visitDuration)
         result.pet = decayed(result.pet, now: now, sleep: state.sleepSchedule, calendar: calendar)
@@ -139,8 +140,11 @@ enum PetEngine {
 
     /// Автопереход: если визит закончился, питомец уходит к другому партнёру на новый визит.
     /// Если прошло несколько визитов (телефон был выключен), считает сразу нужный.
+    /// Текущий визит заканчивается в своём `endsAt`, следующие идут длиной `duration`
+    /// (по умолчанию — длина визита пары, D23): новая настройка действует со следующего визита.
     static func advanceVisits(_ state: PairState, now: Date = .now,
-                              duration: TimeInterval = PetEngine.visitDuration) -> PairState {
+                              duration: TimeInterval? = nil) -> PairState {
+        let duration = duration ?? state.visitDuration
         guard state.status == .active, let visit = state.visit, duration > 0 else { return state }
         let behind = now.timeIntervalSince(visit.endsAt)
         guard behind >= 0 else { return state }
@@ -166,7 +170,8 @@ enum PetEngine {
     /// Ручная передача: текущий визит закрывается, у партнёра начинается новый на полный срок.
     /// - Returns: `nil`, если передать нельзя (визит не того, кто отправляет, или уже сменился).
     static func handOff(_ state: PairState, by role: PartnerRole, expectedVisitId: String,
-                        now: Date = .now, duration: TimeInterval = PetEngine.visitDuration) -> PairState? {
+                        now: Date = .now, duration: TimeInterval? = nil) -> PairState? {
+        let duration = duration ?? state.visitDuration
         guard state.status == .active,
               let visit = state.visit,
               visit.id == expectedVisitId,
@@ -181,7 +186,7 @@ enum PetEngine {
     /// Применить событие к состоянию пары так, как это делает сервер.
     /// - Returns: `nil`, если событие отклонено (например, передача устаревшего визита).
     static func apply(_ event: SyncEvent, by role: PartnerRole, to state: PairState,
-                      now: Date = .now, visitDuration: TimeInterval = PetEngine.visitDuration,
+                      now: Date = .now, visitDuration: TimeInterval? = nil,
                       calendar: Calendar = .current) -> PairState? {
         guard state.status == .active else { return nil }
         // Сервер верит времени клиента, но не из будущего.
@@ -198,6 +203,8 @@ enum PetEngine {
             return result
         case .setSleepSchedule(let schedule):
             return setSleepSchedule(schedule, by: role, to: state, now: at, calendar: calendar)
+        case .setVisitLength(let minutes):
+            return setVisitLength(minutes, by: role, to: state, now: at)
         case .sendEmotion(let emotion):
             return sendEmotion(emotion, id: event.id, by: role, to: state, at: at, calendar: calendar)
         case .setOutfit(let outfit):

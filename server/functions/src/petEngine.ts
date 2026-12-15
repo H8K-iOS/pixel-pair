@@ -11,6 +11,24 @@ export const NIGHT_START_HOUR = 23;
 export const NIGHT_END_HOUR = 7;
 export const HAPPY_LOVE = 0.8;
 export const VISIT_MS = 4 * 3600 * 1000;
+
+// MARK: Длина визита (D23). Как VisitLength в Shared/Models/VisitLength.swift, сверка — `visitLength` в векторах.
+
+export const VISIT_MIN_MINUTES = 60;
+/** 4 ч (D23): двойной запас до потолка Live Activity 8 ч. */
+export const VISIT_MAX_MINUTES = 4 * 60;
+export const VISIT_STEP_MINUTES = 30;
+export const VISIT_DEFAULT_MINUTES = 4 * 60;
+
+export function isValidVisitMinutes(minutes: unknown): minutes is number {
+  return typeof minutes === "number" && Number.isInteger(minutes)
+    && minutes >= VISIT_MIN_MINUTES && minutes <= VISIT_MAX_MINUTES && minutes % VISIT_STEP_MINUTES === 0;
+}
+
+/** Длина нового визита пары в мс. Нет настройки или она неверная — 4 ч. */
+export function visitMsFor(pair: { visitMinutes?: number }): number {
+  return (isValidVisitMinutes(pair.visitMinutes) ? pair.visitMinutes : VISIT_DEFAULT_MINUTES) * 60_000;
+}
 export const SATIETY_LOSS_PER_HOUR = 0.04;
 export const LOVE_LOSS_PER_HOUR = 0.02;
 /** Сытость, с которой питомца больше не кормят (как PetEngine.fullSatiety). */

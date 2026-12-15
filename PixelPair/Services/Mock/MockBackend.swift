@@ -31,7 +31,8 @@ final class MockBackend: PartnerSimulator {
         set { defaults.set(newValue, forKey: Key.shortVisits) }
     }
 
-    var visitDuration: TimeInterval { isShortVisits ? Self.shortVisitDuration : PetEngine.visitDuration }
+    /// Короткие визиты для отладки; `nil` — длина визита из настройки пары (D23).
+    var visitDuration: TimeInterval? { isShortVisits ? Self.shortVisitDuration : nil }
 
     /// Имитация задержки сети.
     var latency: Duration = .milliseconds(400)
@@ -90,7 +91,7 @@ final class MockBackend: PartnerSimulator {
                               partnerName: Self.partnerNameForJoiner,
                               inviteCode: nil,
                               pet: Pet(name: PetSpecies.cat.suggestedName, species: .cat, updatedAt: date),
-                              visit: PetEngine.newVisit(host: .me, reason: .first, now: date, duration: visitDuration),
+                              visit: PetEngine.newVisit(host: .me, reason: .first, now: date, duration: visitDuration ?? PetEngine.visitDuration),
                               rev: 1)
         server = state
         return state
@@ -149,7 +150,7 @@ final class MockBackend: PartnerSimulator {
         state.partnerName = Self.partnerNameForInviter
         state.inviteCode = nil
         // Первый визит у приглашённого (D9).
-        state.visit = PetEngine.newVisit(host: .partner, reason: .first, now: now(), duration: visitDuration)
+        state.visit = PetEngine.newVisit(host: .partner, reason: .first, now: now(), duration: visitDuration ?? state.visitDuration)
         state.rev += 1
         server = state
     }
@@ -339,6 +340,11 @@ final class MockPetSyncService: PetSyncService {
     func updateSleepSchedule(_ schedule: SleepSchedule) {
         guard currentLocal()?.sleepSchedule != schedule else { return }
         submit(.setSleepSchedule(schedule))
+    }
+
+    func setVisitLength(minutes: Int) {
+        guard VisitLength.isValid(minutes), currentLocal()?.visitMinutes != minutes else { return }
+        submit(.setVisitLength(minutes: minutes))
     }
 
     func sendEmotion(_ emotion: PetEmotion) {

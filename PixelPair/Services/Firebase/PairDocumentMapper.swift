@@ -33,6 +33,14 @@ enum PairDocumentMapper {
            let byUid = change["byUid"] as? String, let at = change["at"] as? Date {
             state.lastSleepChange = SleepScheduleChange(schedule: schedule, by: byUid == myUid ? .me : .partner, at: at)
         }
+        if let minutes = (data["visitMinutes"] as? NSNumber)?.intValue, VisitLength.isValid(minutes) {
+            state.visitMinutes = minutes
+        }
+        if let change = data["lastVisitLengthChange"] as? [String: Any],
+           let minutes = (change["minutes"] as? NSNumber)?.intValue,
+           let byUid = change["byUid"] as? String, let at = change["at"] as? Date {
+            state.lastVisitLengthChange = VisitLengthChange(minutes: minutes, by: byUid == myUid ? .me : .partner, at: at)
+        }
         if let wardrobe = data["wardrobe"] as? [String: Any], let unlocked = wardrobe["unlocked"] as? [String] {
             state.wardrobe = Wardrobe(unlocked: unlocked.map(AccessoryID.init(rawValue:)))
         }
@@ -130,6 +138,8 @@ enum PairDocumentMapper {
         case .setSleepSchedule(let schedule):
             return ["type": "setSleepSchedule", "startMinutes": schedule.startMinutes,
                     "endMinutes": schedule.endMinutes, "byUid": myUid, "clientAt": event.at]
+        case .setVisitLength(let minutes):
+            return ["type": "setVisitLength", "minutes": minutes, "byUid": myUid, "clientAt": event.at]
         case .sendEmotion(let emotion):
             return ["type": "sendEmotion", "emotion": emotion.rawValue, "byUid": myUid, "clientAt": event.at]
         case .setOutfit(let outfit):
@@ -158,6 +168,8 @@ enum PairDocumentMapper {
             return state.visit?.id != visitId
         case .setSleepSchedule(let schedule):
             return state.sleepSchedule == schedule
+        case .setVisitLength(let minutes):
+            return state.visitMinutes == minutes
         case .sendEmotion(let emotion):
             // Повтор той же эмоции сохраняет id первой, поэтому сверяем вид и время.
             guard let active = state.pet.activeEmotion, active.by == .me, active.emotion == emotion else { return false }

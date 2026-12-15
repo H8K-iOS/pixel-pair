@@ -37,6 +37,12 @@ import {
   ACCESSORY_ACCESS,
   MILESTONE_POOL,
   poolMilestones,
+  VISIT_MIN_MINUTES,
+  VISIT_MAX_MINUTES,
+  VISIT_STEP_MINUTES,
+  VISIT_DEFAULT_MINUTES,
+  isValidVisitMinutes,
+  visitMsFor,
   feedGain,
   FEED_PLAIN_GAIN,
   FEED_MIN_GAIN,
@@ -280,4 +286,33 @@ describe("кормление-игры (D22) по общим векторам", (
     expect(fed.lastEvent?.feed).toEqual({ game: "catch", result: 0.6, treats: 9 });
     expect(applyAction(pet, "feed", "anya", now, "e2").satiety).toBeCloseTo(0.7, 10);
   });
+});
+
+describe("длина визита (D23) по общим векторам", () => {
+  const v = vectors.visitLength;
+  it("константы совпадают с iOS", () => {
+    expect([VISIT_MIN_MINUTES, VISIT_MAX_MINUTES, VISIT_STEP_MINUTES, VISIT_DEFAULT_MINUTES])
+      .toEqual([v.minMinutes, v.maxMinutes, v.stepMinutes, v.defaultMinutes]);
+    expect(VISIT_DEFAULT_MINUTES * 60_000).toBe(VISIT_MS);
+  });
+  it("диапазон и шаг", () => {
+    for (const m of v.valid) expect(isValidVisitMinutes(m), String(m)).toBe(true);
+    for (const m of v.invalid) expect(isValidVisitMinutes(m), String(m)).toBe(false);
+    expect(isValidVisitMinutes("120")).toBe(false);
+    expect(isValidVisitMinutes(120.5)).toBe(false);
+  });
+  it("длина из пары: нет или неверная — 4 ч", () => {
+    expect(visitMsFor({})).toBe(VISIT_MS);
+    expect(visitMsFor({ visitMinutes: 45 })).toBe(VISIT_MS);
+    expect(visitMsFor({ visitMinutes: 90 })).toBe(90 * 60_000);
+  });
+  for (const c of v.advance) {
+    it(c.name, () => {
+      const visit = { id: "v1", host: "anya", startedAt: new Date(c.visitStartedAt), endsAt: new Date(c.visitEndsAt), reason: "auto" as const };
+      const next = advanceVisit(visit, (uid) => (uid === "anya" ? "max" : "anya"), new Date(c.now), visitMsFor({ visitMinutes: c.visitMinutes }));
+      expect(next.startedAt.toISOString()).toBe(new Date(c.expectedStartedAt).toISOString());
+      expect(next.endsAt.toISOString()).toBe(new Date(c.expectedEndsAt).toISOString());
+      expect(next.host !== "anya").toBe(c.hostChanged);
+    });
+  }
 });

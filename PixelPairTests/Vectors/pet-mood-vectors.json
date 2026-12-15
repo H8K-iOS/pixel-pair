@@ -1,6 +1,6 @@
 {
   "comment": "Общие тест-векторы настроения питомца. Их читают XCTest (PetMoodVectorTests) и тесты Cloud Functions (server/functions). Меняешь правила в PetEngine — меняй и здесь, и в server/functions/src/petEngine.ts.",
-  "version": 8,
+  "version": 9,
   "constants": {
     "reactionMinutes": 10,
     "repeatWindowMinutes": 10,
@@ -1516,6 +1516,64 @@
         "game": "rhythm",
         "result": -0.5,
         "gain": 0.15
+      }
+    ]
+  },
+  "visitLength": {
+    "comment": "Длина визита (D23): VisitLength в Swift, VISIT_* и isValidVisitMinutes на сервере. Новая длина — со следующего визита.",
+    "minMinutes": 60,
+    "maxMinutes": 240,
+    "stepMinutes": 30,
+    "defaultMinutes": 240,
+    "valid": [
+      60,
+      90,
+      150,
+      210,
+      240
+    ],
+    "invalid": [
+      0,
+      30,
+      45,
+      59,
+      61,
+      75,
+      270,
+      300,
+      480,
+      -60
+    ],
+    "advance": [
+      {
+        "name": "текущий визит кончается в своё время, следующий — новой длины",
+        "visitStartedAt": "2026-12-15T08:00:00Z",
+        "visitEndsAt": "2026-12-15T12:00:00Z",
+        "visitMinutes": 120,
+        "now": "2026-12-15T12:30:00Z",
+        "expectedStartedAt": "2026-12-15T12:00:00Z",
+        "expectedEndsAt": "2026-12-15T14:00:00Z",
+        "hostChanged": true
+      },
+      {
+        "name": "пропущено несколько визитов новой длины",
+        "visitStartedAt": "2026-12-15T08:00:00Z",
+        "visitEndsAt": "2026-12-15T12:00:00Z",
+        "visitMinutes": 60,
+        "now": "2026-12-15T14:30:00Z",
+        "expectedStartedAt": "2026-12-15T14:00:00Z",
+        "expectedEndsAt": "2026-12-15T15:00:00Z",
+        "hostChanged": true
+      },
+      {
+        "name": "визит ещё идёт — ничего не меняется",
+        "visitStartedAt": "2026-12-15T08:00:00Z",
+        "visitEndsAt": "2026-12-15T12:00:00Z",
+        "visitMinutes": 240,
+        "now": "2026-12-15T11:00:00Z",
+        "expectedStartedAt": "2026-12-15T08:00:00Z",
+        "expectedEndsAt": "2026-12-15T12:00:00Z",
+        "hostChanged": false
       }
     ]
   }

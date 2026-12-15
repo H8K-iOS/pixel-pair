@@ -84,6 +84,11 @@ final class FirestorePetSyncService: PetSyncService {
         submit(.setSleepSchedule(schedule))
     }
 
+    func setVisitLength(minutes: Int) {
+        guard VisitLength.isValid(minutes), currentLocal()?.visitMinutes != minutes else { return }
+        submit(.setVisitLength(minutes: minutes))
+    }
+
     func sendEmotion(_ emotion: PetEmotion) {
         submit(.sendEmotion(emotion))
     }

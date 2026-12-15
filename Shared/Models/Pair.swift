@@ -58,12 +58,16 @@ struct PairState: Codable, Hashable, Sendable {
     var lastLookChange: LookChange?
     /// Сцена-фон пары (`SceneLibrary`): одна на двоих, по умолчанию «Комната».
     var sceneId: String = SceneLibrary.defaultSceneId
+    /// Длина визита пары в минутах (D23). У старых данных её нет: тогда 4 ч.
+    var visitMinutes: Int = VisitLength.defaultMinutes
+    /// Кто и когда последний раз менял длину визита.
+    var lastVisitLengthChange: VisitLengthChange?
 
     var isPetWithMe: Bool { visit?.host == .me }
 
     enum CodingKeys: String, CodingKey {
         case pairId, status, myName, partnerName, inviteCode, pet, visit, rev, sleepSchedule, lastSleepChange
-        case wardrobe, streak, lastLookChange, sceneId
+        case wardrobe, streak, lastLookChange, sceneId, visitMinutes, lastVisitLengthChange
     }
 }
 
@@ -84,7 +88,9 @@ extension PairState {
                   wardrobe: try c.decodeIfPresent(Wardrobe.self, forKey: .wardrobe) ?? Wardrobe(),
                   streak: try c.decodeIfPresent(StreakState.self, forKey: .streak) ?? StreakState(),
                   lastLookChange: try? c.decodeIfPresent(LookChange.self, forKey: .lastLookChange),
-                  sceneId: try c.decodeIfPresent(String.self, forKey: .sceneId) ?? SceneLibrary.defaultSceneId)
+                  sceneId: try c.decodeIfPresent(String.self, forKey: .sceneId) ?? SceneLibrary.defaultSceneId,
+                  visitMinutes: (try? c.decodeIfPresent(Int.self, forKey: .visitMinutes)) ?? VisitLength.defaultMinutes,
+                  lastVisitLengthChange: try? c.decodeIfPresent(VisitLengthChange.self, forKey: .lastVisitLengthChange))
     }
 }
 
@@ -100,6 +106,8 @@ struct SyncEvent: Codable, Hashable, Sendable, Identifiable {
         case sendPet(visitId: String)
         /// Новое расписание сна пары (D11). Сервер проверяет его теми же правилами.
         case setSleepSchedule(SleepSchedule)
+        /// Новая длина визита пары в минутах (D23): 60–240, шаг 30. Действует со следующего визита.
+        case setVisitLength(minutes: Int)
         /// Передать эмоцию партнёру через питомца (D13).
         case sendEmotion(PetEmotion)
         /// Надеть или снять вещи (D14). Уходит итоговое состояние при выходе из гардероба (D18).
