@@ -442,9 +442,14 @@ struct PetRoomView: View {
                     awayScene(in: geo.size, partnerName: partnerName)
                 case .waiting:
                     door(in: geo.size)
-                    PetSpriteView(species: species, mood: .missing, outfit: outfit)
-                        .frame(width: 72, height: 72)
-                        .position(x: geo.size.width - 64 - 36 - Space.m, y: geo.size.height - 10 - 36)
+                    // Ждёт у двери, но живой: кадры «скучает» сменяются, как дома.
+                    TimelineView(.animation(minimumInterval: 1.0 / 2)) { context in
+                        PetSpriteView(species: species, mood: .missing,
+                                      frame: Int(context.date.timeIntervalSinceReferenceDate * 2),
+                                      outfit: outfit)
+                            .frame(width: 72, height: 72)
+                            .position(x: geo.size.width - 64 - 36 - Space.m, y: geo.size.height - 10 - 36)
+                    }
                 }
             }
         }
