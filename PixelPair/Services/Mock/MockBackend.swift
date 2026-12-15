@@ -327,6 +327,10 @@ final class MockPetSyncService: PetSyncService {
         submit(.action(action))
     }
 
+    func feed(_ play: FeedPlay) {
+        submit(.feed(play))
+    }
+
     func sendPetToPartner() {
         guard let visit = currentLocal()?.visit, visit.host == .me else { return }
         submit(.sendPet(visitId: visit.id))

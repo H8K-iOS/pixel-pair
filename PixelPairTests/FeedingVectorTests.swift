@@ -50,6 +50,6 @@ final class FeedingVectorTests: XCTestCase {
         XCTAssertNil(PetEngine.apply(SyncEvent(kind: .action(.feed), at: now), by: .partner, to: state, now: now))
         state.pet.satiety = 0.5
         let fed = try XCTUnwrap(PetEngine.apply(SyncEvent(kind: .action(.feed), at: now), by: .partner, to: state, now: now))
-        XCTAssertEqual(fed.pet.satiety, 0.8, accuracy: 0.0001)
+        XCTAssertEqual(fed.pet.satiety, 0.7, accuracy: 0.0001, "без игры +0,20 (D22)")
     }
 }

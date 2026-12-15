@@ -403,13 +403,35 @@ final class HomeViewModel: ObservableObject {
     /// Окошко «питомец уже сыт», если пытаются кормить слишком часто.
     @Published var overfedNote: String?
 
+    /// Открыть игру кормления (D22). Ставит координатор; без него «Покормить» кормит сразу.
+    var onOpenFeedGame: (() -> Void)?
+    /// Настройка «Кормить без игр» (`PetRepository.feedWithoutGames`).
+    var feedsWithoutGames: () -> Bool = { false }
+
     func perform(_ action: PetAction) {
         if action == .feed, PetEngine.isFull(pet, sleep: state.sleepSchedule) {
             let wait = PetEngine.timeUntilCanFeed(pet, sleep: state.sleepSchedule)
             overfedNote = "Ещё кусочек, и \(pet.name) переест. Можно снова покормить \(Self.waitText(wait))."
             return
         }
+        // «Покормить» открывает игру (D22), если она есть и игры не выключены в настройках.
+        if action == .feed, !feedsWithoutGames(), let openGame = onOpenFeedGame {
+            openGame()
+            return
+        }
         petSync.perform(action)
+    }
+
+    /// Ссылка «Просто покормить» под кнопкой: сразу, без игры (+0,20).
+    func feedWithoutGame() {
+        guard !PetEngine.isFull(pet, sleep: state.sleepSchedule) else { return perform(.feed) }
+        petSync.perform(.feed)
+    }
+
+    /// Показывать ли «Просто покормить»: кормить можно, а «Покормить» открывает игру.
+    var showsPlainFeed: Bool {
+        isActionEnabled(.feed) && onOpenFeedGame != nil && !feedsWithoutGames()
+            && !PetEngine.isFull(pet, sleep: state.sleepSchedule)
     }
 
     /// «примерно через 2 ч», «примерно через 40 мин».

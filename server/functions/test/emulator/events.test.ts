@@ -227,6 +227,30 @@ describe("события и визиты", () => {
     expect(await processEvent(db, pairId, "feed2", minutes(2))).toBe("applied");
   });
 
+  it("кормление через игру (D22): прибавка 0,15 + 0,15 × r, итог в lastEvent, сытого отклоняет", async () => {
+    await db.collection("pairs").doc(pairId).update({ "pet.satiety": 0.4, "pet.updatedAt": Timestamp.fromDate(minutes(1)) });
+    await addEvent("game", { type: "action", action: "feed", game: "catch", score: 0.6, treats: 9, favorites: 0,
+      byUid: "anya", clientAt: Timestamp.fromDate(minutes(1)) });
+    expect(await processEvent(db, pairId, "game", minutes(1))).toBe("applied");
+    let p = await pair();
+    expect(p.pet.satiety).toBeCloseTo(0.64, 6);
+    expect(p.pet.lastEvent).toMatchObject({ action: "feed", byUid: "anya", game: "catch", score: 0.6, treats: 9 });
+    expect((await db.collection("pairs").doc(pairId).collection("events").doc("game").get()).data()?.result).toBe("applied");
+
+    // Счёт больше 1 ограничен: +0,30.
+    await addEvent("big", { type: "action", action: "feed", game: "rhythm", score: 5, byUid: "max", clientAt: Timestamp.fromDate(minutes(2)) });
+    expect(await processEvent(db, pairId, "big", minutes(2))).toBe("applied");
+    p = await pair();
+    expect(p.pet.satiety).toBeCloseTo(0.94, 2);
+
+    // Пока шла игра, питомец наелся: отклонено, сытость та же.
+    await addEvent("late", { type: "action", action: "feed", game: "catch", score: 1, byUid: "anya", clientAt: Timestamp.fromDate(minutes(3)) });
+    expect(await processEvent(db, pairId, "late", minutes(3))).toBe("rejected");
+
+    await addEvent("chess", { type: "action", action: "feed", game: "chess", score: 1, byUid: "anya", clientAt: Timestamp.fromDate(minutes(4)) });
+    expect(await processEvent(db, pairId, "chess", minutes(4))).toBe("rejected");
+  });
+
   it("чужой uid и распущенная пара — rejected", async () => {
     await addEvent("stranger", { type: "action", action: "feed", byUid: "olya", clientAt: Timestamp.fromDate(minutes(1)) });
     expect(await processEvent(db, pairId, "stranger", minutes(1))).toBe("rejected");

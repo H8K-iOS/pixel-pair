@@ -70,6 +70,33 @@ export interface EngineEvent {
   by: string;
   at: Date;
   count: number;
+  /** Итог игры кормления (D22), если кормили через игру. */
+  feed?: FeedPlay | null;
+}
+
+// MARK: Кормление-игры (D22, docs/feeding.md). Как FeedRules в Shared/Models/Feeding.swift.
+
+export const FEED_GAMES = ["catch", "bowl", "rhythm"] as const;
+export type FeedGame = (typeof FEED_GAMES)[number];
+
+export interface FeedPlay {
+  game: FeedGame;
+  /** 0…1, сервер сам ограничивает. */
+  result: number;
+  treats?: number;
+  favorites?: number;
+}
+
+/** Без игры (пропуск, остров, виджет, старые версии). */
+export const FEED_PLAIN_GAIN = 0.2;
+export const FEED_MIN_GAIN = 0.15;
+export const FEED_MAX_GAIN = 0.3;
+
+/** Прибавка сытости: 0,15 + 0,15 × r с r в [0; 1], без игры 0,20. */
+export function feedGain(play?: FeedPlay | null): number {
+  if (!play) return FEED_PLAIN_GAIN;
+  const r = Number.isFinite(play.result) ? Math.min(1, Math.max(0, play.result)) : 0;
+  return FEED_MIN_GAIN + (FEED_MAX_GAIN - FEED_MIN_GAIN) * r;
 }
 
 export interface EnginePet {
@@ -151,11 +178,13 @@ export function timeUntilCanFeed(pet: EnginePet, now: Date): number {
   return ((satiety - FULL_SATIETY) / SATIETY_LOSS_PER_HOUR) * 3_600_000 + 60_000;
 }
 
-export function applyAction(pet: EnginePet, action: PetAction, by: string, now: Date, newEventId: string): EnginePet {
+export function applyAction(
+  pet: EnginePet, action: PetAction, by: string, now: Date, newEventId: string, feed: FeedPlay | null = null,
+): EnginePet {
   const result = decayed(pet, now);
   switch (action) {
     case "feed":
-      result.satiety = clamp(result.satiety + 0.3);
+      result.satiety = clamp(result.satiety + feedGain(feed));
       break;
     case "pet":
       result.love = clamp(result.love + 0.15);
@@ -174,7 +203,7 @@ export function applyAction(pet: EnginePet, action: PetAction, by: string, now: 
   ) {
     result.lastEvent = { id: last.id, action, by, at: now, count: last.count + 1 };
   } else {
-    result.lastEvent = { id: newEventId, action, by, at: now, count: 1 };
+    result.lastEvent = { id: newEventId, action, by, at: now, count: 1, ...(action === "feed" && feed ? { feed } : {}) };
   }
   result.lastInteractionAt = now;
   if (action === "missYou") result.missYouAt = { ...pet.missYouAt, [by]: now };

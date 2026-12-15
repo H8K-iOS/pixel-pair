@@ -17,7 +17,7 @@ import {
   VISIT_MS,
   type EngineStreak,
 } from "./petEngine.js";
-import { otherMember, petFromDoc, petToDoc, visitFromDoc, visitToDoc } from "./engineBridge.js";
+import { feedFromDoc, otherMember, petFromDoc, petToDoc, visitFromDoc, visitToDoc } from "./engineBridge.js";
 import {
   ACCESSORIES,
   ACTIONS,
@@ -123,7 +123,9 @@ export async function processEvent(
         if (!event.action || !ACTIONS.includes(event.action)) return reject();
         // Сытого питомца не кормят (лимит кормления): ничего не меняется, жест не засчитан.
         if (event.action === "feed" && isFull(pet, at)) return reject();
-        pet = applyAction(pet, event.action, event.byUid, at, eventId);
+        // Кормление через игру (D22): неизвестная игра отклоняется, результат ограничивается 0…1.
+        if (event.game !== undefined && (event.action !== "feed" || !feedFromDoc(event))) return reject();
+        pet = applyAction(pet, event.action, event.byUid, at, eventId, event.action === "feed" ? feedFromDoc(event) : null);
         gesture();
         break;
       case "sendPet":

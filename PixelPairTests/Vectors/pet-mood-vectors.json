@@ -1,6 +1,6 @@
 {
   "comment": "Общие тест-векторы настроения питомца. Их читают XCTest (PetMoodVectorTests) и тесты Cloud Functions (server/functions). Меняешь правила в PetEngine — меняй и здесь, и в server/functions/src/petEngine.ts.",
-  "version": 7,
+  "version": 8,
   "constants": {
     "reactionMinutes": 10,
     "repeatWindowMinutes": 10,
@@ -1472,6 +1472,50 @@
         "expected": {
           "head": "tophat"
         }
+      }
+    ]
+  },
+  "feedGain": {
+    "comment": "Прибавка сытости за кормление (D22): FeedRules.gain в Swift, feedGain на сервере. game null — без игры.",
+    "plain": 0.2,
+    "min": 0.15,
+    "max": 0.3,
+    "cases": [
+      {
+        "name": "без игры",
+        "game": null,
+        "result": null,
+        "gain": 0.2
+      },
+      {
+        "name": "игра, r = 0",
+        "game": "catch",
+        "result": 0,
+        "gain": 0.15
+      },
+      {
+        "name": "игра, r = 1",
+        "game": "catch",
+        "result": 1,
+        "gain": 0.3
+      },
+      {
+        "name": "игра, r = 0.6 (9 из 15)",
+        "game": "catch",
+        "result": 0.6,
+        "gain": 0.24
+      },
+      {
+        "name": "r больше 1 ограничен",
+        "game": "bowl",
+        "result": 1.7,
+        "gain": 0.3
+      },
+      {
+        "name": "r меньше 0 ограничен",
+        "game": "rhythm",
+        "result": -0.5,
+        "gain": 0.15
       }
     ]
   }

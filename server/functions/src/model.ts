@@ -106,6 +106,11 @@ export interface LastEventDoc {
   byUid: string;
   at: Timestamp;
   count: number;
+  /** Кормление через игру (D22): для подписи партнёру. */
+  game?: string;
+  score?: number;
+  treats?: number;
+  favorites?: number;
 }
 
 export interface PetDoc {
@@ -189,6 +194,11 @@ export interface EventDoc {
   milestone?: number;
   accessory?: string;
   action?: PetAction;
+  /** Кормление через игру (D22): catch / bowl / rhythm и результат игры 0…1 (`result` занят итогом обработки). */
+  game?: string;
+  score?: number;
+  treats?: number;
+  favorites?: number;
   visitId?: string;
   startMinutes?: number;
   endMinutes?: number;

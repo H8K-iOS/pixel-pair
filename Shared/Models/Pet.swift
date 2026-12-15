@@ -60,17 +60,23 @@ struct PetEvent: Codable, Hashable, Sendable, Identifiable {
     var by: PartnerRole
     var at: Date
     var count: Int
+    /// Итог игры кормления (D22), если кормили через игру.
+    var feed: FeedPlay?
 
-    init(id: UUID = UUID(), action: PetAction, by: PartnerRole, at: Date, count: Int = 1) {
+    init(id: UUID = UUID(), action: PetAction, by: PartnerRole, at: Date, count: Int = 1, feed: FeedPlay? = nil) {
         self.id = id
         self.action = action
         self.by = by
         self.at = at
         self.count = count
+        self.feed = feed
     }
 
     func caption(partnerName: String) -> String {
         let times = count > 1 ? " ×\(count)" : ""
+        if by == .partner, action == .feed, let feed {
+            return Self.feedCaption(feed, partnerName: partnerName)
+        }
         switch (by, action) {
         case (.me, .feed): return "Ням! Спасибо за еду"
         case (.me, .pet): return "Мрр! Спасибо за ласку"
@@ -83,8 +89,23 @@ struct PetEvent: Codable, Hashable, Sendable, Identifiable {
 }
 
 extension PetEvent {
+    /// Подпись у партнёра после игры (D22, «Что видит партнёр»). Без имени питомца: его склонение
+    /// («кормит Мурку») для произвольных имён не сделать, поэтому как у «Еда от Макса».
+    static func feedCaption(_ feed: FeedPlay, partnerName: String) -> String {
+        switch feed.game {
+        case .catch:
+            if (feed.favorites ?? 0) > 0 { return "Любимое лакомство от \(partnerName)" }
+            if let treats = feed.treats, treats > 0 { return "Угощения от \(partnerName): \(treats)" }
+            return "Еда от \(partnerName)"
+        case .bowl:
+            return feed.clampedResult >= 1 ? "Любимая миска дня от \(partnerName)" : "Миска от \(partnerName)"
+        case .rhythm:
+            return "Угощение от \(partnerName), ням-ням"
+        }
+    }
+
     private enum CodingKeys: String, CodingKey {
-        case id, action, by, at, count
+        case id, action, by, at, count, feed
     }
 
     /// Старые сохранённые события были без `id` и `count`: подставляем значения по умолчанию.
@@ -94,7 +115,8 @@ extension PetEvent {
                   action: try container.decode(PetAction.self, forKey: .action),
                   by: try container.decode(PartnerRole.self, forKey: .by),
                   at: try container.decode(Date.self, forKey: .at),
-                  count: try container.decodeIfPresent(Int.self, forKey: .count) ?? 1)
+                  count: try container.decodeIfPresent(Int.self, forKey: .count) ?? 1,
+                  feed: try? container.decodeIfPresent(FeedPlay.self, forKey: .feed))
     }
 
     func encode(to encoder: Encoder) throws {
@@ -104,6 +126,7 @@ extension PetEvent {
         try container.encode(by, forKey: .by)
         try container.encode(at, forKey: .at)
         try container.encode(count, forKey: .count)
+        try container.encodeIfPresent(feed, forKey: .feed)
     }
 }
 

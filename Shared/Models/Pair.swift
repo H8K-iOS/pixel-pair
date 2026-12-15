@@ -93,6 +93,8 @@ extension PairState {
 struct SyncEvent: Codable, Hashable, Sendable, Identifiable {
     enum Kind: Codable, Hashable, Sendable {
         case action(PetAction)
+        /// Кормление с итогом мини-игры (D22). Кормление без игры — `.action(.feed)`.
+        case feed(FeedPlay)
         /// Отправить питомца партнёру. `visitId` — визит, который видел отправитель:
         /// если визит уже сменился, сервер событие отклонит.
         case sendPet(visitId: String)

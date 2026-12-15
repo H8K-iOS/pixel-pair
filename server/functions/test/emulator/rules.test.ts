@@ -82,6 +82,14 @@ describe("события", () => {
     const base = { byUid: "anya", clientAt: now };
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e1"), { ...base, type: "sendEmotion", emotion: "hug" }));
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e2"), { ...base, type: "setOutfit", head: "bow" }));
+    await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "f1"),
+      { ...base, type: "action", action: "feed", game: "catch", score: 0.6, treats: 9, favorites: 1 }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "f2"),
+      { ...base, type: "action", action: "pet", game: "catch", score: 0.6 }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "f3"),
+      { ...base, type: "action", action: "feed", game: "chess", score: 0.6 }));
+    await assertFails(setDoc(doc(as("anya"), "pairs", pairId, "events", "f4"),
+      { ...base, type: "action", action: "feed", game: "catch", score: "1" }));
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e3"), { ...base, type: "setOutfit" }));
     await assertSucceeds(setDoc(doc(as("anya"), "pairs", pairId, "events", "e3b"),
       { ...base, type: "setOutfit", face: "sunglasses", back: "backpack", paws: "cocoa" }));

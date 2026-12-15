@@ -23,6 +23,9 @@ final class HomeCoordinator: Coordinator {
                                       liveActivity: container.liveActivityService)
         viewModel.onOpenSettings = { [weak self] in self?.showSettings() }
         viewModel.onOpenWardrobe = { [weak self] in self?.showWardrobe() }
+        viewModel.onOpenFeedGame = { [weak self] in self?.showFeedGame() }
+        let repository = container.petRepository
+        viewModel.feedsWithoutGames = { repository.feedWithoutGames }
         viewModel.onPairDissolved = { [weak self] in self?.resetAll() }
 
         let controller = HostingController(rootView: HomeView(viewModel: viewModel), hidesNavigationBar: true)
@@ -32,6 +35,17 @@ final class HomeCoordinator: Coordinator {
     private func showWardrobe() {
         guard !childCoordinators.contains(where: { $0 is WardrobeCoordinator }) else { return }
         let coordinator = WardrobeCoordinator(navigationController: navigationController, container: container)
+        coordinator.onFinish = { [weak self, weak coordinator] in
+            guard let self, let coordinator else { return }
+            self.removeChild(coordinator)
+        }
+        addChild(coordinator)
+        coordinator.start()
+    }
+
+    private func showFeedGame() {
+        guard !childCoordinators.contains(where: { $0 is FeedCoordinator }) else { return }
+        let coordinator = FeedCoordinator(navigationController: navigationController, container: container)
         coordinator.onFinish = { [weak self, weak coordinator] in
             guard let self, let coordinator else { return }
             self.removeChild(coordinator)

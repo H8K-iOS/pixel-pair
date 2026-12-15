@@ -21,11 +21,19 @@ final class SettingsViewModel: ObservableObject {
         self.petSync = petSync
         self.repository = repository
         self.favoriteEmotions = repository.favoriteEmotions
+        self.feedWithoutGames = repository.feedWithoutGames
         self.hasDebugMenu = hasDebugMenu
         cancellable = petSync.statePublisher
             .compactMap { $0 }
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.state = $0 }
+    }
+
+    // MARK: Кормление (D22)
+
+    /// «Кормить без игр»: «Покормить» кормит сразу, без мини-игры. Только на этом телефоне.
+    @Published var feedWithoutGames: Bool {
+        didSet { repository.feedWithoutGames = feedWithoutGames }
     }
 
     // MARK: Любимые эмоции (docs/emotions.md)
@@ -192,6 +200,15 @@ struct SettingsView: View {
                     }
                 }
                 .font(Typo.caption)
+            }
+            Section {
+                Toggle("Кормить без игр", isOn: $viewModel.feedWithoutGames)
+                    .tint(Palette.mint)
+            } header: {
+                sectionHeader("Кормление")
+            } footer: {
+                Text("«Покормить» сразу кормит, без мини-игры. Только на этом телефоне.")
+                    .font(Typo.caption)
             }
             Section {
                 ForEach(viewModel.sendableEmotions) { info in

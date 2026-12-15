@@ -38,11 +38,13 @@ enum PetEngine {
         return result
     }
 
+    /// - Parameter feed: итог игры кормления (D22). Без него кормление даёт `FeedRules.plainGain`.
     static func apply(_ action: PetAction, by role: PartnerRole, to pet: Pet,
-                      now: Date = .now, sleep: SleepSchedule = .default, calendar: Calendar = .current) -> Pet {
+                      now: Date = .now, sleep: SleepSchedule = .default, calendar: Calendar = .current,
+                      feed: FeedPlay? = nil) -> Pet {
         var result = decayed(pet, now: now, sleep: sleep, calendar: calendar)
         switch action {
-        case .feed: result.satiety = clamp(result.satiety + 0.3)
+        case .feed: result.satiety = clamp(result.satiety + FeedRules.gain(feed))
         case .pet: result.love = clamp(result.love + 0.15)
         case .missYou: result.love = clamp(result.love + 0.1)
         }
@@ -53,7 +55,7 @@ enum PetEngine {
            now.timeIntervalSince(last.at) < repeatWindow {
             result.lastEvent = PetEvent(id: last.id, action: .missYou, by: role, at: now, count: last.count + 1)
         } else {
-            result.lastEvent = PetEvent(action: action, by: role, at: now)
+            result.lastEvent = PetEvent(action: action, by: role, at: now, feed: action == .feed ? feed : nil)
         }
         result.lastInteractionAt = now
         if action == .missYou, role == .partner {
@@ -65,9 +67,10 @@ enum PetEngine {
 
     /// Действие с питомцем пары: учитывает расписание сна пары.
     static func apply(_ action: PetAction, by role: PartnerRole, to state: PairState,
-                      now: Date = .now, calendar: Calendar = .current) -> PairState {
+                      now: Date = .now, calendar: Calendar = .current, feed: FeedPlay? = nil) -> PairState {
         var result = state
-        result.pet = apply(action, by: role, to: state.pet, now: now, sleep: state.sleepSchedule, calendar: calendar)
+        result.pet = apply(action, by: role, to: state.pet, now: now, sleep: state.sleepSchedule, calendar: calendar,
+                           feed: feed)
         return result
     }
 
@@ -185,13 +188,9 @@ enum PetEngine {
         let at = min(event.at, now)
         switch event.kind {
         case .action(let action):
-            // Сытого питомца не кормят: событие отклоняется и жестом для ниточки не считается.
-            if action == .feed, isFull(state.pet, now: at, sleep: state.sleepSchedule) { return nil }
-            var result = apply(action, by: role, to: state, now: at, calendar: calendar)
-            result = noteGesture(result, by: role, at: at)
-            result.pet.mood = resolvedMood(result.pet, now: at, sleep: state.sleepSchedule, calendar: calendar)
-            result.rev += 1
-            return result
+            return applyGesture(action, feed: nil, by: role, to: state, at: at, calendar: calendar)
+        case .feed(let play):
+            return applyGesture(.feed, feed: play, by: role, to: state, at: at, calendar: calendar)
         case .sendPet(let visitId):
             guard var result = handOff(state, by: role, expectedVisitId: visitId, now: at, duration: visitDuration)
             else { return nil }
@@ -210,6 +209,18 @@ enum PetEngine {
         case .claimReward(let milestone, let accessory):
             return claimReward(state, milestone: milestone, accessory: accessory, by: role, at: at)
         }
+    }
+
+    /// Действие с питомцем как жест дня. Сытого питомца не кормят: событие отклоняется
+    /// и жестом для ниточки не считается (и с игрой тоже: партнёр мог накормить, пока шла игра).
+    private static func applyGesture(_ action: PetAction, feed: FeedPlay?, by role: PartnerRole, to state: PairState,
+                                     at: Date, calendar: Calendar) -> PairState? {
+        if action == .feed, isFull(state.pet, now: at, sleep: state.sleepSchedule) { return nil }
+        var result = apply(action, by: role, to: state, now: at, calendar: calendar, feed: feed)
+        result = noteGesture(result, by: role, at: at)
+        result.pet.mood = resolvedMood(result.pet, now: at, sleep: state.sleepSchedule, calendar: calendar)
+        result.rev += 1
+        return result
     }
 
     /// Новое расписание сна пары. Отклоняется, если оно вне правил (`SleepSchedule.isValid`).

@@ -264,6 +264,15 @@ struct HomeView: View {
                 actionButton(.feed)
                 actionButton(.pet)
             }
+            // D22: «Покормить» открывает мини-игру, ссылка кормит сразу (+0,20).
+            if viewModel.showsPlainFeed {
+                Button("Просто покормить", action: viewModel.feedWithoutGame)
+                    .font(Typo.caption)
+                    .foregroundStyle(Palette.muted)
+                    .underline()
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.top, -Space.s)
+            }
             HStack(spacing: Space.s) {
                 actionButton(.missYou)
                     .simultaneousGesture(LongPressGesture(minimumDuration: 0.4).onEnded { _ in
