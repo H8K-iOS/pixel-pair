@@ -138,6 +138,13 @@ enum FeedCatalog {
     /// Обычные угощения «Лови угощение».
     static var regular: [String] { FeedArt.foods.map(\.id) }
 
+    /// Продукты «Собери миски». В спецификации их 12, в арте пока 6: тогда на экране все шесть.
+    static var bowlFoods: [String] { FeedArt.foods.map(\.id) }
+
+    static func title(_ food: String) -> String {
+        FeedArt.foods.first { $0.id == food }?.title ?? food
+    }
+
     /// Любимое лакомство вида и подпись к нему. Своего спрайта у видов без него пока нет —
     /// тогда звёздочка и «Любимое лакомство».
     static func favorite(for species: PetSpecies) -> (sprite: String, title: String) {

@@ -26,6 +26,9 @@ final class FeedGameViewModel: ObservableObject {
     @Published private(set) var catchGame: CatchGame?
     /// Последнее долетевшее угощение: «Ням!» над питомцем или «плюх».
     @Published private(set) var lastCatch: CatchGame.Catch?
+    @Published private(set) var bowlGame: BowlGame?
+    /// Реакция питомца на последний продукт в миске: искорки или «хм».
+    @Published private(set) var lastReaction: BowlGame.Reaction?
     @Published private(set) var state: PairState
 
     let game: FeedGame
@@ -64,10 +67,18 @@ final class FeedGameViewModel: ObservableObject {
     /// Сытость сейчас.
     var baseSatiety: Double { PetEngine.decayed(state.pet, sleep: state.sleepSchedule).satiety }
 
-    /// Шкала сверху: во время игры растёт по пойманному (как прибавка, если бы игра кончилась сейчас).
+    /// Результат игры на этот момент, 0…1.
+    var currentResult: Double? { catchGame?.result ?? bowlGame?.result }
+
+    /// Шкала сверху: во время игры растёт по результату (как прибавка, если бы игра кончилась сейчас).
     var shownSatiety: Double {
-        guard let catchGame, phase == .playing || isResult else { return baseSatiety }
-        return min(1, baseSatiety + FeedRules.gain(FeedPlay(game: game, result: catchGame.result)))
+        guard let currentResult, phase == .playing || isResult else { return baseSatiety }
+        return min(1, baseSatiety + FeedRules.gain(FeedPlay(game: game, result: currentResult)))
+    }
+
+    /// Любимая миска дня собрана: питомец на итоге радуется встрече (`joy`).
+    var petEmotion: PetEmotion? {
+        isResult && bowlGame?.isPerfect == true ? .joy : nil
     }
 
     var isShownFull: Bool { shownSatiety >= PetEngine.fullSatiety }
@@ -77,6 +88,7 @@ final class FeedGameViewModel: ObservableObject {
         switch phase {
         case .result: return .happy
         case .playing where lastCatch?.caught == true: return .eating
+        case .playing where lastReaction == .sparkle: return .happy
         default: return .idle
         }
     }
@@ -123,6 +135,19 @@ final class FeedGameViewModel: ObservableObject {
         catchGame?.targetX = min(1, max(0, x))
     }
 
+    /// Тап по продукту в «Собери миску»: в миску, отменять нельзя.
+    func pick(_ food: String) {
+        guard phase == .playing, var bowl = bowlGame, let reaction = bowl.pick(food) else { return }
+        bowlGame = bowl
+        lastReaction = reaction
+        haptics.impactOccurred(intensity: reaction == .sparkle ? 1 : 0.4)
+        if isShownFull {
+            finishGame(early: true)
+        } else if bowl.isOver {
+            finishGame(early: false)
+        }
+    }
+
     /// «Готово» на итоге или закрытие экрана.
     func done() {
         loop?.cancel()
@@ -133,8 +158,16 @@ final class FeedGameViewModel: ObservableObject {
 
     private func startGame() {
         var rng = SystemRandomNumberGenerator()
-        catchGame = CatchGame(favorite: favorite.sprite, regular: FeedCatalog.regular,
-                              reducedMotion: reducedMotion, using: &rng)
+        switch game {
+        case .bowl:
+            let day = PetEngine.pairToday(state.streak, now: .now, sleepEndMinutes: state.sleepSchedule.endMinutes)
+            let favorites = BowlGame.dailyFavorites(pairId: state.pairId, day: day, catalog: FeedCatalog.bowlFoods)
+            bowlGame = BowlGame(catalog: FeedCatalog.bowlFoods, favorites: favorites,
+                                reducedMotion: reducedMotion, using: &rng)
+        case .catch, .rhythm:
+            catchGame = CatchGame(favorite: favorite.sprite, regular: FeedCatalog.regular,
+                                  reducedMotion: reducedMotion, using: &rng)
+        }
         startedAt = .now
         phase = .playing
         haptics.prepare()
@@ -148,7 +181,14 @@ final class FeedGameViewModel: ObservableObject {
     }
 
     private func tick(now: Date) {
-        guard var current = catchGame, let startedAt else { return }
+        guard let startedAt else { return }
+        if var bowl = bowlGame {
+            bowl.advance(to: now.timeIntervalSince(startedAt))
+            bowlGame = bowl
+            if bowl.isOver { finishGame(early: false) }
+            return
+        }
+        guard var current = catchGame else { return }
         let events = current.advance(to: now.timeIntervalSince(startedAt))
         catchGame = current
         if let last = events.last {
@@ -163,10 +203,17 @@ final class FeedGameViewModel: ObservableObject {
     }
 
     private func finishGame(early: Bool) {
-        guard let catchGame, !isSent else { return }
+        guard !isSent else { return }
+        let play: FeedPlay
+        if let bowlGame {
+            play = FeedPlay(game: game, result: bowlGame.result)
+        } else if let catchGame {
+            play = FeedPlay(game: game, result: catchGame.result, treats: catchGame.treats, favorites: catchGame.favorites)
+        } else {
+            return
+        }
         loop?.cancel()
         isSent = true
-        let play = FeedPlay(game: game, result: catchGame.result, treats: catchGame.treats, favorites: catchGame.favorites)
         // Пока шла игра, партнёр накормил до порога: не отправляем, сервер всё равно отклонит.
         if PetEngine.isFull(state.pet, sleep: state.sleepSchedule) {
             phase = .result(Summary(title: "\(partnerName) уже угощает: животик полный"))
@@ -178,6 +225,15 @@ final class FeedGameViewModel: ObservableObject {
 
     /// Итог (`docs/feeding.md`, «Тексты»).
     nonisolated static func summary(_ play: FeedPlay, early: Bool, favoriteTitle: String) -> Summary {
+        if play.game == .bowl {
+            if early { return Summary(title: "Животик полный!") }
+            let matched = Int((play.clampedResult * Double(BowlGame.picksNeeded)).rounded())
+            if matched == BowlGame.picksNeeded { return Summary(title: "Любимая миска дня!") }
+            guard matched > 0 else {
+                return Summary(title: "Немножко сытости всё равно в животике. Спасибо за угощение!")
+            }
+            return Summary(title: "Миска готова: \(matched) из \(BowlGame.picksNeeded) любимых")
+        }
         let favorites = play.favorites ?? 0
         let detail = favorites > 0 ? "\(favoriteTitle): \(favorites)" : nil
         if early { return Summary(title: "Животик полный!", detail: detail) }

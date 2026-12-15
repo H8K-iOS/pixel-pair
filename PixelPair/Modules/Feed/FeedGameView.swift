@@ -56,7 +56,9 @@ struct FeedGameView: View {
             let height = proxy.size.height
             let petY = height - petSize / 2
             ZStack(alignment: .topLeading) {
-                if let game = viewModel.catchGame, viewModel.phase == .playing {
+                if let bowl = viewModel.bowlGame {
+                    bowlScene(bowl, width: width, petY: petY)
+                } else if let game = viewModel.catchGame, viewModel.phase == .playing {
                     ForEach(game.drops.filter { $0.state == .falling }) { drop in
                         if let y = drop.y(at: game.time) {
                             treat(drop)
@@ -96,10 +98,65 @@ struct FeedGameView: View {
     }
 
     private func pet(at x: CGFloat, y: CGFloat) -> some View {
-        PetSpriteView(species: viewModel.species, mood: viewModel.petMood, outfit: viewModel.outfit)
+        PetSpriteView(species: viewModel.species, mood: viewModel.petMood, emotion: viewModel.petEmotion,
+                      outfit: viewModel.outfit)
             .frame(width: petSize, height: petSize)
             .position(x: x, y: y)
             .allowsHitTesting(false)
+    }
+
+    // MARK: «Собери миску»
+
+    /// Питомец, перед ним миска с уже выбранными продуктами, над ним реакция на последний.
+    private func bowlScene(_ bowl: BowlGame, width: CGFloat, petY: CGFloat) -> some View {
+        ZStack(alignment: .topLeading) {
+            pet(at: width / 2 - 40, y: petY)
+            FeedArt.view("bowl\(min(bowl.picks.count, BowlGame.picksNeeded))")
+                .frame(width: 96, height: 48)
+                .position(x: width / 2 + 48, y: petY + 8)
+                .accessibilityLabel("В миске: \(bowl.picks.map(FeedCatalog.title).joined(separator: ", "))")
+            if viewModel.phase == .playing, let reaction = viewModel.lastReaction {
+                Text(reaction == .sparkle ? "✦ ✦" : "хм")
+                    .font(reaction == .sparkle ? Typo.display(18) : Typo.caption)
+                    .foregroundStyle(reaction == .sparkle ? Palette.sun : Palette.muted)
+                    .padding(.horizontal, 8)
+                    .background(Capsule().fill(Palette.surface.opacity(0.9)))
+                    .position(x: width / 2 - 40, y: petY - petSize)
+                    .id(bowl.picks.count)
+                    .transition(.scale.combined(with: .opacity))
+            }
+        }
+    }
+
+    /// Сетка 2 × 3 продуктов: тап кладёт в миску, выбранные гаснут.
+    private func bowlGrid(_ bowl: BowlGame) -> some View {
+        VStack(spacing: Space.s) {
+            HStack {
+                Text("В миске \(bowl.picks.count) из \(BowlGame.picksNeeded)")
+                Spacer()
+                Text("\(Int(bowl.timeLeft.rounded(.up))) с")
+                    .monospacedDigit()
+            }
+            .font(Typo.captionBold)
+            .foregroundStyle(Palette.muted)
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Space.s), count: 3), spacing: Space.s) {
+                ForEach(bowl.foods, id: \.self) { food in
+                    let isPicked = bowl.picks.contains(food)
+                    Button { viewModel.pick(food) } label: {
+                        VStack(spacing: 2) {
+                            FeedArt.view(food).frame(width: 40, height: 40)
+                            Text(FeedCatalog.title(food)).font(Typo.small).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 72)
+                    }
+                    .buttonStyle(PixelButtonStyle(kind: .secondary))
+                    .disabled(isPicked)
+                    .opacity(isPicked ? 0.4 : 1)
+                    .accessibilityValue(isPicked ? "В миске" : "")
+                }
+            }
+        }
+        .ppCard()
     }
 
     // MARK: Низ: карточка, отсчёт, итог
@@ -126,7 +183,9 @@ struct FeedGameView: View {
                 .contentTransition(.numericText(countsDown: true))
                 .accessibilityAddTraits(.updatesFrequently)
         case .playing:
-            EmptyView()
+            if let bowl = viewModel.bowlGame {
+                bowlGrid(bowl)
+            }
         case .result(let summary):
             VStack(alignment: .leading, spacing: Space.s) {
                 Text(summary.title).font(Typo.display(20))
