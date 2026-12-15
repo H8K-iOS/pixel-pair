@@ -29,22 +29,6 @@ final class SettingsViewModel: ObservableObject {
             .sink { [weak self] in self?.state = $0 }
     }
 
-    // MARK: Длина визита (D23)
-
-    /// Сколько питомец гостит у одного из вас, в минутах (1–4 ч, шаг 30 мин). Общая для пары,
-    /// новое значение — со следующего визита.
-    /// ios-architect: пока значение живёт только в этой ViewModel. Брать из общего состояния пары
-    /// и в `setVisitLength(minutes:)` отправлять через petSync; интерфейс вью от этого не меняется.
-    @Published private(set) var visitLengthMinutes: Int = VisitUI.defaultLengthMinutes
-
-    func setVisitLength(minutes: Int) {
-        let step = VisitUI.lengthStepMinutes
-        let clamped = min(VisitUI.lengthMinutesRange.upperBound, max(VisitUI.lengthMinutesRange.lowerBound, minutes))
-        visitLengthMinutes = clamped / step * step
-    }
-
-    var visitLengthFooter: String { "Сколько питомец гостит у одного из вас. Новое значение — со следующего визита" }
-
     // MARK: Кормление (D22)
 
     /// «Кормить без игр»: «Покормить» кормит сразу, без мини-игры. Только на этом телефоне.
@@ -343,7 +327,7 @@ struct SettingsView: View {
     /// пиксельный ползунок, подписи концов. Отправляется, когда палец отпущен.
     private var visitLengthSection: some View {
         let options = VisitUI.lengthOptions
-        let saved = options.firstIndex(of: viewModel.visitLengthMinutes)
+        let saved = options.firstIndex(of: viewModel.visitMinutes)
             ?? options.firstIndex(of: VisitUI.defaultLengthMinutes) ?? 0
         let index = visitLengthDraft ?? saved
         let minutes = options[min(index, options.count - 1)]
@@ -383,8 +367,11 @@ struct SettingsView: View {
         } header: {
             sectionHeader("Визит")
         } footer: {
-            Text(viewModel.visitLengthFooter)
-                .font(Typo.caption)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(viewModel.visitLengthHint)
+                if let note = viewModel.visitLengthChangeNote { Text(note) }
+            }
+            .font(Typo.caption)
         }
     }
 
