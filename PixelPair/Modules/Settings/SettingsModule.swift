@@ -31,7 +31,7 @@ final class SettingsViewModel: ObservableObject {
 
     // MARK: Длина визита (D23)
 
-    /// Сколько питомец гостит у одного из вас, в минутах (1–8 ч, шаг 30 мин). Общая для пары,
+    /// Сколько питомец гостит у одного из вас, в минутах (1–4 ч, шаг 30 мин). Общая для пары,
     /// новое значение — со следующего визита.
     /// ios-architect: пока значение живёт только в этой ViewModel. Брать из общего состояния пары
     /// и в `setVisitLength(minutes:)` отправлять через petSync; интерфейс вью от этого не меняется.
@@ -348,7 +348,7 @@ struct SettingsView: View {
                 HStack {
                     Text(VisitUI.lengthText(minutes: options.first ?? 60))
                     Spacer()
-                    Text(VisitUI.lengthText(minutes: options.last ?? 480))
+                    Text(VisitUI.lengthText(minutes: options.last ?? 240))
                 }
                 .font(Typo.caption)
                 .foregroundStyle(Palette.muted)

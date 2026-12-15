@@ -37,8 +37,8 @@ enum VisitUI {
 
     // MARK: Длина визита (D23)
 
-    /// Настройка «Длина визита»: 1–8 ч, шаг 30 мин, по умолчанию 4 ч. Значения ползунка в минутах.
-    static let lengthMinutesRange = 60...480
+    /// Настройка «Длина визита»: 1–4 ч, шаг 30 мин, по умолчанию 4 ч (D23, выбор пользователя). Значения ползунка в минутах.
+    static let lengthMinutesRange = 60...240
     static let lengthStepMinutes = 30
     static let defaultLengthMinutes = 240
     static var lengthOptions: [Int] { Array(stride(from: lengthMinutesRange.lowerBound,

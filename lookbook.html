@@ -1890,16 +1890,16 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
       <li><b>VoiceOver:</b> «Сытость, 3 из 5, не откажется от угощения».</li>
     </ul>
     <h3 class="sub">Пиксельный ползунок: длина визита (D23)</h3>
-    <p class="muted">Настройки, раздел «Визит», под расписанием сна. 1–8 ч, шаг 30 мин, по умолчанию 4 ч, общая для пары. Значение справа от заголовка: «4 ч», «2 ч 30 мин». Дорожка в рамке 2pt с засечками (длинные — целые часы), заливка мятная, бегунок — квадрат с жёсткой тенью, при нажатии тень прижимается. Изменение уходит партнёру, когда палец отпущен. Ползунок ниже — живой, его можно двигать.</p>
+    <p class="muted">Настройки, раздел «Визит», под расписанием сна. 1–4 ч, шаг 30 мин, по умолчанию 4 ч (правый край), общая для пары. Значение справа от заголовка: «4 ч», «2 ч 30 мин». Дорожка в рамке 2pt с засечками (длинные — целые часы), заливка мятная, бегунок — квадрат с жёсткой тенью, при нажатии тень прижимается. Изменение уходит партнёру, когда палец отпущен. Ползунок ниже — живой, его можно двигать.</p>
     <div class="vl-demo">
       <div class="vl-card">
         <div class="vl-head"><span>Длина визита</span><b class="vl-val" id="vl-val">4 ч</b></div>
-        <div class="vl-slider" id="vl-slider" role="slider" tabindex="0" aria-label="Длина визита" aria-valuemin="60" aria-valuemax="480" aria-valuenow="240" aria-valuetext="4 ч">
+        <div class="vl-slider" id="vl-slider" role="slider" tabindex="0" aria-label="Длина визита" aria-valuemin="60" aria-valuemax="240" aria-valuenow="240" aria-valuetext="4 ч">
           <div class="vl-track"><div class="vl-fill" id="vl-fill"></div></div>
           <div class="vl-ticks" id="vl-ticks"></div>
           <div class="vl-thumb" id="vl-thumb"><i></i><i></i><i></i></div>
         </div>
-        <div class="vl-ends"><span>1 ч</span><span>8 ч</span></div>
+        <div class="vl-ends"><span>1 ч</span><span>4 ч</span></div>
         <p class="vl-foot">Сколько питомец гостит у одного из вас. Новое значение — со следующего визита</p>
       </div>
       <div class="vl-notice">
@@ -2483,9 +2483,9 @@ footer { padding-block: 32px 48px; border-top: 2px solid var(--ink); color: var(
 })();
 </script>
 <script>
-/* Пиксельный ползунок «Длина визита»: 1–8 ч, шаг 30 мин (VisitUI.lengthOptions, lengthText). */
+/* Пиксельный ползунок «Длина визита»: 1–4 ч, шаг 30 мин (VisitUI.lengthOptions, lengthText). */
 (() => {
-  const opts = []; for (let m = 60; m <= 480; m += 30) opts.push(m);
+  const opts = []; for (let m = 60; m <= 240; m += 30) opts.push(m);
   const text = (m) => { const h = Math.floor(m / 60), r = m % 60; return h === 0 ? `${r} мин` : r === 0 ? `${h} ч` : `${h} ч ${r} мин`; };
   const sl = document.getElementById("vl-slider"), th = document.getElementById("vl-thumb"), fill = document.getElementById("vl-fill");
   const val = document.getElementById("vl-val"), ticks = document.getElementById("vl-ticks"), note = document.getElementById("vl-note");
