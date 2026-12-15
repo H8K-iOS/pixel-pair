@@ -106,6 +106,11 @@ struct SendEmotionIntent: LiveActivityIntent {
         await PetActivityController.update(with: updated, now: now)
         WidgetCenter.shared.reloadAllTimelines()
         await OutboxBridge.flushIfPossible()
+        // Через несколько секунд возвращаем острову обычную позу (см. EmotionCatalog.sentPreview).
+        try? await Task.sleep(for: .seconds(EmotionCatalog.sentPreview + 0.2))
+        if let latest = store.pairState {
+            await PetActivityController.update(with: latest, now: Date())
+        }
         return .result()
     }
 }

@@ -156,6 +156,12 @@ final class HomeViewModel: ObservableObject {
     func sendEmotion(_ emotion: PetEmotion) {
         guard canSendEmotion else { return }
         petSync.sendEmotion(emotion)
+        // Остров показал отправленную эмоцию на пару секунд; затем возвращаем обычную позу.
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(EmotionCatalog.sentPreview + 0.2))
+            guard let self else { return }
+            await self.liveActivity.reconcile(with: self.state)
+        }
     }
 
     // MARK: Облик (D14, D18)
@@ -296,8 +302,11 @@ final class HomeViewModel: ObservableObject {
     var primaryAction: PetAction? { canPerformActions && !isPetWithMe ? .missYou : nil }
 
     var sendTitle: String { "Отправить в гости: \(partnerName)" }
+    var sendConfirmTitle: String { "\(pet.name) пойдёт в гости: \(partnerName)" }
+    var sendConfirmMessage: String { "Визит у тебя закончится, а у партнёра начнётся новый на 4 часа." }
+    var sendConfirmAction: String { "Отправить" }
 
-    /// Кнопка «Отправить в гости». Ночью тоже без подтверждения (D12): тихие часы глушат баннер.
+    /// Подтверждённая кнопка «Отправить в гости» (диалог в HomeView). Ночью тоже можно (D12): тихие часы глушат баннер.
     func sendTapped() {
         sendToPartner()
     }

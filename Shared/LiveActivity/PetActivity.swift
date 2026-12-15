@@ -138,6 +138,12 @@ extension PetActivityAttributes.ContentState {
            mine.emotion.info?.source == .partner, recent.map({ mine.at >= $0.at }) ?? true {
             sentEmotion = mine.emotion
             sentEmotionCount = mine.count
+            // Отклик на нажатие: первые секунды свой питомец тоже показывает отправленную эмоцию.
+            if emotion == nil, now.timeIntervalSince(mine.at) < EmotionCatalog.sentPreview {
+                emotion = mine.emotion
+                emotionCount = mine.count
+                emotionFromPartner = false
+            }
         }
         outfitHead = pet.outfit?.head
         outfitNeck = pet.outfit?.neck

@@ -13,6 +13,8 @@ struct HomeView: View {
     /// Отправленная эмоция на пару секунд видна и на своём питомце: «передал — он показал».
     /// Партнёру она держится 10 минут (docs/emotions.md), у себя — только как отклик на нажатие.
     @State private var sentPreview: PetEmotion?
+    /// Подтверждение «Отправить в гости».
+    @State private var confirmsSend = false
 
     var body: some View {
         // Таймер визита без секунд: перерисовываем экран раз в 30 секунд.
@@ -343,7 +345,7 @@ struct HomeView: View {
 
     private var sendButton: some View {
         Button {
-            viewModel.sendTapped()
+            confirmsSend = true
         } label: {
             HStack(spacing: Space.s) {
                 Image(systemName: "arrow.right")
@@ -354,13 +356,20 @@ struct HomeView: View {
         }
         .buttonStyle(PixelButtonStyle())
         .padding(.bottom, 4)
+        // Передачу не отменить: визит у тебя закончится, у партнёра начнётся новый на 4 часа.
+        .confirmationDialog(viewModel.sendConfirmTitle, isPresented: $confirmsSend, titleVisibility: .visible) {
+            Button(viewModel.sendConfirmAction) { viewModel.sendTapped() }
+            Button("Остаться", role: .cancel) {}
+        } message: {
+            Text(viewModel.sendConfirmMessage)
+        }
     }
 
     /// Пара ждёт второго (экран А6): питомец у двери, приглашение можно отправить ещё раз.
     private func showSentPreview(_ emotion: PetEmotion) {
         sentPreview = emotion
         Task { @MainActor in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(EmotionCatalog.sentPreview))
             if sentPreview == emotion { sentPreview = nil }
         }
     }

@@ -68,6 +68,9 @@ struct EmotionInfo: Hashable, Sendable, Identifiable {
 enum EmotionCatalog {
     /// Полученная эмоция держится 10 минут, новая заменяет старую.
     static let receivedDuration: TimeInterval = 10 * 60
+    /// Отправленная эмоция несколько секунд видна и на своём питомце (в приложении и в острове),
+    /// чтобы нажатие давало отклик. Партнёру она держится `receivedDuration`.
+    static let sentPreview: TimeInterval = 3
     /// `joy` и `surprised` держатся 10 минут.
     static let ownDuration: TimeInterval = 10 * 60
     /// `sleepy` — за 30 минут до начала сна.
